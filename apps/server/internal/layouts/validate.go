@@ -240,7 +240,7 @@ func validateGradient(gradient *Gradient) error {
 	if gradient == nil {
 		return nil
 	}
-	if (gradient.Type != "linear" && gradient.Type != "radial") || !validColor(gradient.Color) || !within(gradient.Angle, 0, 360) {
+	if (gradient.Type != "linear" && gradient.Type != "radial") || !validColor(gradient.Color) || (gradient.Angle != nil && !within(*gradient.Angle, 0, 360)) {
 		return errors.New("gradient is invalid")
 	}
 	return nil

@@ -15,6 +15,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
+import * as fontsApi from "../api/fonts";
 import { toast } from "../components/ui/toast";
 import * as authModule from "../auth/AuthProvider";
 import type {
@@ -1213,6 +1214,29 @@ describe("Layout editor canvas tools", () => {
     expect(placed(container)[0]).toHaveTextContent("New text");
   });
 
+  it("saves text that is still being typed", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], [pair()[0]!]);
+    await screen.findByText("New text");
+    fireEvent.doubleClick(placed(container)[0]!);
+    const editor = screen.getByRole("textbox", {
+      name: "Edit a on the canvas",
+    });
+    fireEvent.change(editor, { target: { value: "Go Falcons" } });
+    // Leaving the page before the save asks first.
+    const leave = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    await waitFor(
+      () =>
+        expect(
+          vi.mocked(api.saveLayoutDraft).mock.lastCall?.[2].placements[0],
+        ).toMatchObject({ primitive: { text: "Go Falcons" } }),
+      { timeout: 3000 },
+    );
+    expect(editor).toHaveFocus();
+  });
+
   it("does not type over a locked text or a text from a Data Source", async () => {
     mockAuth();
     const bound = box("bound", "text", {
@@ -1341,6 +1365,50 @@ describe("Layout editor styling, animation and reuse", () => {
     await waitFor(() => expect(placed(second.container)).toHaveLength(2));
   });
 
+  it("leaves out copied layers whose data or font no longer exists", async () => {
+    mockAuth();
+    vi.spyOn(api, "getDataSource").mockRejectedValue(new Error("not found"));
+    vi.spyOn(fontsApi, "listFonts").mockResolvedValue([]);
+    const bound = title({ id: "bound", name: "bound" });
+    bound.primitive!.binding = { dataSourceId: "gone", field: "title" };
+    const styled = title({ id: "styled", name: "styled" });
+    styled.primitive!.fontId = "gone-font";
+    const first = renderLayoutEditor([], [bound, styled, title()]);
+    await screen.findAllByText("New text");
+    selectAll(placed(first.container));
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    first.unmount();
+    const second = renderLayoutEditor([], [title({ id: "other" })]);
+    await screen.findAllByText("New text");
+    fireEvent.keyDown(window, { key: "v", code: "KeyV", metaKey: true });
+    await waitFor(() => expect(placed(second.container)).toHaveLength(2));
+    expect(api.getDataSource).toHaveBeenCalledWith("gone");
+  });
+
+  it("leaves out a copied picture that the Server does not accept yet", async () => {
+    mockAuth();
+    vi.spyOn(api, "asset").mockResolvedValue({
+      id: "still",
+      processingStatus: "processing",
+    } as unknown as Awaited<ReturnType<typeof api.asset>>);
+    const picture = {
+      ...title({ id: "picture", name: "picture" }),
+      type: "asset",
+      primitive: undefined,
+      assetId: "still",
+    } as LayoutPlacement;
+    const first = renderLayoutEditor([], [picture, title()]);
+    await screen.findAllByText("New text");
+    selectAll(placed(first.container));
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    first.unmount();
+    const second = renderLayoutEditor([], [title({ id: "other" })]);
+    await screen.findAllByText("New text");
+    fireEvent.keyDown(window, { key: "v", code: "KeyV", metaKey: true });
+    await waitFor(() => expect(placed(second.container)).toHaveLength(2));
+    expect(api.asset).toHaveBeenCalledWith("still");
+  });
+
   it("previews a version before it restores it", async () => {
     mockAuth(true);
     const revision = (number: number, text: string) => ({
@@ -1363,8 +1431,14 @@ describe("Layout editor styling, animation and reuse", () => {
       publishedByName: "Ana",
       publishedAt: "2026-10-01T09:00:00Z",
     });
+    // Only the older version shows this picture, and no list includes it.
+    const older = revision(1, "Summer");
+    Object.assign(older.document.canvas, { backgroundAssetId: "old-picture" });
+    const getAsset = vi
+      .spyOn(api, "asset")
+      .mockRejectedValue(new Error("not found"));
     vi.spyOn(api, "layoutRevisions").mockResolvedValue({
-      items: [revision(2, "Autumn"), revision(1, "Summer")],
+      items: [revision(2, "Autumn"), older],
       total: 2,
       page: 1,
       pageSize: 12,
@@ -1383,6 +1457,8 @@ describe("Layout editor styling, animation and reuse", () => {
     const dialog = within(
       await screen.findByRole("dialog", { name: "Version history" }),
     );
+    // Its thumbnail asks for the picture before anyone selects it.
+    await waitFor(() => expect(getAsset).toHaveBeenCalledWith("old-picture"));
     await user.click(
       await dialog.findByRole("button", { name: /Version 1.*Ana/ }),
     );

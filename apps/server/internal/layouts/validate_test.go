@@ -64,8 +64,29 @@ func TestDependenciesAreTypedAndDeduplicated(t *testing.T) {
 	}
 }
 
+// An absent angle points downward, so saving must keep an explicit zero.
+func TestGradientKeepsZeroAngle(t *testing.T) {
+	for _, source := range []string{
+		`{"type":"linear","color":"#112233","angle":0}`,
+		`{"type":"linear","color":"#112233"}`,
+	} {
+		var gradient Gradient
+		if err := json.Unmarshal([]byte(source), &gradient); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := json.Marshal(gradient)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(saved) != source {
+			t.Fatalf("saved %s as %s", source, saved)
+		}
+	}
+}
+
 func TestValidateDocumentEffects(t *testing.T) {
-	gradient := &Gradient{Type: "linear", Color: "#112233", Angle: 90}
+	angle := 90.0
+	gradient := &Gradient{Type: "linear", Color: "#112233", Angle: &angle}
 	asset, playlist, widget := uuid.New(), uuid.New(), uuid.New()
 	media := func(p *Placement) { p.Type, p.Primitive, p.AssetID = "asset", nil, &asset }
 	for name, test := range map[string]struct {

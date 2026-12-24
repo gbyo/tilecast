@@ -50,8 +50,15 @@ async function loadLayoutPreviewData(
       if (item.assetType !== "layout") assetIds.add(item.assetId);
     }),
   );
+  // Several Layouts can be drawn together, such as the versions of one Layout,
+  // and they ask for the same content once.
   const assetResults = await Promise.allSettled(
-    Array.from(assetIds).map((assetId) => api.asset(assetId)),
+    Array.from(assetIds).map((assetId) =>
+      queryClient.fetchQuery({
+        queryKey: ["layout-preview-asset", assetId],
+        queryFn: () => api.asset(assetId),
+      }),
+    ),
   );
   const assets = assetResults.flatMap((result) =>
     result.status === "fulfilled" ? [result.value] : [],

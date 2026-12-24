@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { LayoutPlacement } from "../../api/types";
-import { secondColor } from "./EffectFields";
+import { secondColor } from "./inspectorOptions";
 import { staggerEntrances } from "./layoutEntrances";
 
 it("starts a gradient with a color that differs from the first one", () => {

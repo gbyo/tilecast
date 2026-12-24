@@ -22,7 +22,10 @@ import { Spinner } from "../ui/spinner";
 import { LayoutPreviewCanvas } from "./LayoutPreviewCanvas";
 import { useLayoutPreviewData } from "./layoutPreviewData";
 
-/** Draws a version with what the editor already knows about its content. */
+/**
+ * Draws a version with its own content, which can be outside what the editor
+ * has loaded. The editor's content stands in while that loads.
+ */
 function VersionThumbnail({
   revision,
   assets,
@@ -33,6 +36,7 @@ function VersionThumbnail({
   playlists: Playlist[];
 }) {
   const { width, height } = revision.document.canvas;
+  const preview = useLayoutPreviewData(revision.document);
   return (
     <span
       aria-hidden="true"
@@ -40,7 +44,7 @@ function VersionThumbnail({
     >
       <LayoutPreviewCanvas
         document={revision.document}
-        data={{ assets, playlists, sources: {}, failures: 0 }}
+        data={preview.data ?? { assets, playlists, sources: {}, failures: 0 }}
         still
         style={{ width: Math.min(96, (56 * width) / height) }}
       />

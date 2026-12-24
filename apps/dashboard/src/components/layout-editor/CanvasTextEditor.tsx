@@ -79,6 +79,8 @@ export function CanvasTextEditor({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onDone}
           onKeyDown={(event) => {
+            // Enter and Escape belong to the input method while it composes.
+            if (event.nativeEvent.isComposing) return;
             const command = event.ctrlKey || event.metaKey;
             if (
               event.key === "Escape" ||

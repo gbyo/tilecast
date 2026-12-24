@@ -114,17 +114,34 @@ export function rescaleLayout(
       min: number,
       max: number,
       by = scale,
+      /** The size that a screen draws when the Layout stores none. */
+      drawn?: number,
     ) => {
-      const value = primitive[key];
-      if (value) primitive[key] = round(clamp(value * by, min, max));
+      const value = primitive[key] ?? drawn;
+      if (!value) return;
+      const next = round(clamp(value * by, min, max));
+      if (primitive[key] !== undefined || next !== drawn) primitive[key] = next;
     };
+    const text = primitive.kind === "text";
     // The limits are the ones of the Layout schema.
-    resize("fontSize", 8, 600);
-    resize("minimumFontSize", 8, 300);
+    resize("fontSize", 8, 600, scale, text ? 48 : undefined);
+    resize(
+      "minimumFontSize",
+      8,
+      300,
+      scale,
+      text && primitive.autoFit ? 8 : undefined,
+    );
     resize("padding", 0, 300);
     resize("letterSpacing", 0, 40);
     resize("borderWidth", 0, 100, areaScale);
-    resize("strokeWidth", 0, 100, areaScale);
+    resize(
+      "strokeWidth",
+      0,
+      100,
+      areaScale,
+      primitive.kind === "line" ? 1 : undefined,
+    );
     resize("cornerRadius", 0, 1000, areaScale);
   }
 }
