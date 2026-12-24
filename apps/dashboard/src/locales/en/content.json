@@ -162,7 +162,8 @@
       "restore": "Restore",
       "sectionLabel": "Content organization",
       "selectLoaded": "Select loaded",
-      "tagChange": "Tag change"
+      "tagChange": "Tag change",
+      "organized": "Selected content organized."
     },
     "organizer": {
       "collectionCreateError": "The collection could not be created",
@@ -180,7 +181,9 @@
       "tagCreated": "Tag created",
       "tagHint": "Tags are colored labels for quick filtering. An asset can have several tags.",
       "tagLabel": "Tag name",
-      "tagTitle": "Create tag"
+      "tagTitle": "Create tag",
+      "nameUpdated": "Name updated.",
+      "itemDeleted": "Item deleted."
     },
     "preview": {
       "unavailable": "Preview unavailable"
@@ -258,7 +261,8 @@
       "chooseFolder": "Choose a folder",
       "destinationOption": "Upload to {{name}}",
       "chooseFolderFirst": "Choose a folder to upload into first.",
-      "noWritableFolder": "No folder is available to upload into. Ask an administrator to give you access to one."
+      "noWritableFolder": "No folder is available to upload into. Ask an administrator to give you access to one.",
+      "processingStarted": "{{name}} uploaded. Processing started."
     },
     "website": {
       "advancedSettings": "Advanced website settings",

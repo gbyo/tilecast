@@ -94,7 +94,8 @@
     "tagTitle": "Tag-gestuurde afspeellijst",
     "tagDescription": "Voeg automatisch kant-en-klare media toe die overeenkomen met tags.",
     "creating": "Creëren…",
-    "submit": "Maak een afspeellijst"
+    "submit": "Maak een afspeellijst",
+    "created": "Afspeellijst gemaakt."
   },
   "details": {
     "kindTag": "Tag-gestuurde afspeellijst",
