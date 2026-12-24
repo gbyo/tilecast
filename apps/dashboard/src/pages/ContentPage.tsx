@@ -2285,7 +2285,7 @@ export function useMediaAssetDetails({
   // Organization saves at once; these fields wait for Save changes.
   const dirty =
     name.trim() !== asset.name ||
-    description.trim() !== asset.description ||
+    description !== asset.description ||
     availableFrom !== rfc3339ToLocalDateTime(asset.availableFrom) ||
     expiresAt !== rfc3339ToLocalDateTime(asset.expiresAt);
   const facts = [

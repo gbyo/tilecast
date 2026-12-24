@@ -81,7 +81,8 @@ export function MediaCard({
           </Badge>
         )}
       </div>
-      <CardHeader className="flex-1 content-start rounded-none border-t py-3">
+      {/* A container would hold the title button's overlay inside the header. */}
+      <CardHeader className="[container-type:normal]! flex-1 content-start rounded-none border-t py-3">
         <CardTitle className="min-w-0 truncate">
           <button
             type="button"

@@ -579,6 +579,11 @@ describe("asset details", () => {
     expect(save).toBeEnabled();
     fireEvent.change(name, { target: { value: asset.name } });
     expect(save).toBeDisabled();
+    // The Server keeps the description as it was typed.
+    fireEvent.change(screen.getByRole("textbox", { name: "Description" }), {
+      target: { value: `${asset.description}\n` },
+    });
+    expect(save).toBeEnabled();
   });
 
   it("groups the fields and lists the file details", () => {
