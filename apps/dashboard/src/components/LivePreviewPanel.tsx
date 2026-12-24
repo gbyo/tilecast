@@ -185,6 +185,7 @@ export function LivePreviewPanel({
           </Button>
           <Button
             size="sm"
+            variant="outline"
             onClick={() => void watchLive()}
             disabled={screen.data?.status !== "online" || !csrfToken}
           >
@@ -194,7 +195,7 @@ export function LivePreviewPanel({
         </CardAction>
       </CardHeader>
 
-      <CardContent className="min-w-0">
+      <CardContent className="grid min-w-0 gap-3">
         <PreviewCaptureFrame
           preview={preview.data}
           screenName={screen.data?.name}
@@ -355,10 +356,21 @@ function PreviewCaptureFrame({
   onImageError: () => void;
 }) {
   const { t } = useTranslation("screens");
+  // With nothing to show, a full-size black frame only adds height. Loading
+  // keeps the frame so an arriving capture does not move what is below.
+  const compact = !imageUrl && displayState !== "loading";
   return (
     <div
-      className="relative mx-auto grid max-w-full overflow-hidden rounded-xl border border-border bg-[#080b0f]"
-      style={livePreviewFrameStyle(preview?.width, preview?.height, 55)}
+      className={
+        compact
+          ? "relative grid h-48 w-full overflow-hidden rounded-xl border border-border bg-muted/40"
+          : "relative mx-auto grid max-w-full overflow-hidden rounded-xl border border-border bg-[#080b0f]"
+      }
+      style={
+        compact
+          ? undefined
+          : livePreviewFrameStyle(preview?.width, preview?.height, 55)
+      }
     >
       {imageUrl ? (
         <img
@@ -407,24 +419,26 @@ function PreviewCaptureDetails({
 }) {
   const { t } = useTranslation("screens");
   return (
-    <dl className="grid gap-3 border-y border-border py-3 text-xs max-sm:grid-cols-2 sm:grid-cols-3">
+    <dl className="grid gap-3 border-t border-border pt-3 text-xs max-sm:grid-cols-2 sm:grid-cols-3">
       <div className="grid gap-1">
-        <dt>{t("livePreview.lastCapture")}</dt>
-        <dd className="m-0 break-words text-muted-foreground">
+        <dt className="text-muted-foreground">
+          {t("livePreview.lastCapture")}
+        </dt>
+        <dd className="m-0 break-words font-medium">
           {capturedAt
             ? capturedAt.toLocaleString(formatLocale)
             : t("livePreview.notCaptured")}
         </dd>
       </div>
       <div className="grid gap-1">
-        <dt>{t("livePreview.player")}</dt>
-        <dd className="m-0 break-words text-muted-foreground">
+        <dt className="text-muted-foreground">{t("livePreview.player")}</dt>
+        <dd className="m-0 break-words font-medium">
           {preview?.playerVersion || playerVersion || t("shared.unknown")}
         </dd>
       </div>
       <div className="grid gap-1">
-        <dt>{t("livePreview.image")}</dt>
-        <dd className="m-0 break-words text-muted-foreground">
+        <dt className="text-muted-foreground">{t("livePreview.image")}</dt>
+        <dd className="m-0 break-words font-medium">
           {preview?.width && preview?.height
             ? `${preview.width}×${preview.height} · ${formatBytes(
                 preview.fileSize,
@@ -480,17 +494,13 @@ function PreviewState({
     ImageOff,
     "livePreview.overlay.unknown",
   ];
-  const stateClasses =
-    state === "capture-error" || state === "image-error"
-      ? "bg-destructive/10 text-destructive"
-      : state === "offline" || state === "unavailable"
-        ? "bg-muted"
-        : "";
+  const failed = state === "capture-error" || state === "image-error";
   return (
-    <div
-      className={`grid place-content-center justify-items-center gap-2 p-4 text-center text-muted-foreground ${stateClasses}`}
-    >
-      <Icon className="size-7" aria-hidden="true" />
+    <div className="grid place-content-center justify-items-center gap-2 p-4 text-center text-sm text-muted-foreground">
+      <Icon
+        className={failed ? "size-7 text-destructive" : "size-7"}
+        aria-hidden="true"
+      />
       <span>
         {failureLabel ??
           (messageKey

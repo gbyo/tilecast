@@ -1212,7 +1212,6 @@
     "create": "Maak een back-up",
     "lastSuccessful": "Laatste succesvolle back-up:",
     "nextScheduled": "· Volgende gepland: {{date}}",
-    "available": "Beschikbare back-ups",
     "availableHint": "Verifieer een archief voordat u erop vertrouwt of een herstelbewerking start.",
     "empty": "Geen back-ups",
     "emptyHint": "Er zijn nog geen back-ups gemaakt.",
@@ -1235,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "Alleen de Eigenaar mag integratietokens beheren.",
-    "title": "Integratietokens",
-    "description": "Verleen geselecteerde integraties zonder een Studio-wachtwoord te delen.",
     "secretNotice": "<strong>Kopieer dit token nu.</strong> Eén keer weergegeven.",
     "copied": "Ik heb het gekopieerd",
     "loading": "Tokens laden...",
     "tokensLoadError": "Tokengegevens kunnen niet worden geladen.",
     "empty": "Geen tokens",
-    "emptyHint": "Er bestaan geen integratietokens.",
     "revokeTitle": "\"{{name}}\" intrekken?",
     "revokeBody": "Alles wat er gebruik van maakt, stopt onmiddellijk met werken en een ingetrokken token kan niet opnieuw worden ingeschakeld.",
     "revokeAction": "Intrekken",
@@ -1286,7 +1282,9 @@
     "creating": "Creëren…",
     "createAction": "Token maken",
     "created": "Integratietoken gemaakt.",
-    "revoked": "Integratietoken ingetrokken."
+    "revoked": "Integratietoken ingetrokken.",
+    "count_one": "{{count}} token",
+    "count_other": "{{count}} tokens"
   },
   "locations": {
     "searchLabel": "Zoek locaties",
@@ -1391,9 +1389,6 @@
       "deployments": "Implementaties",
       "releases": "Releases",
       "workspaceViews": "Player updateweergaven",
-      "fleetCount": "{{count}}-schermen",
-      "fleetCount_one": "{{count}}-scherm",
-      "fleetCount_other": "{{count}}-schermen",
       "targetCount": "{{count}}-schermen",
       "targetCount_one": "{{count}}-scherm",
       "targetCount_other": "{{count}}-schermen",
@@ -1900,12 +1895,10 @@
     "deleted": "Presentatienetwerk verwijderd.",
     "saveError": "Het Presentatienetwerk kan niet worden opgeslagen.",
     "manageOnly": "Voor het beheren van presentatienetwerken zijn de mogelijkheden voor het beheren van presentatienetwerken en toegang tot elk scherm nodig.",
-    "title": "Tijdelijke Wi-Fi voor lokale presentatie",
     "description": "Met Presentatienetwerken kunnen ondersteunde Linux-spelers alleen verbinding maken met Wi-Fi wanneer een AirPlay-sessie dit nodig heeft. Ethernet blijft het normale pad voor Tilecast-verkeer, downloads en fan-out van groepsvideo.",
     "credentialsUnavailable": "Er zijn geen inloggegevens beschikbaar op deze server.",
     "credentialsHint": "Configureer de coderingssleutel van het Presentatienetwerk voordat u een netwerk opslaat.",
     "loadError": "Kan Presentatienetwerken niet laden.",
-    "listTitle": "Presentatienetwerken",
     "listHint": "Referenties zijn alleen-schrijven. Als u een netwerk bewerkt zonder een nieuwe inloggegevens in te voeren, blijft de opgeslagen gegevens behouden.",
     "add": "Netwerk toevoegen",
     "loading": "Presentatienetwerken laden...",
@@ -2094,7 +2087,9 @@
       "applyAction": "Geïmporteerde instellingen toepassen",
       "imported": "Instellingen geïmporteerd.",
       "noDocument": "Kies een instellingenbestand voordat u valideert.",
-      "invalidDocument": "Dat bestand is geen Tilecast-instellingenexport."
+      "invalidDocument": "Dat bestand is geen Tilecast-instellingenexport.",
+      "chooseFile": "Bestand kiezen",
+      "noFile": "Geen bestand gekozen"
     }
   },
   "fonts": {

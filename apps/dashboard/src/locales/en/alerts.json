@@ -2,12 +2,10 @@
   "campaigns": {
     "library": {
       "title": "Campaigns",
-      "description": "Coordinate immutable content releases across screens and groups. A release reuses the scheduler and never changes what is live until it is published.",
       "loadError": "Campaigns could not be loaded.",
       "createButton": "Create campaign",
       "emptyTitle": "No campaigns yet",
       "emptyBody": "Create a campaign to coordinate content and destinations in one reviewed release.",
-      "noDescription": "No description",
       "blockCount_one": "{{count}} block",
       "blockCount_other": "{{count}} blocks",
       "destinationCount_one": "{{count}} destination",
@@ -17,21 +15,22 @@
       "createDescription": "Name the campaign; blocks and destinations come next.",
       "nameLabel": "Name",
       "creating": "Creating…",
-      "createSubmit": "Create campaign"
+      "createSubmit": "Create campaign",
+      "count_one": "{{count}} campaign",
+      "count_other": "{{count}} campaigns"
     },
     "editor": {
       "notFound": "Campaign not found.",
-      "subtitle": "{{status}} · draft {{revision}}. Changes remain private until this draft is submitted and published.",
-      "preflightButton": "Preflight",
+      "subtitle": "{{status}} · Changes go live only when you publish.",
+      "preflightButton": "Check",
       "saveDraft": "Save draft",
-      "submitPublish": "Submit / publish",
+      "submitPublish": "Publish",
       "archiveButton": "Archive",
       "archiveTitle": "Archive {{name}}?",
       "archiveBody": "Archiving stops its schedules. This cannot be undone.",
       "archiveConfirm": "Archive campaign",
-      "publishedNotice": "The campaign was submitted or published. Review the submission status in Content review.",
-      "draftTitle": "Draft definition",
-      "draftHint": "Every field below is part of the next immutable campaign release.",
+      "publishedNotice": "The campaign was submitted or published. Check its status in Content review.",
+      "draftTitle": "Details",
       "nameLabel": "Name",
       "timezoneLabel": "Timezone",
       "startLabel": "Campaign start",
@@ -39,8 +38,8 @@
       "endLabel": "Campaign end",
       "endTimeLabel": "Campaign end time",
       "descriptionLabel": "Description",
-      "blocksTitle": "Content blocks",
-      "blocksHint": "Blocks become ordinary schedules when their release is published.",
+      "blocksTitle": "Content",
+      "blocksHint": "Each block plays a playlist or layout on its own schedule.",
       "scheduleTypes": {
         "oneTime": "Fixed time",
         "weekly": "Weekly window"
@@ -73,21 +72,21 @@
       "selectContent": "Select content",
       "addBlock": "Add block",
       "destinationsTitle": "Destinations",
-      "destinationsHint": "Choose the screens or groups that receive this release.",
+      "destinationsHint": "The screens and groups that play this campaign.",
       "destinationTypeLabel": "Destination type",
       "destinationLabel": "Destination",
       "selectDestination": "Select destination",
       "addDestination": "Add destination",
-      "preflightTitle": "Preflight",
-      "preflightHint": "Publication checks referenced content, schedule windows, and destination membership before any schedule changes are committed.",
+      "preflightTitle": "Publish check",
+      "preflightHint": "Checks content, times, and screens before anything changes.",
       "blockCount_one": "{{count}} block",
       "blockCount_other": "{{count}} blocks",
       "destinationCount_one": "{{count}} destination",
       "destinationCount_other": "{{count}} destinations",
       "readySummary": "Ready: {{blocks}} can reach {{destinations}}.",
       "notReady": "The campaign cannot be published yet.",
-      "releasesTitle": "Release history",
-      "releasesHint": "Releases are immutable. Restoring one returns it to the draft for review; it never rewrites history.",
+      "releasesTitle": "Releases",
+      "releasesHint": "Restoring copies a release into the draft. Published releases never change.",
       "releaseTitle": "Release {{number}}",
       "releaseMeta": "{{status}} · {{date}}",
       "notPublished": "not published",
@@ -95,10 +94,50 @@
       "screenCount_other": "{{count}} screens",
       "restoreDraft": "Restore to draft",
       "publicationsTitle": "Publication history",
-      "publicationsHint": "Deployment history is separate from the security audit log. Restore creates a draft; rollback creates a new release.",
+      "publicationsHint": "Restore copies one into the draft. Roll back publishes it again as a new release.",
       "publicationMeta": "{{method}} · {{date}} · {{screens}}",
       "restoreAsDraft": "Restore as draft",
-      "rollbackToRelease": "Roll back to this release"
+      "rollbackToRelease": "Roll back to this release",
+      "preflightUnsaved": "Save the draft to check it.",
+      "addBlockTitle": "Add a block",
+      "releasesEmpty": "Nothing published yet.",
+      "issue": {
+        "error": "Error: {{message}}",
+        "warning": "Warning: {{message}}"
+      }
+    },
+    "status": {
+      "draft": "Draft",
+      "scheduled": "Scheduled",
+      "live": "Live",
+      "ended": "Ended",
+      "archived": "Archived"
+    },
+    "releaseStatus": {
+      "in_review": "In review",
+      "changes_requested": "Changes requested",
+      "approved": "Approved",
+      "scheduled": "Scheduled",
+      "published": "Published",
+      "superseded": "Replaced",
+      "cancelled": "Cancelled",
+      "publication_failed": "Publishing failed"
+    },
+    "method": {
+      "manual": "Published by hand",
+      "automatic_after_approval": "Published after approval",
+      "scheduled": "Published on schedule",
+      "rollback": "Rolled back",
+      "migration": "Migrated",
+      "backfill": "Added from earlier data"
+    },
+    "toast": {
+      "created": "Campaign created.",
+      "saved": "Draft saved.",
+      "published": "Campaign published.",
+      "restored": "Restored to the draft.",
+      "rolledBack": "Publication rolled back.",
+      "archived": "Campaign archived."
     }
   },
   "quickPresent": {

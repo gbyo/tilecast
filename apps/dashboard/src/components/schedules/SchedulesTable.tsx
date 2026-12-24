@@ -111,7 +111,7 @@ export function SchedulesTable({
                 actions={actions}
                 render={<TableRow />}
               >
-                <TableCell className="max-w-44 min-w-28 whitespace-normal">
+                <TableCell className="max-w-64 min-w-44 whitespace-normal @6xl:max-w-96">
                   <Link
                     to={schedulePath(schedule)}
                     className="block truncate rounded-sm font-medium outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -134,18 +134,20 @@ export function SchedulesTable({
                   <ScheduleStatusBadge enabled={schedule.enabled} />
                 </TableCell>
                 <TableCell className="whitespace-normal">
-                  <div className="min-w-36 tabular-nums">
+                  <div className="min-w-36 whitespace-nowrap tabular-nums">
                     {row.when.summary}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {row.when.detail}
                   </div>
                 </TableCell>
-                <TableCell className={`${presentationColumn} max-w-40`}>
+                <TableCell
+                  className={`${presentationColumn} max-w-40 @5xl:max-w-64`}
+                >
                   <SchedulePresentationLabel presentation={row.presentation} />
                 </TableCell>
                 <TableCell
-                  className={`${targetsColumn} max-w-40 text-muted-foreground`}
+                  className={`${targetsColumn} max-w-40 text-muted-foreground @5xl:max-w-56`}
                 >
                   <ScheduleTargets summary={row.targets} />
                 </TableCell>

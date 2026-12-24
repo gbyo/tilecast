@@ -1193,7 +1193,9 @@
       "TILECAST_DATABASE_URL": "Database verbinding",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network-sleutel",
       "TILECAST_SUPERVISOR_TOKEN": "Supervisor-referentie",
-      "TILECAST_SECRETS_KEY_FILE": "Sleutelbestand voor pluginsecrets"
+      "TILECAST_SECRETS_KEY_FILE": "Sleutelbestand voor pluginsecrets",
+      "TILECAST_LOCAL_PLAYER_URL": "Lokaal Player-adres",
+      "TILECAST_MAINTENANCE_MODE": "Onderhoudsmodus"
     }
   },
   "email": {

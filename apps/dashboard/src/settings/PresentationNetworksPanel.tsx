@@ -274,44 +274,25 @@ export function PresentationNetworksPanel({
       {confirmDialog}
       {navigationDialog}
       <section className="grid gap-4">
-        <div className="grid gap-3 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">{t("networks.title")}</h3>
-            <p className="text-sm text-muted-foreground">
-              {t("networks.description")}
-            </p>
-          </header>
-          {unavailable && (
-            <Alert role="status">
-              <AlertDescription className="grid gap-1">
-                <strong>{t("networks.credentialsUnavailable")}</strong>
-                <p className="wrap-anywhere">
-                  {networks.data?.credentialsUnavailableReason ??
-                    t("networks.credentialsHint")}
-                </p>
-              </AlertDescription>
-            </Alert>
-          )}
-          {networks.error && (
-            <Alert variant="destructive">
-              <AlertDescription>
-                {t("networks.loadError")} {apiErrorMessage(networks.error)}
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
+        {unavailable && (
+          <Alert role="status">
+            <AlertDescription className="grid gap-1">
+              <strong>{t("networks.credentialsUnavailable")}</strong>
+              <p className="wrap-anywhere">
+                {networks.data?.credentialsUnavailableReason ??
+                  t("networks.credentialsHint")}
+              </p>
+            </AlertDescription>
+          </Alert>
+        )}
 
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("networks.listTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("networks.listHint")}
-            </p>
-          </div>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {t("networks.description")} {t("networks.listHint")}
+          </p>
           <Button
             variant="default"
+            className="ml-auto"
             onClick={() => open("new")}
             disabled={unavailable}
           >
@@ -322,7 +303,7 @@ export function PresentationNetworksPanel({
         {networks.isError && (
           <Alert variant="destructive">
             <AlertDescription>
-              {apiErrorMessage(networks.error)}
+              {t("networks.loadError")} {apiErrorMessage(networks.error)}
             </AlertDescription>
             <Button variant="outline" onClick={() => void networks.refetch()}>
               {t("common:actions.retry")}

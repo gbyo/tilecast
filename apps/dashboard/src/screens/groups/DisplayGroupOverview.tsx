@@ -1,6 +1,7 @@
 import { ChevronRight, Layers, MonitorPlay, Tv } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { ScreenGroup } from "../../api/types";
+import { Link } from "react-router";
+import type { Screen, ScreenGroup } from "../../api/types";
 import { Button } from "../../components/ui/button";
 import {
   Empty,
@@ -20,6 +21,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "../../components/ui/item";
+import { ScreenHealthStatus } from "./DisplayGroupHealth";
 import { healthSentence } from "./groupHealthModel";
 import type { GroupDetailTab, GroupHealth } from "./displayGroupModel";
 import { groupFallback } from "./displayGroupModel";
@@ -31,12 +33,14 @@ import { groupFallback } from "./displayGroupModel";
 export function DisplayGroupOverview({
   group,
   health,
+  inventory,
   manageable,
   onNavigate,
   onAddScreens,
 }: {
   group: ScreenGroup;
   health: GroupHealth;
+  inventory?: ReadonlyMap<string, Screen>;
   manageable: boolean;
   onNavigate: (tab: GroupDetailTab) => void;
   onAddScreens: () => void;
@@ -109,7 +113,7 @@ export function DisplayGroupOverview({
   ];
 
   return (
-    <ItemGroup render={<ul />}>
+    <ItemGroup render={<ul />} className="max-w-3xl">
       {rows.map((row, index) => (
         <li key={row.tab}>
           {index > 0 && <ItemSeparator className="my-0" />}
@@ -133,8 +137,51 @@ export function DisplayGroupOverview({
               />
             </ItemActions>
           </Item>
+          {row.tab === "members" && (
+            <MemberList group={group} inventory={inventory} />
+          )}
         </li>
       ))}
     </ItemGroup>
+  );
+}
+
+const MEMBER_LIMIT = 8;
+
+/** Each screen's current state; the Screens tab owns the full list. */
+function MemberList({
+  group,
+  inventory,
+}: {
+  group: ScreenGroup;
+  inventory?: ReadonlyMap<string, Screen>;
+}) {
+  const { t } = useTranslation("screens");
+  return (
+    <div
+      role="group"
+      aria-label={t("groups.detail.screensLabel")}
+      className="mb-2 ms-11 grid divide-y divide-border border-t border-border text-sm"
+    >
+      {group.screens.slice(0, MEMBER_LIMIT).map((member) => (
+        <div
+          key={member.id}
+          className="flex min-h-10 items-center justify-between gap-3 py-1.5 pe-3"
+        >
+          <span className="min-w-0">
+            <Link
+              to={`/screens/${member.id}`}
+              className="font-medium [overflow-wrap:anywhere] hover:underline"
+            >
+              {member.name}
+            </Link>
+            <span className="block text-xs text-muted-foreground">
+              {member.location || t("groups.detail.noLocation")}
+            </span>
+          </span>
+          <ScreenHealthStatus screen={inventory?.get(member.id)} />
+        </div>
+      ))}
+    </div>
   );
 }

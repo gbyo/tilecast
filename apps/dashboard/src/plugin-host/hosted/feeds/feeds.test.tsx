@@ -15,7 +15,7 @@ import { renderPluginRoute } from "../../testing";
 import type { PluginFeedField, PluginFeedRecords } from "./api";
 import { HostedFeedRecordsPage } from "./HostedFeedRecordsPage";
 import { HostedFeedsPage } from "./HostedFeedsPage";
-import { cellText, overridable, overrideValue } from "./model";
+import { cellText, overridable, overrideValue, tableColumns } from "./model";
 
 const manifest = {
   apiVersion: 3,
@@ -125,6 +125,14 @@ afterEach(() => {
 });
 
 describe("feed rules", () => {
+  it("leaves ID and empty fields out of the records table", () => {
+    const columns = tableColumns(
+      [{ ...page.items[0]!, effective: { sku: "item-1", name: "Tea" } }],
+      [field({ key: "sku" }), field({ key: "name" }), field({ key: "note" })],
+    );
+    expect(columns.map((column) => column.key)).toEqual(["name"]);
+  });
+
   it("allows overrides only for local fields and types the value", () => {
     expect(overridable(field({ override: "upstream" }))).toBe(false);
     expect(overridable(field({ override: "local", image: true }))).toBe(false);

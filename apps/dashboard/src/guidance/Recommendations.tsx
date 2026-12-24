@@ -65,19 +65,20 @@ function RecommendationRow({
         <ItemDescription className="line-clamp-none">
           {t(`guidance.${item.id}.body`, { count: item.count ?? 0 })}
         </ItemDescription>
-        <Link
-          aria-label={`${t("guidance.review")}: ${title}`}
-          to={item.path}
-          className={buttonVariants({
-            variant: "link",
-            size: "sm",
-            className:
-              "h-auto w-fit justify-start p-0 whitespace-normal any-pointer-coarse:-my-1.5",
-          })}
-        >
-          {t("guidance.review")} <ArrowRight aria-hidden="true" />
-        </Link>
       </ItemContent>
+      {/* Beside the text where there is room; under it on a phone. */}
+      <Link
+        aria-label={`${t("guidance.review")}: ${title}`}
+        to={item.path}
+        className={buttonVariants({
+          variant: "link",
+          size: "sm",
+          className:
+            "h-auto w-fit justify-start p-0 whitespace-normal max-sm:order-last max-sm:basis-full max-sm:ps-6.5 any-pointer-coarse:-my-1.5",
+        })}
+      >
+        {t("guidance.review")} <ArrowRight aria-hidden="true" />
+      </Link>
       <Button
         variant="ghost"
         size="icon-sm"

@@ -164,9 +164,10 @@ describe("layout library page", () => {
   it("shows the saved layout render instead of rebuilding a live preview", async () => {
     const { container } = renderPage();
     await screen.findByRole("link", { name: "Edit Lobby" });
-    expect(
-      container.querySelector(".layout-library-thumbnail"),
-    ).toHaveAttribute("src", savedLayout.previewImageUrl);
+    expect(container.querySelector("img")).toHaveAttribute(
+      "src",
+      savedLayout.previewImageUrl,
+    );
   });
 
   it("retries announcement template setup on the already-created Layout", async () => {

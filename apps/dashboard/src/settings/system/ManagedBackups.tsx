@@ -70,8 +70,8 @@ export function ManagedBackups({
   if (!status.data) return null;
   if (!managed)
     return (
-      <section className="grid gap-2 rounded-xl border border-border p-4">
-        <h3 className="text-base font-semibold">{t("backups.offsiteTitle")}</h3>
+      <section className="grid gap-1 px-4">
+        <h3 className="text-sm font-semibold">{t("backups.offsiteTitle")}</h3>
         <p className="text-sm text-muted-foreground">
           {t("backups.containerOffsite")}
         </p>

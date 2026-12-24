@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "প্লাগইন",
-    "subtitle": "এই Tilecast ইনস্টলেশনে ঐচ্ছিক ফিচার ও ইন্টিগ্রেশন যোগ করুন।",
     "addAction": "প্লাগইন যোগ করুন",
     "browseAction": "প্লাগইন দেখুন",
     "loadError": "প্লাগইন লোড করা যায়নি।",
@@ -44,7 +43,9 @@
     "emptyTitle": "কোনো প্লাগইন ইনস্টল নেই",
     "emptyDescription": "এই Tilecast ইনস্টলেশনের প্রয়োজনীয় ঐচ্ছিক ফিচারগুলোই যোগ করুন।",
     "openAction": "খুলুন",
-    "openLabel": "{{name}} খুলুন"
+    "openLabel": "{{name}} খুলুন",
+    "count_one": "{{count}}টি প্লাগইন ইনস্টল করা",
+    "count_other": "{{count}}টি প্লাগইন ইনস্টল করা"
   },
   "status": {
     "attention": "মনোযোগ প্রয়োজন",
@@ -233,7 +234,8 @@
     "enabledLabel": "চালু",
     "enabledBadge": "চালু",
     "disabledBadge": "বন্ধ",
-    "targetsSection": "লক্ষ্য"
+    "targetsSection": "লক্ষ্য",
+    "actionsFor": "{{name}}-এর জন্য কার্যক্রম"
   },
   "weekdays": {
     "sunday": {

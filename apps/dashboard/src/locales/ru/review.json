@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "Проверка контента",
-    "description": "Плейлист или макет должен быть согласован в текущей версии, прежде чем попадёт на экран. Изменение согласованного контента возвращает его сюда.",
-    "openInbox": "Открыть входящие материалы",
     "notRequiredNotice": "Согласование не требуется в этой установке, поэтому здесь ничего не блокирует назначение. Владелец или администратор может включить его в разделе <settingsLink>Настройки, Проверка контента</settingsLink>.",
     "filterLabel": "Состояние проверки",
     "filterAll": "Все",
@@ -59,18 +57,23 @@
       "approved": "Материал согласован.",
       "sentBack": "Материал возвращён.",
       "decisionFailed": "Не удалось записать решение."
-    }
+    },
+    "requiredHint": "Изменённый одобренный контент возвращается сюда.",
+    "screenCount_one": "{{count}} экран",
+    "screenCount_other": "{{count}} экрана",
+    "screenCount_few": "{{count}} экрана",
+    "screenCount_many": "{{count}} экранов"
   },
   "submissions": {
-    "title": "Проверка контента",
-    "description": "Каждый материал фиксирует точный черновик, который видел проверяющий. Публикация создаёт новую неизменяемую рабочую версию; дальнейшие правки остаются приватными до следующей отправки.",
-    "openLegacyQueue": "Открыть прежнюю очередь проверки",
-    "policyNotice": "Политика: <strong>{{policy}}</strong>. Самосогласование {{selfApproval}}; согласованные материалы {{behavior}}.",
+    "title": "Заявки",
     "policy": {
-      "selfApprovalAllowed": "разрешено",
-      "selfApprovalDisabled": "запрещено",
-      "behaviorAuto": "публикуются автоматически",
-      "behaviorManual": "ждут явной публикации или планирования"
+      "selfApprovalAllowed": "Можно одобрять собственные работы.",
+      "selfApprovalDisabled": "Нельзя одобрять собственные работы.",
+      "behaviorAuto": "Одобренное публикуется автоматически.",
+      "behaviorManual": "Одобренное ждёт, пока его кто-нибудь опубликует.",
+      "off": "Одобрение не требуется.",
+      "contributors": "Работы участников требуют одобрения.",
+      "everyone": "Все изменения требуют одобрения."
     },
     "filterLabel": "Состояние материалов",
     "filters": {
@@ -95,17 +98,16 @@
     "table": {
       "submission": "Материал",
       "status": "Статус",
-      "impact": "Охват",
-      "reviewAction": "Проверить"
+      "reviewAction": "Проверить",
+      "screens": "Экраны"
     },
     "loading": "Загрузка материалов…",
     "loadErrorTitle": "Не удалось загрузить материалы",
     "loadErrorDescription": "Если проблема не исчезнет, перезагрузите страницу.",
     "emptyTitle": "Нет материалов, соответствующих этому представлению",
     "emptyDescription": "Материалы появляются здесь после отправки контента на проверку.",
-    "itemMeta": "Черновая версия {{revision}} · отправлен {{submittedAt}}",
-    "itemMetaWithSubmitter": "Черновая версия {{revision}} · отправлен {{submittedAt}}, автор: {{submitter}}",
-    "itemImpact": "Опубликованная версия {{published}} · экранов: {{screens}} · мест: {{locations}}",
+    "itemMeta": "{{type}} · черновик, версия {{revision}} · отправлено {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · черновик, версия {{revision}} · отправил(а) {{submitter}}, {{submittedAt}}",
     "detail": {
       "status": "Статус",
       "publishedRevision": "Опубликованная версия",
@@ -115,7 +117,7 @@
       "coverage": "экранов: {{screens}} · мест: {{locations}}",
       "newerDraft": "Есть более новый приватный черновик.",
       "reviewNote": "Примечание проверяющего: {{note}}",
-      "viewSnapshot": "Посмотреть точный отправленный снимок",
+      "viewSnapshot": "Показать отправленные данные",
       "cancelSchedule": "Отменить расписание",
       "openContent": "Открыть контент"
     },
@@ -151,6 +153,25 @@
       "publishFailed": "Не удалось опубликовать.",
       "scheduleFailed": "Не удалось запланировать.",
       "cancelScheduleFailed": "Не удалось отменить расписание."
-    }
+    },
+    "contentType": {
+      "playlist": "Плейлист",
+      "layout": "Макет",
+      "campaign": "Кампания"
+    },
+    "screenCount_one": "{{count}} экран",
+    "screenCount_other": "{{count}} экрана",
+    "screenCount_few": "{{count}} экрана",
+    "screenCount_many": "{{count}} экранов",
+    "locationCount_one": "{{count}} место",
+    "locationCount_other": "{{count}} места",
+    "locationCount_few": "{{count}} места",
+    "locationCount_many": "{{count}} мест",
+    "coverageSummary": "{{screens}}, {{locations}}"
+  },
+  "views": {
+    "label": "Очередь проверки",
+    "content": "Плейлисты и макеты",
+    "submissions": "Заявки"
   }
 }

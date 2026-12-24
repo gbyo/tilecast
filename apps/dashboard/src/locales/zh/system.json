@@ -1189,7 +1189,9 @@
       "TILECAST_DATABASE_URL": "数据库连接",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network 密钥",
       "TILECAST_SUPERVISOR_TOKEN": "Supervisor 凭据",
-      "TILECAST_SECRETS_KEY_FILE": "插件密钥文件"
+      "TILECAST_SECRETS_KEY_FILE": "插件密钥文件",
+      "TILECAST_LOCAL_PLAYER_URL": "本地 Player 地址",
+      "TILECAST_MAINTENANCE_MODE": "维护模式"
     }
   },
   "email": {

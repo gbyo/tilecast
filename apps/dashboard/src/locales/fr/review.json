@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "Révision du contenu",
-    "description": "Une liste de lecture ou une mise en page doit être approuvée dans sa révision actuelle avant de pouvoir être affichée sur un écran. La modification du contenu approuvé le renvoie ici.",
-    "openInbox": "Ouvrir la boîte de réception des soumissions",
     "notRequiredNotice": "L'approbation n'est pas requise pour cette installation, donc rien ici ne bloque l'affectation. Un propriétaire ou un administrateur peut l'activer sous <settingsLink>Settings, Content review</settingsLink>.",
     "filterLabel": "État de la révision",
     "filterAll": "Tout",
@@ -58,18 +56,22 @@
       "sentBack": "Contenu renvoyé.",
       "decisionFailed": "Impossible d'enregistrer la décision."
     },
-    "assignedScreens_many": "Déjà sur les écrans {{count}}"
+    "assignedScreens_many": "Déjà sur les écrans {{count}}",
+    "requiredHint": "Modifier un contenu approuvé le renvoie ici.",
+    "screenCount_one": "{{count}} écran",
+    "screenCount_other": "{{count}} écrans",
+    "screenCount_many": "{{count}} d’écrans"
   },
   "submissions": {
-    "title": "Révision du contenu",
-    "description": "Chaque soumission fige le brouillon exact qu’un évaluateur a vu. La publication crée une nouvelle révision d'exécution immuable ; les modifications ultérieures restent privées jusqu'à ce qu'elles soient à nouveau soumises.",
-    "openLegacyQueue": "Ouvrir la file d'attente des révisions héritées",
-    "policyNotice": "Politique : <strong>{{policy}}</strong>. L'auto-approbation est {{selfApproval}} ; soumissions approuvées {{behavior}}.",
+    "title": "Soumissions",
     "policy": {
-      "selfApprovalAllowed": "autorisé",
-      "selfApprovalDisabled": "désactivé",
-      "behaviorAuto": "publier automatiquement",
-      "behaviorManual": "attendre une publication explicite ou une action planifiée"
+      "selfApprovalAllowed": "Vous pouvez approuver votre propre travail.",
+      "selfApprovalDisabled": "Vous ne pouvez pas approuver votre propre travail.",
+      "behaviorAuto": "Les éléments approuvés sont publiés automatiquement.",
+      "behaviorManual": "Les éléments approuvés attendent d’être publiés.",
+      "off": "Aucune approbation n’est requise.",
+      "contributors": "Le travail des contributeurs doit être approuvé.",
+      "everyone": "Toutes les modifications doivent être approuvées."
     },
     "filterLabel": "État de soumission",
     "filters": {
@@ -94,17 +96,16 @@
     "table": {
       "submission": "Soumission",
       "status": "Statut",
-      "impact": "Impact",
-      "reviewAction": "Examen"
+      "reviewAction": "Examen",
+      "screens": "Écrans"
     },
     "loading": "Chargement des soumissions…",
     "loadErrorTitle": "Impossible de charger les soumissions",
     "loadErrorDescription": "Si le problème persiste, essayez de recharger la page.",
     "emptyTitle": "Aucune soumission ne correspond à cette vue",
     "emptyDescription": "Les soumissions apparaissent ici une fois le contenu soumis pour examen.",
-    "itemMeta": "Projet de révision {{revision}} · soumis {{submittedAt}}",
-    "itemMetaWithSubmitter": "Projet de révision {{revision}} · soumis {{submittedAt}} par {{submitter}}",
-    "itemImpact": "Révision publiée {{published}} · Écrans {{screens}} dans les emplacements {{locations}}",
+    "itemMeta": "{{type}} · brouillon révision {{revision}} · soumis {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · brouillon révision {{revision}} · soumis {{submittedAt}} par {{submitter}}",
     "detail": {
       "status": "Statut",
       "publishedRevision": "Révision publiée",
@@ -114,7 +115,7 @@
       "coverage": "Écrans {{screens}} dans les emplacements {{locations}}",
       "newerDraft": "Un projet privé plus récent existe.",
       "reviewNote": "Note de révision : {{note}}",
-      "viewSnapshot": "Afficher l'instantané exact soumis",
+      "viewSnapshot": "Voir les données soumises",
       "cancelSchedule": "Annuler le planning",
       "openContent": "Ouvrir le contenu"
     },
@@ -150,6 +151,23 @@
       "publishFailed": "Impossible de publier.",
       "scheduleFailed": "Impossible de planifier.",
       "cancelScheduleFailed": "Impossible d'annuler le planning."
-    }
+    },
+    "contentType": {
+      "playlist": "Liste de lecture",
+      "layout": "Mise en page",
+      "campaign": "Campagne"
+    },
+    "screenCount_one": "{{count}} écran",
+    "screenCount_other": "{{count}} écrans",
+    "screenCount_many": "{{count}} d’écrans",
+    "locationCount_one": "{{count}} emplacement",
+    "locationCount_other": "{{count}} emplacements",
+    "locationCount_many": "{{count}} d’emplacements",
+    "coverageSummary": "{{screens}} dans {{locations}}"
+  },
+  "views": {
+    "label": "File de relecture",
+    "content": "Listes et mises en page",
+    "submissions": "Soumissions"
   }
 }

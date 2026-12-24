@@ -91,7 +91,7 @@ describe("Content submission inbox", () => {
       await (await desktop()).findByRole("button", { name: "Review" }),
     );
     const sheet = await screen.findByRole("dialog");
-    expect(sheet).toHaveTextContent("Draft revision 4");
+    expect(sheet).toHaveTextContent("draft revision 4");
     const approveButton = screen
       .getAllByRole("button", { name: "Approve" })
       .find((button) => sheet.contains(button));
@@ -195,6 +195,7 @@ describe("Content submission inbox", () => {
     renderPage();
     const expected = new Date(submission.submittedAt).toLocaleString(
       formatLocale("es"),
+      { dateStyle: "medium", timeStyle: "short" },
     );
     const table = await screen.findByRole("table");
     expect(table.textContent).toContain(expected);

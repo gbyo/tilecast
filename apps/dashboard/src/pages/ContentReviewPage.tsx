@@ -14,7 +14,6 @@ import { api } from "../api/client";
 import { apiErrorMessage } from "../i18n";
 import type { ContentReviewItem, ContentReviewState } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
-import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -59,6 +58,39 @@ const stateLabelKeys = {
   approved: "contentReview.state.approved",
   rejected: "contentReview.state.rejected",
 } as const;
+
+/** The two review queues. Each is its own page; this moves between them. */
+export function ReviewViews({
+  current,
+}: {
+  current: "content" | "submissions";
+}) {
+  const { t } = useTranslation("review");
+  const views = [
+    { id: "content", to: "/content-review", label: t("views.content") },
+    {
+      id: "submissions",
+      to: "/content-review/submissions",
+      label: t("views.submissions"),
+    },
+  ];
+  return (
+    <nav aria-label={t("views.label")} className="flex flex-wrap gap-1">
+      {views.map((view) => (
+        <Link
+          key={view.id}
+          to={view.to}
+          aria-current={view.id === current ? "page" : undefined}
+          className={buttonVariants({
+            variant: view.id === current ? "secondary" : "ghost",
+          })}
+        >
+          {view.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
 
 const features = tableFeatures({});
 const columnHelper = createColumnHelper<typeof features, ContentReviewItem>();
@@ -127,6 +159,8 @@ export function ContentReviewPage() {
   });
 
   const items = queue.data?.items ?? [];
+  // A single state filter would repeat the same badge on every row.
+  const showState = filter === "";
   const rejectItem = items.find((item) => key(item) === rejectKey) ?? null;
 
   const columns = useMemo(
@@ -145,7 +179,7 @@ export function ContentReviewPage() {
                       ? `/playlists/${item.contentId}`
                       : `/layouts/${item.contentId}`
                   }
-                  className="truncate font-medium text-primary hover:underline"
+                  className="truncate font-medium hover:underline"
                 >
                   {item.name}
                 </Link>
@@ -153,32 +187,36 @@ export function ContentReviewPage() {
                   {itemMeta(
                     t,
                     item,
-                    new Date(item.updatedAt).toLocaleString(formatLocale),
+                    formatDateTime(item.updatedAt, formatLocale),
                   )}
                 </span>
               </div>
             );
           },
         }),
-        columnHelper.display({
-          id: "state",
-          header: t("contentReview.table.state"),
-          cell: ({ row }) => (
-            <Badge variant={badgeVariant(row.original.state)}>
-              {t(stateLabelKeys[row.original.state])}
-            </Badge>
-          ),
-        }),
+        ...(showState
+          ? [
+              columnHelper.display({
+                id: "state",
+                header: t("contentReview.table.state"),
+                cell: ({ row }) => (
+                  <Badge variant={badgeVariant(row.original.state)}>
+                    {t(stateLabelKeys[row.original.state])}
+                  </Badge>
+                ),
+              }),
+            ]
+          : []),
         columnHelper.display({
           id: "screens",
           header: t("contentReview.table.screens"),
           cell: ({ row }) =>
             row.original.assignedScreens > 0 ? (
-              <strong>
-                {t("contentReview.assignedScreens", {
+              <span className="whitespace-nowrap tabular-nums">
+                {t("contentReview.screenCount", {
                   count: row.original.assignedScreens,
                 })}
-              </strong>
+              </span>
             ) : (
               <span className="text-muted-foreground">—</span>
             ),
@@ -190,7 +228,7 @@ export function ContentReviewPage() {
                 header: "",
                 cell: ({ row }) => (
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     onClick={() => {
                       setSelected(row.original);
@@ -204,7 +242,7 @@ export function ContentReviewPage() {
             ]
           : []),
       ]),
-    [canDecide, formatLocale, t],
+    [canDecide, formatLocale, showState, t],
   );
   const table = useTable({
     features,
@@ -215,18 +253,13 @@ export function ContentReviewPage() {
 
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-4">
-      <PageHeader
-        title={t("contentReview.title")}
-        description={t("contentReview.description")}
-        actions={
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            to="/content-review/submissions"
-          >
-            {t("contentReview.openInbox")}
-          </Link>
-        }
-      />
+      <h1 className="sr-only">{t("contentReview.title")}</h1>
+      <ReviewViews current="content" />
+      {queue.data?.required && (
+        <p className="text-sm text-muted-foreground">
+          {t("contentReview.requiredHint")}
+        </p>
+      )}
 
       {queue.data && !queue.data.required && (
         <Alert>
@@ -313,7 +346,7 @@ export function ContentReviewPage() {
                           ? `/playlists/${item.contentId}`
                           : `/layouts/${item.contentId}`
                       }
-                      className="block truncate font-medium text-primary hover:underline"
+                      className="block truncate font-medium hover:underline"
                     >
                       {item.name}
                     </Link>
@@ -321,13 +354,15 @@ export function ContentReviewPage() {
                       {itemMeta(
                         t,
                         item,
-                        new Date(item.updatedAt).toLocaleString(formatLocale),
+                        formatDateTime(item.updatedAt, formatLocale),
                       )}
                     </p>
                   </div>
-                  <Badge variant={badgeVariant(item.state)}>
-                    {t(stateLabelKeys[item.state])}
-                  </Badge>
+                  {showState && (
+                    <Badge variant={badgeVariant(item.state)}>
+                      {t(stateLabelKeys[item.state])}
+                    </Badge>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs text-muted-foreground">
@@ -361,7 +396,7 @@ export function ContentReviewPage() {
                     {group.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="bg-muted/40 text-xs text-muted-foreground"
+                        className="bg-muted/40 text-xs text-muted-foreground first:w-full"
                       >
                         {header.isPlaceholder ? null : (
                           <table.FlexRender header={header} />
@@ -375,7 +410,10 @@ export function ContentReviewPage() {
                 {table.getRowModel().rows.map((row) => (
                   <TableRow key={row.id}>
                     {row.getAllCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-2.5 py-2">
+                      <TableCell
+                        key={cell.id}
+                        className="px-2.5 py-2 last:text-end"
+                      >
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}
@@ -408,7 +446,7 @@ export function ContentReviewPage() {
                 {itemMeta(
                   t,
                   selected,
-                  new Date(selected.updatedAt).toLocaleString(formatLocale),
+                  formatDateTime(selected.updatedAt, formatLocale),
                 )}
               </SheetDescription>
             </SheetHeader>
@@ -515,7 +553,7 @@ export function ContentReviewPage() {
           </Field>
           <DialogFooter>
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={decide.isPending}
               onClick={() => {
                 setRejectKey(null);
@@ -543,6 +581,13 @@ export function ContentReviewPage() {
       </Dialog>
     </section>
   );
+}
+
+export function formatDateTime(value: string, locale: string) {
+  return new Date(value).toLocaleString(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
 }
 
 function key(item: ContentReviewItem) {

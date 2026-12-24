@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "内容审核",
-    "description": "播放列表或布局的当前版本必须获得批准才能用于屏幕。编辑已批准的内容会将其送回此处。",
-    "openInbox": "打开提交收件箱",
     "notRequiredNotice": "此安装不要求批准，因此这里的内容不会阻止分配。所有者或管理员可以在<settingsLink>设置、内容审核</settingsLink>中启用。",
     "filterLabel": "审核状态",
     "filterAll": "全部",
@@ -56,18 +54,20 @@
       "approved": "内容已批准。",
       "sentBack": "内容已退回。",
       "decisionFailed": "无法记录决定。"
-    }
+    },
+    "requiredHint": "编辑已批准的内容后，它会回到这里。",
+    "screenCount_other": "{{count}} 块屏幕"
   },
   "submissions": {
-    "title": "内容审核",
-    "description": "每次提交都会冻结审核者看到的确切草稿。发布会创建新的不可变运行版本；后续编辑在再次提交前保持私有。",
-    "openLegacyQueue": "打开旧版版本队列",
-    "policyNotice": "策略：<strong>{{policy}}</strong>。自行批准{{selfApproval}}；已批准的提交{{behavior}}。",
+    "title": "提交内容",
     "policy": {
-      "selfApprovalAllowed": "允许",
-      "selfApprovalDisabled": "禁用",
-      "behaviorAuto": "自动发布",
-      "behaviorManual": "等待明确的发布或计划操作"
+      "selfApprovalAllowed": "可以批准自己的内容。",
+      "selfApprovalDisabled": "不能批准自己的内容。",
+      "behaviorAuto": "批准后自动发布。",
+      "behaviorManual": "批准后需有人手动发布。",
+      "off": "无需批准。",
+      "contributors": "投稿者的内容需要批准。",
+      "everyone": "所有更改都需要批准。"
     },
     "filterLabel": "提交状态",
     "filters": {
@@ -92,17 +92,16 @@
     "table": {
       "submission": "提交",
       "status": "状态",
-      "impact": "影响",
-      "reviewAction": "审核"
+      "reviewAction": "审核",
+      "screens": "屏幕"
     },
     "loading": "正在加载提交…",
     "loadErrorTitle": "无法加载提交",
     "loadErrorDescription": "如果问题持续，请尝试重新加载页面。",
     "emptyTitle": "没有符合此视图的提交",
     "emptyDescription": "内容提交审核后会显示在此处。",
-    "itemMeta": "草稿版本 {{revision}} · 提交于 {{submittedAt}}",
-    "itemMetaWithSubmitter": "草稿版本 {{revision}} · {{submitter}} 提交于 {{submittedAt}}",
-    "itemImpact": "已发布版本 {{published}} · {{locations}} 个位置的 {{screens}} 个屏幕",
+    "itemMeta": "{{type}} · 草稿修订 {{revision}} · 提交于 {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · 草稿修订 {{revision}} · {{submitter}} 提交于 {{submittedAt}}",
     "detail": {
       "status": "状态",
       "publishedRevision": "已发布版本",
@@ -112,7 +111,7 @@
       "coverage": "{{locations}} 个位置的 {{screens}} 个屏幕",
       "newerDraft": "存在较新的私有草稿。",
       "reviewNote": "审核备注：{{note}}",
-      "viewSnapshot": "查看确切的提交快照",
+      "viewSnapshot": "查看提交的数据",
       "cancelSchedule": "取消计划",
       "openContent": "打开内容"
     },
@@ -148,6 +147,19 @@
       "publishFailed": "无法发布。",
       "scheduleFailed": "无法计划发布。",
       "cancelScheduleFailed": "无法取消计划。"
-    }
+    },
+    "contentType": {
+      "playlist": "播放列表",
+      "layout": "布局",
+      "campaign": "活动"
+    },
+    "screenCount_other": "{{count}} 块屏幕",
+    "locationCount_other": "{{count}} 个位置",
+    "coverageSummary": "{{locations}}，{{screens}}"
+  },
+  "views": {
+    "label": "审核队列",
+    "content": "播放列表和布局",
+    "submissions": "提交内容"
   }
 }

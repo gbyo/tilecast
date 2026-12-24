@@ -1391,8 +1391,7 @@
     "snapshotsTitle": "Historique des instantanés",
     "snapshotsBody": "Images précédemment capturées signalées par ce lecteur.",
     "noContent": "Pas encore de contenu",
-    "unavailable": "Aperçu indisponible",
-    "openLayoutHint": "Ouvrez la mise en page pour continuer la modification."
+    "unavailable": "Aperçu indisponible"
   },
   "scope": {
     "ownerNote": "L’accès propriétaire s’applique à l’ensemble de la flotte.",

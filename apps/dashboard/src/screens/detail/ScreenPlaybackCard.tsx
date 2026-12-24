@@ -175,7 +175,7 @@ function ExpectedNowSection({
       <ItemGroup className="mt-1">
         <Item size="sm" className="px-0">
           <ItemContent>
-            <ItemTitle className="line-clamp-none flex-wrap items-center gap-2 text-base">
+            <ItemTitle className="line-clamp-none flex flex-wrap items-center gap-2 text-base">
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {expected?.name ?? t("playback.missingContent")}
               </span>
@@ -451,6 +451,7 @@ function AssignedDefaultContent({
           <ItemActions className="min-w-0 flex-wrap items-center">
             <Button
               size="sm"
+              variant="outline"
               className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
               onClick={onChange}
             >

@@ -8,7 +8,12 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FormField } from "@/components/FormField";
 import { WidgetInspectorField } from "@/components/content/widget-editor/fields/WidgetInspectorField";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { TargetFields, useTargetSource } from "../../plugins/shared";
 import type { PluginManifestV3 } from "@tilecast/plugin-sdk/manifest";
@@ -59,12 +64,12 @@ export function HostedInstanceGeneral({
         name="enabled"
         render={({ field }) => (
           <Field orientation="horizontal">
-            <div className="grid gap-1">
+            <FieldContent>
               <FieldLabel htmlFor="hosted-enabled">
                 {t("hosted.enabled")}
               </FieldLabel>
               <FieldDescription>{t("hosted.enabledHint")}</FieldDescription>
-            </div>
+            </FieldContent>
             <Switch
               id="hosted-enabled"
               checked={field.value}

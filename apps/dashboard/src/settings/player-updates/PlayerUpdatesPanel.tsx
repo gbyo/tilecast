@@ -242,13 +242,6 @@ function PlayerUpdatesWorkspace({
         view={view}
         overview={
           <>
-            {releases.data?.lastCheckedAt && (
-              <p className="text-sm text-muted-foreground">
-                {t("updates.console.checked", {
-                  time: relativeTime(releases.data.lastCheckedAt, t),
-                })}
-              </p>
-            )}
             {selectedIds && (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-sm text-muted-foreground">
@@ -329,7 +322,7 @@ function PlayerUpdatesWorkspace({
         familySwitch={
           <PlayerFamilySwitch
             family={family}
-            fleetCount={familyScreens.length}
+            checkedAt={releases.data?.lastCheckedAt}
             onChange={changeFamily}
           />
         }
@@ -511,18 +504,21 @@ function InventoryAlert({
 
 function PlayerFamilySwitch({
   family,
-  fleetCount,
+  checkedAt,
   onChange,
 }: {
   family: FamilyFilter;
-  fleetCount: number;
+  checkedAt?: string;
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-3 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-muted-foreground">
-        {t("updates.console.fleetCount", { count: fleetCount })}
+        {checkedAt &&
+          t("updates.console.checked", {
+            time: relativeTime(checkedAt, t),
+          })}
       </p>
       <Select
         items={["all" as const, ...families].map((value) => ({

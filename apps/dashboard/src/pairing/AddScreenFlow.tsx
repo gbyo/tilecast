@@ -590,9 +590,6 @@ function DeviceSelection({
           ))}
         </FieldGroup>
       </RadioGroup>
-      <Button variant="link" className="h-auto w-fit px-0" onClick={onPair}>
-        {t("setup.haveCode")}
-      </Button>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-4">
         {onExit ? (
           <Button variant="ghost" onClick={onExit}>
@@ -603,6 +600,9 @@ function DeviceSelection({
         )}
         <div className="flex flex-wrap gap-2">
           <SkipButton onSkip={onSkip} />
+          <Button variant="outline" onClick={onPair}>
+            {t("setup.haveCode")}
+          </Button>
           <Button disabled={!device} onClick={onContinue}>
             {t("setup.continue")} <ArrowRight aria-hidden="true" />
           </Button>

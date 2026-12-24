@@ -5,13 +5,14 @@ import {
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Copy, Eye, Lock, Pencil, Plus, Trash2, UserCog } from "lucide-react";
+import { Eye, Lock, Pencil, Plus, UserCog } from "lucide-react";
 import { api } from "../api/client";
 import type { Role } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { useCapabilities } from "../auth/capabilities";
 import { apiErrorMessage } from "../i18n";
 import { useConfirm } from "../components/ConfirmDialog";
+import { ActionMenuButton } from "../components/studio/ActionMenu";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -80,18 +81,33 @@ export function RolesPage() {
     },
   });
   const canCreate = can("roles.manage");
+  const deleteRole = (role: Role) => {
+    void confirm({
+      title: t("roleAdmin.page.deleteTitle", { name: role.name }),
+      body:
+        role.userCount > 0
+          ? t("roleAdmin.page.deleteInUse", { count: role.userCount })
+          : t("roleAdmin.page.deleteBody"),
+      action: t("common:actions.delete"),
+      destructive: true,
+    }).then((ok) => {
+      if (ok) remove.mutate(role);
+    });
+  };
   const error = roles.error ?? catalog.error;
 
   return (
     <section className="grid content-start gap-4">
       {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t("roleAdmin.page.intro")}
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {roles.data &&
+            t("roleAdmin.page.count", { count: roles.data.length })}
         </p>
         {canCreate && (
           <Button
             type="button"
+            className="ml-auto"
             disabled={!catalog.data}
             onClick={() => openEditor({ kind: "create" })}
           >
@@ -141,71 +157,63 @@ export function RolesPage() {
                 </ItemDescription>
               </ItemContent>
               {/* A phone row gives the text the full width. */}
-              <ItemActions className="flex-wrap max-sm:basis-full max-sm:justify-end">
-                {role.editable ? (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openEditor({ kind: "edit", role })}
-                  >
-                    <Pencil size={15} aria-hidden="true" />{" "}
-                    {t("common:actions.edit")}
-                  </Button>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => openEditor({ kind: "view", role })}
-                  >
-                    <Eye size={15} aria-hidden="true" />{" "}
-                    {t("roleAdmin.page.viewAction")}
-                  </Button>
-                )}
-                {canCreate && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={t("roleAdmin.page.duplicateLabel", {
-                      name: labels.name(role.key, role.name),
-                    })}
-                    onClick={() => openEditor({ kind: "create", from: role })}
-                  >
-                    <Copy size={15} aria-hidden="true" />{" "}
-                    {t("roleAdmin.page.duplicateAction")}
-                  </Button>
-                )}
-                {role.editable && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive"
-                    disabled={remove.isPending}
-                    onClick={() => {
-                      void confirm({
-                        title: t("roleAdmin.page.deleteTitle", {
-                          name: role.name,
-                        }),
-                        body:
-                          role.userCount > 0
-                            ? t("roleAdmin.page.deleteInUse", {
-                                count: role.userCount,
-                              })
-                            : t("roleAdmin.page.deleteBody"),
-                        action: t("common:actions.delete"),
-                        destructive: true,
-                      }).then((ok) => {
-                        if (ok) remove.mutate(role);
-                      });
-                    }}
-                  >
-                    <Trash2 size={15} aria-hidden="true" />{" "}
-                    {t("common:actions.delete")}
-                  </Button>
-                )}
+              <ItemActions className="max-sm:basis-full max-sm:justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    openEditor({
+                      kind: role.editable ? "edit" : "view",
+                      role,
+                    })
+                  }
+                >
+                  {role.editable ? (
+                    <Pencil size={15} aria-hidden="true" />
+                  ) : (
+                    <Eye size={15} aria-hidden="true" />
+                  )}{" "}
+                  {role.editable
+                    ? t("common:actions.edit")
+                    : t("roleAdmin.page.viewAction")}
+                </Button>
+                <ActionMenuButton
+                  label={t("roleAdmin.page.actionsFor", {
+                    name: labels.name(role.key, role.name),
+                  })}
+                  variant="ghost"
+                  size="icon-sm"
+                  actions={[
+                    {
+                      actions: canCreate
+                        ? [
+                            {
+                              id: "duplicate",
+                              label: t("roleAdmin.page.duplicateAction"),
+                              icon: "duplicate",
+                              onSelect: () =>
+                                openEditor({ kind: "create", from: role }),
+                            },
+                          ]
+                        : [],
+                    },
+                    {
+                      actions: role.editable
+                        ? [
+                            {
+                              id: "delete",
+                              label: t("common:actions.delete"),
+                              icon: "delete",
+                              role: "destructive",
+                              disabled: remove.isPending,
+                              onSelect: () => deleteRole(role),
+                            },
+                          ]
+                        : [],
+                    },
+                  ]}
+                />
               </ItemActions>
             </Item>
           ))}

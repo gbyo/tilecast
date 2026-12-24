@@ -5,9 +5,17 @@
 // inside another editor uses the same gallery and the same provider editors as the page.
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
+import { DashboardSearch } from "../components/DashboardListToolbar";
+import {
+  Item,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from "../components/ui/item";
 import type { DataSourceDefinition, DataSourceProvider } from "../api/types";
 import { usePackages } from "../plugins/pluginCatalog";
 import { useConfirm } from "../components/ConfirmDialog";
@@ -40,6 +48,15 @@ import {
   providerLabel,
   sourceIcon,
 } from "./dataSourceProviderMeta";
+
+// Gallery headings, common kinds first. A category without an entry here, from a
+// plugin or package, keeps its own name and follows these.
+const galleryCategories = [
+  { key: "feeds", categories: ["Feeds"] },
+  { key: "structured", categories: ["Structured"] },
+  { key: "information", categories: ["Information"] },
+  { key: "live", categories: ["Live Information", "External"] },
+] as const;
 
 function useDataSourceDefinitions(
   providers?: DataSourceProvider[],
@@ -75,7 +92,10 @@ export function DataSourceProviderGallery({
   description,
   onChoose,
   onClose,
+  page = false,
 }: {
+  /** Standing alone on its route, with its own page heading. */
+  page?: boolean;
   providers?: DataSourceProvider[];
   // Providers this surface must never offer, whatever the catalog contains.
   exclude?: DataSourceProvider[];
@@ -142,73 +162,138 @@ export function DataSourceProviderGallery({
       unavailable: null as string | null,
     };
   };
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase();
+  const matching = definitions.offered.filter(
+    (definition) =>
+      !query ||
+      `${definition.name} ${galleryDescriptionText(definition)}`
+        .toLocaleLowerCase()
+        .includes(query),
+  );
+  const known = new Set<string>(
+    galleryCategories.flatMap((group) => group.categories),
+  );
+  const groups = [
+    ...galleryCategories.map(({ key, categories }) => ({
+      key,
+      label: t(`dataSources.createFlow.categories.${key}`),
+      items: matching.filter((definition) =>
+        (categories as readonly string[]).includes(definition.category),
+      ),
+    })),
+    ...[...new Set(matching.map((definition) => definition.category))]
+      .filter((category) => !known.has(category))
+      .map((category) => ({
+        key: category,
+        label: category,
+        items: matching.filter(
+          (definition) => definition.category === category,
+        ),
+      })),
+  ].filter((group) => group.items.length > 0);
+  const Heading = page ? "h1" : "h2";
   // The gallery is plain content: the /data-sources/new route renders it as a page
   // and ConnectDataFlow hosts it inside the shared Dialog, which owns overlay,
   // Escape, focus trap, and focus restoration.
   return (
-    <section className="grid w-full min-w-0 gap-5">
+    <section className="@container grid w-full min-w-0 content-start gap-5">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold">
+          <Heading
+            className={
+              page ? "text-2xl font-semibold" : "text-xl font-semibold"
+            }
+          >
             {t("dataSources.createFlow.galleryTitle")}
-          </h2>
+          </Heading>
           <p className="text-sm text-muted-foreground">
             {description ?? t("dataSources.createFlow.galleryDescription")}
           </p>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("common:actions.close")}
-          onClick={onClose}
-        >
-          <X size={18} aria-hidden="true" />
-        </Button>
+        {page ? (
+          <Button type="button" variant="outline" onClick={onClose}>
+            {t("common:actions.cancel")}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={t("common:actions.close")}
+            onClick={onClose}
+          >
+            <X size={18} aria-hidden="true" />
+          </Button>
+        )}
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {definitions.offered.map((definition) => {
-          const provenance = sourceInfo(definition);
-          const disabled = provenance?.unavailable != null;
-          return (
-            <Button
-              type="button"
-              key={definition.id}
-              variant="outline"
-              className="h-auto min-w-0 flex-col items-start gap-1 whitespace-normal p-4 text-left"
-              disabled={disabled}
-              aria-describedby={
-                disabled
-                  ? `data-source-availability-${definition.id}`
-                  : undefined
-              }
-              onClick={() => onChoose(definition.id)}
-            >
-              {sourceIcon(definition.id, definition, 30)}
-              <strong className="text-sm">{definition.name}</strong>
-              <span className="text-xs font-normal text-muted-foreground">
-                {galleryDescriptionText(definition)}
-              </span>
-              {provenance?.badge && (
-                <span className="text-xs font-normal text-muted-foreground">
-                  {provenance.badge}
-                </span>
-              )}
-              {disabled && provenance?.unavailable && (
-                <small
-                  id={`data-source-availability-${definition.id}`}
-                  className="text-xs font-normal text-muted-foreground"
+      <DashboardSearch
+        value={search}
+        onValueChange={setSearch}
+        label={t("dataSources.createFlow.search")}
+        placeholder={t("dataSources.createFlow.search")}
+        className="max-w-md"
+      />
+      {groups.map((group) => (
+        <div key={group.key} className="grid gap-2">
+          <h3 className="text-sm font-medium text-muted-foreground">
+            {group.label}
+          </h3>
+          <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2 @4xl:grid-cols-3">
+            {group.items.map((definition) => {
+              const provenance = sourceInfo(definition);
+              const disabled = provenance?.unavailable != null;
+              return (
+                <Item
+                  key={definition.id}
+                  variant="outline"
+                  className="min-w-0 flex-nowrap items-start text-left hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
+                  render={
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-describedby={
+                        disabled
+                          ? `data-source-availability-${definition.id}`
+                          : undefined
+                      }
+                      onClick={() => onChoose(definition.id)}
+                    />
+                  }
                 >
-                  {provenance.unavailable}
-                </small>
-              )}
-            </Button>
-          );
-        })}
-      </div>
-      {!definitions.isLoading && definitions.offered.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t("dataSources.createFlow.noProviders")}
+                  <ItemMedia className="text-muted-foreground">
+                    {sourceIcon(definition.id, definition, 20)}
+                  </ItemMedia>
+                  <ItemContent className="min-w-0">
+                    <ItemTitle>{definition.name}</ItemTitle>
+                    <ItemDescription className="line-clamp-none">
+                      {galleryDescriptionText(definition)}
+                    </ItemDescription>
+                    {provenance?.badge && (
+                      <span className="text-xs text-muted-foreground">
+                        {provenance.badge}
+                      </span>
+                    )}
+                    {disabled && provenance?.unavailable && (
+                      <small
+                        id={`data-source-availability-${definition.id}`}
+                        className="text-xs text-muted-foreground"
+                      >
+                        {provenance.unavailable}
+                      </small>
+                    )}
+                  </ItemContent>
+                </Item>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+      {!definitions.isLoading && matching.length === 0 && (
+        <p className="text-sm text-muted-foreground" role="status">
+          {query
+            ? t("dataSources.createFlow.noMatches")
+            : t("dataSources.createFlow.noProviders")}
         </p>
       )}
     </section>
