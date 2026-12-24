@@ -6,6 +6,7 @@ import {
   priceList,
   priceListAccent,
   type PriceList,
+  type PriceListBrowse,
 } from "../src/index.ts";
 
 const draw = (list: Partial<PriceList>, size = { width: 0, height: 0 }) => {
@@ -116,6 +117,14 @@ describe("price list", () => {
   });
 });
 
+const browse: PriceListBrowse = {
+  category: null,
+  item: null,
+  opens: true,
+  choose: () => {},
+  open: () => {},
+};
+
 describe("a menu that a visitor can scroll", () => {
   const long: PriceList = {
     heading: "Menu",
@@ -133,7 +142,7 @@ describe("a menu that a visitor can scroll", () => {
 
   it("keeps its type size and every item", () => {
     const fixed = planPriceList(long, size);
-    const touch = planPriceList({ ...long, scrolls: true }, size);
+    const touch = planPriceList({ ...long, browse }, size);
     expect(fixed.scrolls).toBe(false);
     expect(touch.scrolls).toBe(true);
     expect(touch.fontPx).toBeGreaterThan(fixed.fontPx);
@@ -145,9 +154,96 @@ describe("a menu that a visitor can scroll", () => {
   it("fits a short menu without scrolling", () => {
     const short = {
       ...long,
-      scrolls: true,
+      browse,
       sections: [{ title: "", items: long.sections[0]!.items.slice(0, 6) }],
     };
     expect(planPriceList(short, size).scrolls).toBe(false);
+  });
+});
+
+describe("a menu that a visitor browses", () => {
+  const size = { width: 1920, height: 1080 };
+  const section = (title: string, image: string | null = null) => ({
+    title,
+    items: Array.from({ length: 24 }, (_, index) => ({
+      id: `${title}-${index}`,
+      title: `${title} ${index}`,
+      price: "$9.50",
+      about: `All about ${title} ${index}`,
+      image,
+    })),
+  });
+  const menu: PriceList = {
+    heading: "Menu",
+    sections: [section("Pizza"), section("Pasta"), section("Drinks")],
+    browse,
+  };
+
+  it("shows one category at a time, the first until a visitor chooses", () => {
+    const plan = planPriceList(menu, size);
+    expect(plan.tabs).toEqual(["Pizza", "Pasta", "Drinks"]);
+    expect(plan.tab).toBe("Pizza");
+    const pasta = planPriceList(
+      { ...menu, browse: { ...browse, category: "Pasta" } },
+      size,
+    );
+    const items = pasta.columns.flat().flatMap((part) => part.items);
+    expect(items).toHaveLength(24);
+    expect(items.every(({ title }) => title.startsWith("Pasta"))).toBe(true);
+    // A category that is gone after an update.
+    const gone = { ...menu, browse: { ...browse, category: "Soup" } };
+    expect(planPriceList(gone, size).tab).toBe("Pizza");
+  });
+
+  it("has no tabs when an item would be behind none", () => {
+    const sections = [...menu.sections, { ...section("x"), title: "" }];
+    const plan = planPriceList({ ...menu, sections }, size);
+    expect(plan.tabs).toEqual([]);
+    expect(plan.columns.flat().flatMap((part) => part.items)).toHaveLength(96);
+  });
+
+  it("shows pictures beside the items when most items have one", () => {
+    const pictured = [section("Pizza", "a.png"), section("Pasta", "b.png")];
+    expect(
+      planPriceList({ ...menu, sections: [...pictured, section("x")] }, size)
+        .thumbnails,
+    ).toBe(true);
+    expect(
+      planPriceList(
+        {
+          ...menu,
+          sections: [section("x"), ...pictured.slice(0, 1), section("y")],
+        },
+        size,
+      ).thumbnails,
+    ).toBe(false);
+  });
+
+  it("opens an item over the list, and lets only the open item take a tap", () => {
+    const opened: (string | null)[] = [];
+    const list = (item: string | null) =>
+      draw(
+        {
+          ...menu,
+          browse: { ...browse, item, open: (id) => opened.push(id) },
+        },
+        size,
+      );
+    list(null).querySelectorAll<HTMLElement>(".item")[1]!.click();
+    expect(opened).toEqual(["Pizza-1"]);
+    const box = list("Pizza-1");
+    expect(box.querySelector(".price-details")?.textContent).toContain(
+      "All about Pizza 1",
+    );
+    const controls = [...box.querySelectorAll("[data-tc-control]")];
+    expect(controls).toHaveLength(1);
+    (controls[0] as HTMLElement).click();
+    expect(opened).toEqual(["Pizza-1", null]);
+  });
+
+  it("leaves the tap to the placement when that has an action", () => {
+    const box = draw({ ...menu, browse: { ...browse, opens: false } }, size);
+    expect(box.querySelectorAll("[data-tc-item]")).toHaveLength(24);
+    expect(box.querySelectorAll(".item[data-tc-control]")).toHaveLength(0);
   });
 });

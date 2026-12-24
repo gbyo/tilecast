@@ -30,6 +30,7 @@ import {
   priceList,
   priceListAccent,
   priceListStyles,
+  PriceListVisit,
   type PriceListPhoto,
   TilecastWidgetElement,
   emptyState,
@@ -139,7 +140,7 @@ function item(
       textOf(values[config.labelField]) || textOf(values[config.nameField]),
       80,
     ),
-    description: boundText(textOf(values[config.descriptionField]), 160),
+    description: boundText(textOf(values[config.descriptionField]), 600),
     price: numberOf(values[config.priceField]),
     currency: textOf(values[config.currencyField]).toUpperCase(),
     available: values[config.availableField]?.boolean !== false,
@@ -235,9 +236,22 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
     priceListStyles,
   ];
 
+  private readonly visit = new PriceListVisit(this);
+
+  protected override visitorView(): Record<string, unknown> {
+    return this.visit.view();
+  }
+
+  protected override resumeView(view: Record<string, unknown>): void {
+    this.visit.resume(view);
+  }
+
   private readonly geometry = new GeometryController(this);
   private readonly fitting = new FitController(this, {
-    target: () => this.renderRoot.querySelector<HTMLElement>(".price-list"),
+    target: () =>
+      this.renderRoot.querySelector<HTMLElement>(
+        ".price-list:not([data-scrolls])",
+      ),
     minimum: 0.15,
   });
 
@@ -280,13 +294,23 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
       {
         heading: config.heading,
         photos: menuPhotos(data.sections),
+        ...(this.interactive
+          ? {
+              browse: this.visit.browse(!this.offers("select"), () =>
+                this.resetPosition(),
+              ),
+            }
+          : {}),
         note: this.isStale(this.context.clock.now())
           ? "Prices may be out of date."
           : "",
         sections: data.sections.map((section) => ({
           title: section.title,
           items: section.items.map((item) => ({
+            id: item.id,
             title: item.name,
+            about: item.description,
+            image: item.image,
             description: config.showDescriptions ? item.description : "",
             price:
               item.price === null

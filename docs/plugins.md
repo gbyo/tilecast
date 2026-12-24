@@ -206,7 +206,9 @@ description are `local_until_changed`; the sign label, sign order, and
 visibility are `local`. Pictures are remote feed images through the
 `square_images` connection, so the Square bearer token never goes to the
 image host. `storage.kv@1` holds only the metadata of the last read. The Menu
-Widget (`menu_board_menu`) reads the feed.
+Widget (`menu_board_menu`) reads the feed. A visitor can scroll the Widget
+and select an item. If the Layout gives the selection no action, the Widget
+shows the item details.
 
 ## Player behavior
 

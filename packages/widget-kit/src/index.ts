@@ -60,6 +60,7 @@ export {
   type PriceListPlan,
   type PriceListSection,
 } from "./price-list.ts";
+export { PriceListVisit, type PriceListBrowse } from "./price-list-visit.ts";
 export {
   AGENDA_FIELD_ROLES,
   FEED_FIELD_ROLES,

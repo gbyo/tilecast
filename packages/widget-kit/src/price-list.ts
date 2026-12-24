@@ -12,6 +12,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { luminance, type WidgetTheme } from "@tilecast/widget-sdk";
 import type { WidgetSize } from "./controllers/geometry.ts";
 import { cssProps } from "./css-props.ts";
+import type { PriceListBrowse } from "./price-list-visit.ts";
 
 export interface PriceListItem {
   /** The record a visitor selects with the item. */
@@ -19,6 +20,10 @@ export interface PriceListItem {
   readonly title: string;
   readonly description?: string;
   readonly price?: string;
+  /** The whole description, for a visitor who opens the item. */
+  readonly about?: string;
+  /** A picture that a visitor sees beside the item and when it is open. */
+  readonly image?: string | null;
   /** Shown after the title of an item that cannot be ordered now. */
   readonly unavailable?: string;
 }
@@ -44,8 +49,11 @@ export interface PriceList {
   readonly compact?: boolean;
   /** Dots from each title to its price. */
   readonly leaders?: boolean;
-  /** A visitor can scroll the list, so a long menu keeps its type size. */
-  readonly scrolls?: boolean;
+  /**
+   * A visitor uses the list. A long menu then keeps its type size: the
+   * visitor picks a category and scrolls.
+   */
+  readonly browse?: PriceListBrowse;
 }
 
 export const MAX_PRICE_LIST_PHOTOS = 3;
@@ -74,6 +82,10 @@ const COLUMN_GAP = 2.4;
 const MAX_COLUMNS = 4;
 /** The least height of a row in a list that a visitor can use. */
 const TOUCH_ROW_PX = 56;
+/** A picture beside an item, and the row that holds it. */
+const THUMBNAIL = 3;
+const THUMBNAIL_ROW = THUMBNAIL + 0.6;
+const THUMBNAIL_GAP = 0.8;
 /** A smaller description cannot be read on a screen. */
 const MINIMUM_DESCRIPTION_PX = 9.5;
 
@@ -160,6 +172,12 @@ export interface PriceListPlan {
   readonly fontPx: number;
   /** The list is longer than its box, and the visitor scrolls it. */
   readonly scrolls: boolean;
+  /** The categories a visitor picks from, or none. */
+  readonly tabs: readonly string[];
+  /** The one that shows. */
+  readonly tab: string | null;
+  readonly tabPx: number;
+  readonly thumbnails: boolean;
 }
 
 /** The columns at which the whole menu gets the largest type in the box. */
@@ -170,8 +188,18 @@ export function planPriceList(
   const { width, height } = size;
   const sections = list.sections.filter(({ items }) => items.length > 0);
   const bare = width > 0 && (height <= 220 || width <= 260);
+  // A column of pictures only helps when most items have one.
+  const all = sections.flatMap(({ items }) => items);
+  const thumbnails =
+    list.browse !== undefined &&
+    all.length > 0 &&
+    all.filter(({ image }) => image).length * 2 >= all.length;
   const photos =
-    bare || !list.photos?.length ? "none" : width > height ? "side" : "top";
+    bare || list.browse || !list.photos?.length
+      ? "none"
+      : width > height
+        ? "side"
+        : "top";
   const short = Math.min(width, height);
   const gutter = 2 * Math.min(120, Math.max(8, short * 0.06));
   const areaWidth = width * (photos === "side" ? 0.69 : 1) - gutter;
@@ -180,12 +208,21 @@ export function planPriceList(
     gutter -
     (list.heading && !bare ? short * 0.155 : 0) -
     (list.note ? short * 0.07 : 0);
-  const measure = measureOf(sections);
+  const measure =
+    measureOf(sections) + (thumbnails ? THUMBNAIL + THUMBNAIL_GAP : 0);
+  const rowHeight = Math.max(
+    list.compact ? COMPACT_ROW : ROW,
+    thumbnails ? THUMBNAIL_ROW : 0,
+  );
+  const heightOf = (item: PriceListItem, descriptions: boolean) =>
+    Math.max(
+      rowHeight,
+      (list.compact ? COMPACT_ROW : ROW) +
+        (descriptions && item.description ? DESCRIPTION : 0),
+    );
 
   const best = (descriptions: boolean) => {
-    const row = (item: PriceListItem) =>
-      (list.compact ? COMPACT_ROW : ROW) +
-      (descriptions && item.description ? DESCRIPTION : 0);
+    const row = (item: PriceListItem) => heightOf(item, descriptions);
     let chosen = { score: 0, fontPx: 0, columns: [] as Block[][] };
     for (let count = 1; count <= MAX_COLUMNS && sections.length; count += 1) {
       const whole = balance(blocksOf(sections, row, true), count);
@@ -215,25 +252,45 @@ export function planPriceList(
   const descriptions =
     described && (width === 0 || plan.fontPx * 0.66 >= MINIMUM_DESCRIPTION_PX);
   if (described && !descriptions) plan = best(false);
-  const rowHeight = list.compact ? COMPACT_ROW : ROW;
   const scrolls =
-    list.scrolls === true &&
+    list.browse !== undefined &&
     width > 0 &&
     sections.length > 0 &&
     plan.fontPx < Math.max(short * 0.034, TOUCH_ROW_PX / rowHeight);
+  // Items without a category would be behind no tab.
+  const tabs =
+    scrolls && sections.length > 1 && sections.every(({ title }) => title)
+      ? sections.map(({ title }) => title)
+      : [];
+  const tab = tabs.length
+    ? (tabs.find((title) => title === list.browse?.category) ?? tabs[0]!)
+    : null;
   if (scrolls) {
     const fontPx = Math.max(14, short * 0.04);
     const count = areaWidth > (2 * measure + COLUMN_GAP) * fontPx ? 2 : 1;
     const row = (item: PriceListItem) =>
-      Math.max(
-        TOUCH_ROW_PX / fontPx,
-        rowHeight + (described && item.description ? DESCRIPTION : 0),
-      );
-    const { columns } = balance(blocksOf(sections, row, true), count);
+      Math.max(TOUCH_ROW_PX / fontPx, heightOf(item, described));
+    const { columns } = tabs.length
+      ? balance(
+          blocksOf(
+            sections
+              .filter(({ title }) => title === tab)
+              // The tab has the name.
+              .map(({ items }) => ({ title: "", items })),
+            row,
+            false,
+          ),
+          count,
+        )
+      : balance(blocksOf(sections, row, true), count);
     plan = { score: 0, fontPx, columns };
   }
   return {
     scrolls,
+    tabs,
+    tab,
+    tabPx: tabSize(tabs, short, areaWidth),
+    thumbnails,
     columns: plan.columns.map((blocks) => {
       const parts: { title: string; items: PriceListItem[] }[] = [];
       let last: PriceListSection | null = null;
@@ -255,14 +312,32 @@ export function planPriceList(
   };
 }
 
+/** Smaller tabs when that keeps them on one line; otherwise they wrap. */
+function tabSize(
+  tabs: readonly string[],
+  short: number,
+  width: number,
+): number {
+  const size = Math.max(14, short * 0.036);
+  const line = tabs.reduce((sum, title) => sum + title.length * 0.57 + 1.6, 0);
+  const fitting = width / line;
+  return fitting >= Math.max(14, size * 0.75) ? Math.min(size, fitting) : size;
+}
+
 /** Draws the list in a Widget's own box, from its GeometryController. */
 export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
   const plan = planPriceList(list, size);
+  const { browse } = list;
+  const section = list.sections.find(({ items }) =>
+    items.some(({ id }) => id !== undefined && id === browse?.item),
+  );
+  const open = section?.items.find(({ id }) => id === browse?.item);
   return html`<div
     class="price-board"
     data-photos=${plan.photos}
     ?data-compact=${list.compact === true}
     ?data-leaders=${list.leaders !== false}
+    ?data-tabs=${plan.tabs.length > 0}
   >
     <div class="price-main">
       ${
@@ -270,11 +345,31 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
           ? html`<div class="heading">${list.heading}</div>`
           : nothing
       }
+      ${
+        plan.tabs.length > 0
+          ? html`<div
+              class="price-tabs"
+              style=${cssProps({ "font-size": `${plan.tabPx.toFixed(2)}px` })}
+            >
+              ${plan.tabs.map(
+                (title) =>
+                  html`<button
+                    type="button"
+                    aria-pressed=${title === plan.tab ? "true" : "false"}
+                    data-tc-control=${open ? nothing : ""}
+                    @click=${() => browse?.choose(title)}
+                  >
+                    ${title}
+                  </button>`,
+              )}
+            </div>`
+          : nothing
+      }
       <div class="price-area">
         <div
           class="price-list"
-          data-tc-scroller=${list.scrolls ? "" : nothing}
-          data-tc-rows=${list.scrolls ? "" : nothing}
+          data-tc-scroller=${browse ? "" : nothing}
+          data-tc-rows=${browse ? "" : nothing}
           ?data-scrolls=${plan.scrolls}
           style=${cssProps({
             "--type": `${plan.fontPx.toFixed(2)}px`,
@@ -294,7 +389,7 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
                       }
                       <ul>
                         ${section.items.map((item) =>
-                          renderItem(item, plan.descriptions),
+                          renderItem(item, plan, browse, open !== undefined),
                         )}
                       </ul>
                     </section>`,
@@ -322,14 +417,74 @@ export function priceList(list: PriceList, size: WidgetSize): TemplateResult {
             )}
           </div>`
     }
+    ${open ? renderDetails(open, section?.title ?? "", () => browse?.open(null)) : nothing}
   </div>`;
 }
 
-function renderItem(item: PriceListItem, description: boolean): TemplateResult {
+/** One item over the whole Widget. A tap anywhere closes it. */
+function renderDetails(
+  item: PriceListItem,
+  category: string,
+  close: () => void,
+): TemplateResult {
+  return html`<section
+    class="price-details"
+    role="dialog"
+    aria-label=${item.title}
+    data-tc-control
+    ?data-picture=${Boolean(item.image)}
+    @click=${close}
+  >
+    ${item.image ? html`<img src=${item.image} alt="" />` : nothing}
+    <div class="details-text">
+      ${category ? html`<div class="details-category">${category}</div>` : nothing}
+      <div class="details-title">${item.title}</div>
+      <div class="details-price">
+        ${item.price ? html`<span>${item.price}</span>` : nothing}
+        ${
+          item.unavailable
+            ? html`<span class="tag">${item.unavailable}</span>`
+            : nothing
+        }
+      </div>
+      ${
+        item.about
+          ? html`<div class="details-about">${item.about}</div>`
+          : nothing
+      }
+    </div>
+    <svg class="details-close" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 5 19 19M19 5 5 19" />
+    </svg>
+  </section>`;
+}
+
+function renderItem(
+  item: PriceListItem,
+  { descriptions: description, thumbnails }: PriceListPlan,
+  browse: PriceListBrowse | undefined,
+  covered: boolean,
+): TemplateResult {
   return html`<li
     class=${item.unavailable ? "item unavailable" : "item"}
-    data-tc-item=${item.id ?? nothing}
+    ?data-thumbnail=${thumbnails}
+    data-tc-item=${browse?.opens ? nothing : (item.id ?? nothing)}
+    data-tc-control=${browse?.opens && !covered ? "" : nothing}
+    @click=${browse?.opens ? () => browse.open(item.id ?? null) : nothing}
   >
+    ${
+      thumbnails
+        ? html`<div class="thumbnail">
+            ${
+              item.image
+                ? html`<img src=${item.image} alt="" />`
+                : html`<span aria-hidden="true"
+                    >${[...item.title][0]?.toLocaleUpperCase()}</span
+                  >`
+            }
+          </div>`
+        : nothing
+    }
     <div class="line">
       <span class="title">${item.title}</span>
       ${
@@ -425,11 +580,161 @@ export const priceListStyles = css`
   .item {
     padding: 0.3em 0;
   }
-  :host([data-selectable]) .item[data-tc-item] {
+  :host([data-interactive]) .item {
     box-sizing: border-box;
+    min-height: var(--tc-touch-target);
+    margin-inline: calc(-1 * var(--tc-item-inset));
+    padding-inline: var(--tc-item-inset);
+    border-radius: var(--tc-radius-m);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+  }
+  :host([data-interactive]) .price-list {
+    margin-inline: calc(-1 * var(--tc-item-inset));
+    padding-inline: var(--tc-item-inset);
+  }
+  :host([data-interactive]) .item[data-thumbnail] {
+    grid-template-columns: 3em minmax(0, 1fr);
+    column-gap: 0.8em;
+  }
+  .thumbnail {
+    grid-row: span 2;
+    align-self: center;
+    width: 3em;
+    height: 3em;
+    overflow: hidden;
+    border-radius: 0.35em;
+    background: var(--tc-color-surface);
+    color: var(--tc-color-fg-subtle);
+    display: grid;
+    place-items: center;
+  }
+  .item[data-thumbnail] .line:last-child {
+    grid-row: span 2;
+    align-self: center;
+  }
+  .item[data-thumbnail] .description {
+    align-self: start;
+    -webkit-line-clamp: 1;
+  }
+  .thumbnail span {
+    font-size: 1.4em;
+    font-weight: 600;
+  }
+  .thumbnail img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .price-tabs {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.6em;
+    border-bottom: var(--tc-stroke) solid var(--tc-color-separator);
+  }
+  .price-tabs button {
+    min-height: var(--tc-touch-target);
+    margin: 0 0 calc(-1 * var(--tc-stroke));
+    padding: 0.4em 0;
+    border: 0;
+    border-bottom: max(3px, 0.12em) solid transparent;
+    background: none;
+    color: var(--tc-color-fg-muted);
+    font: inherit;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .price-tabs button[aria-pressed="true"] {
+    border-bottom-color: var(--tc-color-accent);
+    color: var(--tc-color-fg);
+  }
+  .price-board[data-tabs] .price-area::before {
+    flex: none;
+  }
+
+  .price-details {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    background-color: var(--tc-color-bg);
+  }
+  .price-details > img {
+    flex: none;
+    width: 46cqw;
+    height: 100%;
+    object-fit: cover;
+  }
+  .details-text {
+    flex: 1 1 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    gap: 2.4cqmin;
+    padding: calc(var(--tc-gutter) * 1.4);
+    overflow: hidden;
+  }
+  .details-category {
+    color: var(--tc-color-accent);
+    font-size: clamp(13px, 3.4cqmin, 72px);
+    font-weight: 700;
+  }
+  .details-title {
+    font-size: clamp(20px, min(9cqmin, 7cqw), 180px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .details-price {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+    font-size: clamp(16px, 5.4cqmin, 110px);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .details-about {
+    max-width: 34em;
+    color: var(--tc-color-fg-muted);
+    font-size: clamp(14px, 3.6cqmin, 76px);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 8;
+    overflow: hidden;
+  }
+  .details-close {
+    position: absolute;
+    top: calc(var(--tc-gutter) * 0.7);
+    right: calc(var(--tc-gutter) * 0.7);
+    width: max(28px, 5cqmin);
+    height: max(28px, 5cqmin);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  @container tc-widget (max-aspect-ratio: 1) {
+    .price-details {
+      flex-direction: column;
+    }
+    .price-details > img {
+      width: 100%;
+      height: 46cqh;
+    }
+    .price-details[data-picture] .details-text {
+      justify-content: flex-start;
+    }
+    .price-details[data-picture] .details-close {
+      padding: 0.6cqmin;
+      border-radius: 50%;
+      background: var(--tc-color-bg);
+    }
   }
   .price-board[data-compact] .item {
     padding: 0.14em 0;

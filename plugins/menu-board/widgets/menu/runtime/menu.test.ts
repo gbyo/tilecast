@@ -5,7 +5,14 @@ import {
   fixtureResources,
   mountForTest,
 } from "@tilecast/widget-sdk/testing";
+import { renderFixture } from "@tilecast/widget-sdk/fixtures";
+import {
+  widgetFixtureSchema,
+  widgetManifestSchema,
+} from "@tilecast/widget-sdk/manifest";
+import manifest from "../tilecast.widget.json";
 import fixture from "../fixtures/default.json";
+import touchMenu from "../fixtures/touch.json";
 import emptyMenu from "../fixtures/empty.json";
 import stale from "../fixtures/stale.json";
 import widget from "./index.ts";
@@ -123,5 +130,42 @@ describe("menu", () => {
     expect(formatPrice(3.5, "", "en-US")).toBe("3.50");
     const parsed = parseMenuConfig({ maximumItems: 900 });
     expect(parsed.ok && parsed.config.maximumItems).toBe(100);
+  });
+
+  it("keeps the open item and the category for a visitor who comes back", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const element = async (view?: Record<string, unknown>) => {
+      const { mount: mounted } = renderFixture({
+        definition: widget,
+        manifest: widgetManifestSchema.parse(manifest),
+        fixture: widgetFixtureSchema.parse({
+          ...touchMenu,
+          context: { interaction: { events: [], view } },
+        }),
+        container,
+      });
+      const found = mounted.element as HTMLElement & {
+        updateComplete: Promise<unknown>;
+      };
+      await found.updateComplete;
+      return found;
+    };
+    const first = await element();
+    let view: unknown;
+    first.addEventListener("tilecast-widget-view", (event) => {
+      view = (event as CustomEvent).detail;
+    });
+    first.shadowRoot!.querySelectorAll<HTMLElement>(".item")[1]!.click();
+    await first.updateComplete;
+    expect(first.shadowRoot!.querySelector(".details-title")?.textContent).toBe(
+      "Pepperoni",
+    );
+    expect(view).toMatchObject({ item: "t2" });
+    container.replaceChildren();
+    const again = await element(view as Record<string, unknown>);
+    expect(again.shadowRoot!.querySelector(".details-title")?.textContent).toBe(
+      "Pepperoni",
+    );
   });
 });

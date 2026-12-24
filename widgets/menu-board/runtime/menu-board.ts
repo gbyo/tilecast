@@ -33,6 +33,7 @@ import {
   priceList,
   priceListAccent,
   priceListStyles,
+  PriceListVisit,
   TilecastWidgetElement,
   emptyState,
   fieldRef,
@@ -207,6 +208,16 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
     priceListStyles,
   ];
 
+  private readonly visit = new PriceListVisit(this);
+
+  protected override visitorView(): Record<string, unknown> {
+    return this.visit.view();
+  }
+
+  protected override resumeView(view: Record<string, unknown>): void {
+    this.visit.resume(view);
+  }
+
   private readonly geometry = new GeometryController(this);
   private readonly fitting = new FitController(this, {
     target: () =>
@@ -248,7 +259,13 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
         heading: config.heading,
         compact: config.density === "compact",
         leaders: config.showDividers,
-        scrolls: this.interactive,
+        ...(this.interactive
+          ? {
+              browse: this.visit.browse(!this.offers("select"), () =>
+                this.resetPosition(),
+              ),
+            }
+          : {}),
         sections: groupMenuSections(
           data.items,
           data.fields,
@@ -261,6 +278,7 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
               id: item.id,
               title: cell(item, config.titleField),
               description: cell(item, config.descriptionField),
+              about: cell(item, config.descriptionField),
               price: cell(item, config.priceField),
             }))
             .filter((item) => item.title || item.description || item.price),
