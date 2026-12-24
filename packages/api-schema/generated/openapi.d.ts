@@ -40576,7 +40576,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The role does not allow this */
+      /** @description The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope) */
       403: {
         headers: {
           [name: string]: unknown;
@@ -40627,7 +40627,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The role does not allow this */
+      /** @description The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope) */
       403: {
         headers: {
           [name: string]: unknown;
