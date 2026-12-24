@@ -115,7 +115,8 @@ type AfterCommit func()
 // notification path. There is no parallel plugin revision system.
 type Manifests interface {
 	// InvalidateResourceInTx bumps every screen whose manifest can contain
-	// the plugin resource.
+	// the plugin resource. For a host-owned instance these are the screens
+	// of its target; for a resource in a plugin's own tables, every screen.
 	InvalidateResourceInTx(ctx context.Context, tx pgx.Tx, resourceID uuid.UUID, reason string) (AfterCommit, error)
 	// InvalidateAllInTx bumps every active screen.
 	InvalidateAllInTx(ctx context.Context, tx pgx.Tx, reason string) (AfterCommit, error)

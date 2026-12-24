@@ -98,6 +98,20 @@ export const widgetNotes: Readonly<Record<string, WidgetNotes>> = {
     sources: ["calendar", "events", "google-sheet", "manual"],
     guides: [calendarGuide],
   },
+  "bell_schedule_bell-schedule": {
+    uses: [
+      "The current class and the time left, in a hallway or a commons",
+      "The next bell between classes",
+      "The day's periods in a front office, including days that run late",
+    ],
+  },
+  "now_serving_now-serving": {
+    uses: [
+      "The next number at a front office or a service desk",
+      "One row for each window at a pharmacy, clinic, or permit office",
+      "Order numbers at a pickup counter",
+    ],
+  },
   "alert-banner": {
     uses: [
       "A closing or delay across the top of a screen",

@@ -1,0 +1,26 @@
+{
+  "name": "No source",
+  "description": "No Data Source yet.",
+  "configuration": {
+    "dataSourceId": "",
+    "nameField": "name",
+    "startField": "start",
+    "endField": "end",
+    "kindField": "kind",
+    "dayTypeField": "dayType",
+    "countdown": "seconds",
+    "showDay": true,
+    "passingLabel": "Passing period",
+    "beforeLabel": "Before school",
+    "afterLabel": "School is out",
+    "nextLabel": "Next",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-16T10:30:42Z",
+    "timeZone": "UTC"
+  },
+  "expect": "empty"
+}

@@ -1,0 +1,131 @@
+openapi: 3.1.0
+info:
+  title: Bell Schedule plugin API
+  version: "1"
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+# The host serves the schedules beneath /api/v1/plugins/bell-schedule/schools,
+# from the manifest. These are the plugin's own routes.
+paths:
+  /api/v1/plugins/bell-schedule/overview:
+    get:
+      operationId: getBellScheduleOverview
+      summary: Every bell schedule with its next seven days
+      responses:
+        "200":
+          description: Bell schedules
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [items, total]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BellScheduleOverview"
+                      total: { type: integer, minimum: 0 }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+  /api/v1/plugins/bell-schedule/schools/{id}/days/{date}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: date
+        in: path
+        required: true
+        description: A local date of the school, from today to 60 days ahead.
+        schema: { type: string, format: date }
+    put:
+      operationId: changeBellScheduleDay
+      summary: Give one day another day type, or close school for it
+      description: >-
+        Needs the capability plugin.bell_schedule.change_day. The change comes
+        before the calendar, the rotation, and the weekdays, and it is
+        published at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                closed:
+                  type: boolean
+                  description: True for no school. Then dayType stays empty.
+                dayType: { type: string, maxLength: 40 }
+                label:
+                  type: string
+                  maxLength: 60
+                  description: The name of the day on screens, for example Snow day.
+      responses:
+        "200": { $ref: "#/components/responses/BellScheduleDayChanged" }
+        "400": { description: The day or the change is not valid }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Schedule not found }
+        "409": { description: Another change won the race. Try again }
+    delete:
+      operationId: restoreBellScheduleDay
+      summary: Remove the change of one day
+      responses:
+        "200": { $ref: "#/components/responses/BellScheduleDayChanged" }
+        "400": { description: The day or the change is not valid }
+        "401": { description: Not signed in }
+        "403": { description: The role does not allow this }
+        "404": { description: Schedule not found }
+        "409": { description: Another change won the race. Try again }
+components:
+  responses:
+    BellScheduleDayChanged:
+      description: The schedule with its next seven days
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data: { $ref: "#/components/schemas/BellScheduleOverview" }
+  schemas:
+    BellScheduleOverview:
+      type: object
+      required: [id, name, enabled, timezone, dayTypes, days]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        enabled: { type: boolean }
+        timezone: { type: string }
+        dayTypes: { type: array, items: { type: string } }
+        days:
+          type: array
+          items: { $ref: "#/components/schemas/BellScheduleDay" }
+    BellScheduleDay:
+      type: object
+      required: [date, dayType, label, closed, source, periods]
+      properties:
+        date: { type: string, format: date }
+        dayType: { type: string }
+        label: { type: string }
+        closed: { type: boolean }
+        source:
+          type: string
+          description: What decided the day.
+          enum: [change, calendar, rotation, weekday, none]
+        periods:
+          type: array
+          items:
+            type: object
+            required: [name, kind, start, end]
+            properties:
+              name: { type: string }
+              kind: { type: string, enum: [class, lunch, break, activity] }
+              start: { type: string, format: date-time }
+              end: { type: string, format: date-time }

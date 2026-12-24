@@ -1,0 +1,492 @@
+{
+  "$schema": "../../packages/plugin-sdk/schema/tilecast-plugin.schema.json",
+  "apiVersion": 3,
+  "id": "bell_schedule",
+  "definitionVersion": 1,
+  "name": "Bell Schedule",
+  "description": "Show the current class period, the time left, and what comes next, with A/B days, early release, and delays.",
+  "category": "Display",
+  "icon": "bell",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "schedule",
+    "plural": "schedules"
+  },
+  "requirements": [
+    {
+      "kind": "player",
+      "label": "Player plugin support",
+      "description": "The countdown bar needs a Player build that hosts plugins. The Widget does not."
+    }
+  ],
+  "uses": ["Feeds", "Durable timers", "Scheduled overlay bar"],
+  "server": {
+    "entrypoint": "./plugin.go"
+  },
+  "api": {
+    "basePaths": ["/plugins/bell-schedule"],
+    "openapi": "./api/openapi.yaml"
+  },
+  "studio": {
+    "route": "/plugins/bell-schedule",
+    "entrypoint": "./studio/index.tsx"
+  },
+  "access": {
+    "capabilities": [
+      {
+        "name": "change_day",
+        "title": "Change the bell schedule for a day",
+        "description": "Switch a day to another schedule, such as a delay or early release, or close school for the day."
+      }
+    ]
+  },
+  "services": [
+    "storage.kv@1",
+    "timers.schedule@1",
+    "feeds.publish@1",
+    "instances.read@1"
+  ],
+  "instances": [
+    {
+      "kind": "school",
+      "noun": {
+        "singular": "schedule",
+        "plural": "schedules"
+      },
+      "path": "schools",
+      "operations": {
+        "singular": "BellSchedule",
+        "plural": "BellSchedules"
+      },
+      "targeting": "screens",
+      "schedule": "none",
+      "fields": [
+        {
+          "key": "timezone",
+          "label": "Time zone",
+          "description": "Bell times are local times in this zone.",
+          "control": "timezone",
+          "required": true
+        },
+        {
+          "key": "closedLabel",
+          "label": "No-school text",
+          "description": "Shown on a day without classes when the calendar gives no other name.",
+          "control": "text",
+          "maxLength": 60,
+          "default": "No school"
+        },
+        {
+          "key": "dayTypes",
+          "label": "Day types",
+          "description": "The kinds of school day, for example Regular, Early release, and 2-hour delay.",
+          "control": "repeating_group",
+          "maximumItems": 20,
+          "itemFields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "control": "text",
+              "required": true,
+              "maxLength": 40
+            },
+            {
+              "key": "weekdays",
+              "label": "Weekdays",
+              "description": "The days that normally use this day type.",
+              "control": "weekdays"
+            }
+          ]
+        },
+        {
+          "key": "periods",
+          "label": "Periods",
+          "control": "repeating_group",
+          "maximumItems": 100,
+          "itemFields": [
+            {
+              "key": "dayType",
+              "label": "Day type",
+              "control": "text",
+              "required": true,
+              "maxLength": 40
+            },
+            {
+              "key": "name",
+              "label": "Name",
+              "control": "text",
+              "required": true,
+              "maxLength": 60
+            },
+            {
+              "key": "kind",
+              "label": "Kind",
+              "control": "select",
+              "required": true,
+              "default": "class",
+              "options": [
+                {
+                  "value": "class",
+                  "label": "Class"
+                },
+                {
+                  "value": "lunch",
+                  "label": "Lunch"
+                },
+                {
+                  "value": "break",
+                  "label": "Break"
+                },
+                {
+                  "value": "activity",
+                  "label": "Activity"
+                }
+              ]
+            },
+            {
+              "key": "start",
+              "label": "Start",
+              "control": "time",
+              "required": true
+            },
+            {
+              "key": "end",
+              "label": "End",
+              "control": "time",
+              "required": true
+            }
+          ]
+        },
+        {
+          "key": "rotation",
+          "label": "Rotating days",
+          "description": "Day types that take turns on school days, in order, for example A day and B day.",
+          "control": "string_list",
+          "maximumItems": 10,
+          "maxLength": 40
+        },
+        {
+          "key": "rotationStart",
+          "label": "Rotation starts",
+          "description": "A school day that uses the first rotating day type.",
+          "control": "date"
+        },
+        {
+          "key": "rotationDays",
+          "label": "Rotation weekdays",
+          "control": "weekdays",
+          "default": [1, 2, 3, 4, 5]
+        },
+        {
+          "key": "calendar",
+          "label": "Calendar",
+          "description": "Holidays and days that use another day type.",
+          "control": "repeating_group",
+          "maximumItems": 100,
+          "itemFields": [
+            {
+              "key": "start",
+              "label": "First day",
+              "control": "date",
+              "required": true
+            },
+            {
+              "key": "end",
+              "label": "Last day",
+              "description": "Empty for one day.",
+              "control": "date"
+            },
+            {
+              "key": "dayType",
+              "label": "Day type",
+              "description": "Empty for no school.",
+              "control": "text",
+              "maxLength": 40
+            },
+            {
+              "key": "label",
+              "label": "Name",
+              "description": "For example Winter break.",
+              "control": "text",
+              "maxLength": 60
+            }
+          ]
+        },
+        {
+          "key": "barEnabled",
+          "label": "Show a countdown bar on the selected screens",
+          "control": "boolean",
+          "default": false,
+          "ui": {
+            "section": "behavior",
+            "order": 50
+          }
+        },
+        {
+          "key": "barWhen",
+          "label": "When to show the bar",
+          "control": "select",
+          "required": true,
+          "default": "always",
+          "options": [
+            {
+              "value": "always",
+              "label": "All school day"
+            },
+            {
+              "value": "ending",
+              "label": "Only near a bell"
+            }
+          ],
+          "ui": {
+            "section": "behavior",
+            "order": 51,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barMinutes",
+          "label": "Minutes before a bell",
+          "control": "integer",
+          "required": true,
+          "default": 10,
+          "minimum": 1,
+          "maximum": 120,
+          "ui": {
+            "section": "behavior",
+            "order": 52,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barWarnMinutes",
+          "label": "Turn amber this many minutes before a bell",
+          "description": "0 keeps one color.",
+          "control": "integer",
+          "required": true,
+          "default": 2,
+          "minimum": 0,
+          "maximum": 60,
+          "ui": {
+            "section": "behavior",
+            "order": 53,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barNext",
+          "label": "Show the next period",
+          "control": "boolean",
+          "default": true,
+          "ui": {
+            "section": "behavior",
+            "order": 54,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barMode",
+          "label": "Mode",
+          "control": "select",
+          "required": true,
+          "default": "overlay",
+          "options": [
+            {
+              "value": "overlay",
+              "label": "Overlay current content"
+            },
+            {
+              "value": "push",
+              "label": "Push and shrink current content"
+            }
+          ],
+          "ui": {
+            "section": "appearance",
+            "order": 55,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barHeight",
+          "label": "Bar height (px)",
+          "control": "integer",
+          "required": true,
+          "default": 72,
+          "minimum": 40,
+          "maximum": 320,
+          "ui": {
+            "section": "appearance",
+            "order": 56,
+            "slider": true,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barEndsText",
+          "label": "Words before the time left",
+          "control": "text",
+          "maxLength": 40,
+          "default": "ends in",
+          "ui": {
+            "section": "content",
+            "order": 57,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barStartsText",
+          "label": "Words before the time to the next period",
+          "control": "text",
+          "maxLength": 40,
+          "default": "starts in",
+          "ui": {
+            "section": "content",
+            "order": 58,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        },
+        {
+          "key": "barNextText",
+          "label": "Word before the next period",
+          "control": "text",
+          "maxLength": 40,
+          "default": "Next",
+          "ui": {
+            "section": "content",
+            "order": 59,
+            "visibleWhen": {
+              "key": "barEnabled",
+              "equals": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "periods",
+      "version": 1,
+      "title": "Bell schedule",
+      "description": "Every period of today and the next seven days, and one all-day record for a day without classes.",
+      "dataset": "instance",
+      "instanceKind": "school",
+      "expectedRefreshSeconds": 86400,
+      "fields": [
+        {
+          "key": "name",
+          "label": "Name",
+          "control": "text",
+          "maxLength": 60,
+          "required": true
+        },
+        {
+          "key": "kind",
+          "label": "Kind",
+          "control": "select",
+          "required": true,
+          "options": [
+            {
+              "value": "class",
+              "label": "Class"
+            },
+            {
+              "value": "lunch",
+              "label": "Lunch"
+            },
+            {
+              "value": "break",
+              "label": "Break"
+            },
+            {
+              "value": "activity",
+              "label": "Activity"
+            },
+            {
+              "value": "closed",
+              "label": "No school"
+            }
+          ]
+        },
+        {
+          "key": "start",
+          "label": "Start",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "end",
+          "label": "End",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "dayType",
+          "label": "Day type",
+          "control": "text",
+          "maxLength": 60
+        },
+        {
+          "key": "allDay",
+          "label": "All day",
+          "control": "boolean"
+        }
+      ]
+    }
+  ],
+  "player": {
+    "state": [
+      {
+        "type": "bell_schedule_bar",
+        "version": 1
+      }
+    ],
+    "runtime": {
+      "entrypoint": "./runtime/index.ts",
+      "services": {
+        "required": ["player.clock@1", "player.surface@1"],
+        "optional": []
+      },
+      "surfaces": [
+        {
+          "id": "bar",
+          "slots": ["strip.bottom"],
+          "tier": "scheduled"
+        }
+      ]
+    }
+  },
+  "docs": {
+    "reference": "docs/plugins.md#bell-schedule",
+    "pages": [
+      {
+        "source": "./docs/index.mdx",
+        "slug": "operations/plugins/bell-schedule"
+      }
+    ]
+  }
+}

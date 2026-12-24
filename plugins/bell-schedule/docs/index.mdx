@@ -1,0 +1,65 @@
+---
+title: Bell Schedule
+description: Show the class period, the time left, and what comes next, and move every screen when a day runs late.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**Bell Schedule** shows a school's periods on your screens: the period on now, the time left, and what comes next. Enter the schedule once. It feeds a **Widget** for playlists and Layouts, and a **countdown bar** along the bottom of a screen that keeps running over whatever plays.
+
+## Add your schedule
+
+<Steps>
+
+1. Install **Bell Schedule** from **Operations** > **Plugins**, open it, and select **New schedule**.
+2. Name the school and check its time zone. The bells ring in that time zone, whatever the screen is set to.
+3. Set the periods of a regular day. **Set all times** fills a day from the first bell to the last.
+4. Select **Add day type** for each other kind of day, for example **Early release** or **2-hour delay**. **Duplicate** copies a day type, and **Set all times** can then move its periods to new times.
+5. Save.
+
+</Steps>
+
+Two periods may overlap. For lunch waves, add each wave as its own period; the one that ends first leads on screen.
+
+## Choose which days run which periods
+
+Tilecast picks one day type for each date, in this order:
+
+1. A change that staff made for that day.
+2. The **Calendar**, for holidays and days planned ahead.
+3. **Rotating days**, for day types that take turns, such as A and B days. Weekends and days without school don't take a turn.
+4. The weekdays of a day type.
+
+A date that none of these covers has no classes.
+
+## Change a day
+
+For a delay, an early release, or a snow day, open Bell Schedule and select **Change today**, or select another day of the week ahead first. Choose the day type, or **No school**, and optionally a name such as "Snow day". The Widgets and countdown bars of that school follow within seconds, and **Undo change** puts the day back.
+
+An Owner or Administrator can let other accounts do only this. Give their role the **Change the bell schedule for a day** permission in [Roles and content access](/administration/roles-and-content-access/). It doesn't let them edit the schedule itself.
+
+## Show it on a screen
+
+Select **Add to a screen** beside a schedule. The Widget editor opens with that school's data already connected. Save the Widget, then add it to a playlist or a Layout zone. It adapts to the shape of the zone, from a full screen to a narrow strip.
+
+## Show the countdown bar
+
+Turn on **Countdown bar** in the schedule and choose the screens. The bar shows the period and the time left, such as "3rd Period ends in 12:34", with the next period beside it. Between classes it counts down to the next bell. It appears 30 minutes before the first bell and disappears after the last one, and it stays hidden on days without school.
+
+- **Show it** keeps the bar up all school day, or only in the last minutes before each bell.
+- **Turn amber** changes the bar's color shortly before a bell. The time left is always written out.
+- **Content behind it** decides whether the bar covers the bottom edge of what plays or makes it smaller.
+
+If you built your bell schedule out of [Countdown Bar](/operations/plugins/countdown-bar/) countdowns, one for each bell, this bar replaces them: turn it on, then delete those countdowns. A weekly countdown can't follow a delay or a holiday. Keep Countdown Bar for single events. When both want the bottom of the same screen, the Countdown Bar shows.
+
+## When a screen is offline
+
+A screen holds about a week of bells and rings them from its own clock, so a lost connection doesn't stop it. A change you make to a day reaches an offline screen when it reconnects.
+
+## Limits
+
+- A schedule holds up to 100 periods across its day types.
+- Tilecast shows the periods. It doesn't play a bell sound.
+- The countdown bar needs a Player that supports plugins; an older Player shows its content without the bar. The Widget works on every Player that supports Tilecast's current Widgets.
+
+See [Data that plugins publish](/operations/plugins/#data-that-plugins-publish) for the feed page.

@@ -15,8 +15,9 @@ manifest with `apiVersion` 1. Two generations are supported:
   Server, Studio, and Player contributions, and Player behavior by versioned
   services.
 - [Plugin Manifest API 3](plugin-api-v3.md) adds host-owned settings,
-  instances, connections, and the other hosted members. Countdown Bar,
-  Emergency Alerts, Forms, Room Sign, and Square Menu Board use it.
+  instances, connections, and the other hosted members. Bell Schedule,
+  Countdown Bar, Emergency Alerts, Forms, Now Serving, Planning Center, Room
+  Sign, and Square Menu Board use it.
 
 This document keeps the contract that both generations share: the source
 layout, the shared manifest members, the Server contract, migrations, OpenAPI,
@@ -275,7 +276,7 @@ A plugin implements only the interfaces it needs. Forms does not implement
 | `DB`                   | The PostgreSQL pool. A plugin queries only its own tables.                                                                                                     |
 | `Installation`         | `Installed`, `Require`, and `LockInTx` for the plugin.                                                                                                         |
 | `Audit`                | `RecordInTx` writes an audit event in the caller's transaction.                                                                                                |
-| `Manifests`            | `InvalidateResourceInTx`, `InvalidateAllInTx`, and `InvalidateScreensInTx` revise manifests through the core revision path.                                    |
+| `Manifests`            | `InvalidateResourceInTx` (for a host-owned instance, its target), `InvalidateAllInTx`, and `InvalidateScreensInTx` revise manifests.                           |
 | `Targets`              | `ValidateInTx` plus `ValidateScreenTargetsInTx`, `ResolveScreensInTx`, and `AppliesToScreen` for mixed screen/group targeting.                                 |
 | `Takeovers`            | The canonical Takeover service: `ActivateInTx`, `CancelInTx`, `RefreshInTx`, `ValidatePlaylist`, and `MaximumDuration`. See [Takeover class](#takeover-class). |
 | `ManagedPresentations` | `EnsureInTx`, `UpdateDataInTx`, and `PlaylistName` for system-managed Data Sources, Widgets, and Playlists.                                                    |

@@ -1,0 +1,53 @@
+---
+title: Now Serving
+description: Call numbers from a counter page and show the number and the counter on your screens.
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**Now Serving** shows the number being served and the counter to go to. Staff call numbers from a page made for a counter: one large button on a computer, tablet, or phone. Each queue publishes a Data Source for the **Now Serving** Widget.
+
+Tilecast doesn't print tickets. Use a ticket roll, or numbers you hand out yourself.
+
+## Add a queue
+
+<Steps>
+
+1. Install **Now Serving** from **Operations** > **Plugins**, open it, and select **New queue**.
+2. Match your ticket roll: the letters before the number, the number of digits, and the first and last number. After the last number the queue starts again at the first.
+3. Under **Counters**, add where people go, for example **Window 1** and **Window 2**. Leave the list empty when there is only one place.
+4. Check the time zone. With **Start over each day** on, the queue goes back to its first number at midnight there, and screens clear.
+5. Save.
+
+</Steps>
+
+For two kinds of service, such as pickup and drop-off, add two queues with different letters.
+
+## Show the numbers
+
+On the plugin page, select **Add to a screen** on a queue. Studio opens a new **Now Serving** Widget with that queue connected. Save it, then add it to a playlist or a Layout zone.
+
+- **The latest call, large** shows the newest number, its counter, and the calls before it. A new call fills the Widget with the accent color for 15 seconds.
+- **One row for each counter** shows what each counter is serving. Choose it when people wait near several windows.
+
+A call usually reaches a connected screen within a few seconds. A screen without a connection keeps the last number it received, so staff should call the number out loud until it is back.
+
+Give the Widget a Layout zone, or a playlist of its own. In a playlist with other items, a number called while something else plays shows only when the Widget's turn comes.
+
+## Call numbers
+
+Select **Open counter page** on the queue, choose the counter, and bookmark the page. The address keeps the queue and the counter, so each window can have its own bookmark.
+
+| Button                  | What it does                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Call A048**           | Calls the next number to this counter. Two counters never get the same number.                                      |
+| **Call again**          | Highlights this counter's number again. The bell beside an earlier call does the same for that number.              |
+| **Undo call**           | Takes the call back. The number is next again, unless another counter has already called a later one.               |
+| **Call another number** | Shows any text up to 12 characters, such as an order number. The queue doesn't move.                                |
+| **Change next number**  | On the plugin page. Continues from another number, for a new ticket roll, and can clear earlier calls from screens. |
+
+## Give staff the counter page only
+
+Create a role in **Settings** > **Roles** with **Use plugins** and **Call numbers**, and give it to the accounts at the counter. They can open the counter page and nothing else in the plugin. Add **Change the next number** for whoever changes the ticket roll.
+
+The counter page is at `/now-serving` on your Tilecast address and needs a sign-in.

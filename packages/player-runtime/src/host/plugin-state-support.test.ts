@@ -103,6 +103,7 @@ it("no host advertises plugin events before it can carry them", () => {
 
 it("no host source decides behavior from a plugin identifier", () => {
   const plugins = [
+    "bell_schedule",
     "countdown_bar",
     "emergency_alerts",
     "alert_ticker",

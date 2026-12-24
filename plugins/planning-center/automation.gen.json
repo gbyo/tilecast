@@ -1,0 +1,349 @@
+{
+  "apiVersion": 1,
+  "plugin": "planning_center",
+  "operations": [
+    {
+      "operationId": "listPlanningCenterCalendars",
+      "method": "get",
+      "path": "/api/v1/plugins/planning-center/calendars",
+      "risk": "read",
+      "cliPath": ["planning-center", "calendar", "list"],
+      "mcpAction": "list_calendars",
+      "pathParams": [],
+      "queryParams": [],
+      "description": "List the event lists."
+    },
+    {
+      "operationId": "getPlanningCenterCalendar",
+      "method": "get",
+      "path": "/api/v1/plugins/planning-center/calendars/{id}",
+      "risk": "read",
+      "cliPath": ["planning-center", "calendar", "get"],
+      "mcpAction": "get_calendar",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Show one event list."
+    },
+    {
+      "operationId": "createPlanningCenterCalendar",
+      "method": "post",
+      "path": "/api/v1/plugins/planning-center/calendars",
+      "risk": "routine",
+      "cliPath": ["planning-center", "calendar", "create"],
+      "mcpAction": "create_calendar",
+      "pathParams": [],
+      "queryParams": [],
+      "input": "document",
+      "description": "Create a event list from a JSON document.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center)."
+            },
+            "tags": {
+              "type": "array",
+              "description": "Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.",
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            },
+            "daysAhead": {
+              "type": "integer",
+              "description": "How many days of events to publish.",
+              "minimum": 1,
+              "maximum": 90
+            },
+            "publicOnly": {
+              "type": "boolean",
+              "description": "Keeps staff meetings and other internal events off your screens."
+            },
+            "sample": {
+              "type": "boolean",
+              "description": "Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "updatePlanningCenterCalendar",
+      "method": "put",
+      "path": "/api/v1/plugins/planning-center/calendars/{id}",
+      "risk": "routine",
+      "cliPath": ["planning-center", "calendar", "update"],
+      "mcpAction": "update_calendar",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "input": "document",
+      "description": "Replace a event list from a JSON document that names the expectedRevision it read.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "expectedRevision"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center)."
+            },
+            "tags": {
+              "type": "array",
+              "description": "Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.",
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            },
+            "daysAhead": {
+              "type": "integer",
+              "description": "How many days of events to publish.",
+              "minimum": 1,
+              "maximum": 90
+            },
+            "publicOnly": {
+              "type": "boolean",
+              "description": "Keeps staff meetings and other internal events off your screens."
+            },
+            "sample": {
+              "type": "boolean",
+              "description": "Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect."
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "description": "The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "deletePlanningCenterCalendar",
+      "method": "delete",
+      "path": "/api/v1/plugins/planning-center/calendars/{id}",
+      "risk": "sensitive",
+      "cliPath": ["planning-center", "calendar", "delete"],
+      "mcpAction": "delete_calendar",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Delete a event list from its target screens."
+    },
+    {
+      "operationId": "listPlanningCenterServiceLists",
+      "method": "get",
+      "path": "/api/v1/plugins/planning-center/services",
+      "risk": "read",
+      "cliPath": ["planning-center", "services", "list"],
+      "mcpAction": "list_services",
+      "pathParams": [],
+      "queryParams": [],
+      "description": "List the service lists."
+    },
+    {
+      "operationId": "getPlanningCenterServiceList",
+      "method": "get",
+      "path": "/api/v1/plugins/planning-center/services/{id}",
+      "risk": "read",
+      "cliPath": ["planning-center", "services", "get"],
+      "mcpAction": "get_services",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Show one service list."
+    },
+    {
+      "operationId": "createPlanningCenterServiceList",
+      "method": "post",
+      "path": "/api/v1/plugins/planning-center/services",
+      "risk": "routine",
+      "cliPath": ["planning-center", "services", "create"],
+      "mcpAction": "create_services",
+      "pathParams": [],
+      "queryParams": [],
+      "input": "document",
+      "description": "Create a service list from a JSON document.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center)."
+            },
+            "serviceTypes": {
+              "type": "array",
+              "description": "Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.",
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            },
+            "daysAhead": {
+              "type": "integer",
+              "description": "How many days of services to publish.",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "sample": {
+              "type": "boolean",
+              "description": "Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "updatePlanningCenterServiceList",
+      "method": "put",
+      "path": "/api/v1/plugins/planning-center/services/{id}",
+      "risk": "routine",
+      "cliPath": ["planning-center", "services", "update"],
+      "mcpAction": "update_services",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "input": "document",
+      "description": "Replace a service list from a JSON document that names the expectedRevision it read.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "expectedRevision"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "connection": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center)."
+            },
+            "serviceTypes": {
+              "type": "array",
+              "description": "Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.",
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            },
+            "daysAhead": {
+              "type": "integer",
+              "description": "How many days of services to publish.",
+              "minimum": 1,
+              "maximum": 60
+            },
+            "sample": {
+              "type": "boolean",
+              "description": "Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect."
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "description": "The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "deletePlanningCenterServiceList",
+      "method": "delete",
+      "path": "/api/v1/plugins/planning-center/services/{id}",
+      "risk": "sensitive",
+      "cliPath": ["planning-center", "services", "delete"],
+      "mcpAction": "delete_services",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Delete a service list from its target screens."
+    }
+  ],
+  "exclusions": []
+}

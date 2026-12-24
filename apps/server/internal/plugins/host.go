@@ -310,7 +310,10 @@ type manifestService struct {
 }
 
 func (m manifestService) InvalidateResourceInTx(ctx context.Context, tx pgx.Tx, resourceID uuid.UUID, reason string) (plugin.AfterCommit, error) {
-	notes, err := m.service.bumpPlugin(ctx, tx, m.id, resourceID, reason)
+	notes, hosted, err := m.service.bumpInstance(ctx, tx, m.id, resourceID, reason)
+	if err == nil && !hosted {
+		notes, err = m.service.bumpPlugin(ctx, tx, m.id, resourceID, reason)
+	}
 	if err != nil {
 		return nil, err
 	}

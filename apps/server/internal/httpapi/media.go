@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,7 +26,13 @@ func (s *server) providerCatalog(w http.ResponseWriter, _ *http.Request) {
 // contentDefinitions serves the effective catalog. The Provider is not a
 // serializable value, so the handler encodes its immutable snapshot.
 func (s *server) contentDefinitions(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"data": s.media.ContentDefinitions().Snapshot()})
+	catalog := *s.media.ContentDefinitions().Snapshot()
+	if s.plugins != nil {
+		// Studio matches a Data Source to a Widget by its definition, and a
+		// bundled plugin's feed is not part of the compiled catalog.
+		catalog.DataSources = append(slices.Clone(catalog.DataSources), s.plugins.FeedDefinitions()...)
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": catalog})
 }
 
 func (s *server) compileWidgetPreview(w http.ResponseWriter, r *http.Request) {

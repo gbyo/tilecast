@@ -1,17 +1,17 @@
 ---
 title: Room Sign
-description: Show whether a meeting room is free, the meeting on now, and the next one, from Google Calendar.
+description: Show whether a meeting room is free, the meeting on now, and the next one, from Google Calendar or Microsoft 365.
 ---
 
 import { Steps } from "@astrojs/starlight/components";
 
-**Room Sign** shows a room's calendar on the screen beside its door: **Available** or **In use**, the meeting that is on now, and the next one. It reads Google Calendar with read-only access and never changes a calendar.
+**Room Sign** shows a room's calendar on the screen beside its door: **Available** or **In use**, the meeting that is on now, and the next one. It reads Google Calendar or Microsoft 365 with read-only access and never changes a calendar.
 
 ## Before you start
 
-- Set `TILECAST_PUBLIC_URL` to the `https` address people use to reach Studio. Google only sends a sign-in result to an `https` address.
-- You need a Google Cloud project where you can create an OAuth client. Tilecast does not ship a shared Google client.
-- You need the calendar address of each room, for example the room's resource email from Google Workspace, and a Google account that can see those calendars.
+- Set `TILECAST_PUBLIC_URL` to the `https` address people use to reach Studio. Google and Microsoft only send a sign-in result to an `https` address.
+- You need a Google Cloud project where you can create an OAuth client, or a Microsoft Entra tenant where you can register an application. Tilecast does not ship a shared client for either.
+- You need the calendar address of each room, usually the room's resource email, and an account that can open those calendars.
 
 ## Set up Google
 
@@ -26,36 +26,52 @@ import { Steps } from "@astrojs/starlight/components";
 
 Tilecast asks Google for offline access, so it can renew access without you signing in again. If Google stops accepting the connection, for example after someone removes Tilecast's access, the connection shows **Reconnect required**; select **Reconnect**.
 
+## Set up Microsoft 365
+
+<Steps>
+
+1. Install **Room Sign**, open it, and select **Connections** > **New connection**. Choose **Microsoft 365** and name it, for example "Facilities 365".
+2. Copy the **Redirect URI** from the connection's **Provider account** section.
+3. In the Microsoft Entra admin center, register an application. Under supported account types, choose accounts in **any** organizational directory: Tilecast signs in through Microsoft's shared address for organizations, which refuses a single-tenant application. Add the redirect URI as a **Web** redirect URI.
+4. In the application's API permissions, add the Microsoft Graph delegated permission `Calendars.Read.Shared`. Your tenant may require an administrator to approve it.
+5. Create a client secret and copy its value.
+6. Back in Tilecast, enter the application (client) ID as the **Client ID** and the secret's value as the **Client secret**, select **Save client**, then select **Connect** and sign in.
+
+</Steps>
+
+Sign in with an account that can open each room's calendar in Outlook. A client secret from Microsoft expires. Create a new one before that date and enter it in the connection.
+
 ## Add a room
 
 <Steps>
 
 1. On the Room Sign page, select **New room**.
-2. Choose the Google connection and enter the room's **Calendar ID**. Use `primary` for the signed-in account's own calendar.
+2. Choose the **Calendar service** and its connection, and enter the **Room calendar**, usually the room's resource email. With Google, `primary` is the signed-in account's own calendar. With Microsoft 365, also choose the room's **Time zone**, which places all-day meetings.
 3. Choose how many days ahead to publish. Turn off **Show meeting titles** for rooms where titles are private; those rooms show every meeting as **Busy**.
 4. Save. The room's meetings appear within a few seconds.
 
 </Steps>
 
-To try a sign before you connect Google, turn on **Show sample meetings**. The room then shows a fixed set of sample meetings. Demo Mode uses the same sample.
+To try a sign before you connect a calendar, turn on **Show sample meetings**. The room then shows a fixed set of sample meetings. Demo Mode uses the same sample.
 
 ## Show the sign
 
 Each room publishes a Data Source named after the room. Add the **Room Sign** Widget to a playlist or Layout zone and choose that room's Data Source. Set the room name and, if you like, the labels for free and busy.
 
-The sign changes from busy to free at the right minute even while a screen is offline, because it uses the screen's own clock. If Tilecast can't reach Google for a while, the sign keeps the last schedule and says that it may be out of date. **Content Health** also reports the room's Data Source as not refreshing.
+The sign changes from busy to free at the right minute even while a screen is offline, because it uses the screen's own clock. If Tilecast can't reach the calendar for a while, the sign keeps the last schedule and says that it may be out of date. **Content Health** also reports the room's Data Source as not refreshing.
 
 ## How syncing works
 
-Tilecast reads each room about every five minutes. The first read gets the whole calendar; later reads ask Google only for changes. If Google no longer accepts the saved change token, Tilecast reads the whole calendar again. Cancelled meetings disappear from the sign.
+Tilecast reads each room about every five minutes. With Google, the first read gets the whole calendar and later reads ask only for changes. If Google no longer accepts the saved change token, Tilecast reads the whole calendar again. With Microsoft 365, each read gets the days ahead. Cancelled meetings disappear from the sign.
 
 ## Privacy and data
 
-- Tilecast stores the Google tokens encrypted on your server. Plugin code and screens never receive them.
-- A meeting that Google Calendar shows as **Free** does not make the room busy. A room with more events than one read can hold keeps its last complete schedule, and the sign says it may be out of date, instead of showing part of the calendar.
-- If you turn off **Show meeting titles** while Google can't be read, Tilecast removes the stored titles at once and the sign shows **Busy**.
+- Tilecast stores the Google and Microsoft tokens encrypted on your server. Plugin code and screens never receive them.
+- A meeting that the calendar shows as **Free** does not make the room busy. A Microsoft 365 meeting marked private shows as **Busy**. A room with more events than one read can hold keeps its last complete schedule, and the sign says it may be out of date, instead of showing part of the calendar.
+- If you turn off **Show meeting titles** while the calendar can't be read, Tilecast removes the stored titles at once and the sign shows **Busy**.
+- Exchange can replace a meeting's subject in a room calendar with the organizer's name, depending on the room mailbox's settings. The sign then shows that name. Turn off **Show meeting titles** if you don't want it.
 - Meeting titles are personal data. Tilecast keeps them for 7 days after they last change, and they stay in older backups until those backups expire.
-- To follow changes, Room Sign keeps a short copy of each room's upcoming meetings on your server. A room that hides titles keeps no titles. The copy is deleted when you turn the room off, switch it to sample meetings, or delete it, and 7 days after Google could last be read. Removing the plugin keeps the copy, like the rest of the plugin's data, until you install it again; delete your rooms first, then wait for the next sync, if you want it gone.
-- Select **Disconnect** on the connection to stop. Tilecast asks Google to revoke its access and deletes its tokens either way.
+- To follow changes, Room Sign keeps a short copy of each room's upcoming meetings on your server. A room that hides titles keeps no titles. The copy is deleted when you turn the room off, switch it to sample meetings, or delete it, and 7 days after the calendar could last be read. Removing the plugin keeps the copy, like the rest of the plugin's data, until you install it again; delete your rooms first, then wait for the next sync, if you want it gone.
+- Select **Disconnect** on the connection to stop. Tilecast deletes its tokens and asks Google to revoke its access. Microsoft has no address for that request, so also remove the application's access in the Microsoft Entra admin center.
 
 See [Data that plugins publish](/operations/plugins/#data-that-plugins-publish) for the feed page, and [Plugin feeds](https://github.com/gbyo/tilecast/blob/main/docs/plugin-feeds.md) for the exact rules.

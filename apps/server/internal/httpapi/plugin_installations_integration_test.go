@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	bundled "github.com/tilecast/tilecast/plugins"
 )
 
 // TestPluginInstallationAPI drives install and remove through the production
@@ -81,8 +82,8 @@ func TestPluginInstallationAPI(t *testing.T) {
 			t.Fatalf("viewer catalog status = %d", status)
 		}
 		items := body["data"].(map[string]any)["items"].([]any)
-		if len(items) != 5 {
-			t.Fatalf("catalog items = %d, want 5", len(items))
+		if want := len(bundled.Bundled()); len(items) != want {
+			t.Fatalf("catalog items = %d, want %d", len(items), want)
 		}
 
 		for _, role := range []string{"viewer", "editor"} {
