@@ -55,6 +55,9 @@ describe("manual Data Source column keys", () => {
         />
       </QueryClientProvider>,
     );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Title column settings" }),
+    );
     const key = await waitFor(() => {
       const input = document.querySelector<HTMLInputElement>(
         "#manual-column-key-0",
@@ -101,7 +104,7 @@ describe("Manual Table simple list mode", () => {
         />
       </QueryClientProvider>,
     );
-    fireEvent.change(document.querySelector("#manual-name")!, {
+    fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Announcements" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Simple list" }));
@@ -144,7 +147,7 @@ describe("Manual Table simple list mode", () => {
         />
       </QueryClientProvider>,
     );
-    fireEvent.change(document.querySelector("#manual-name")!, {
+    fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Large list" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Simple list" }));
@@ -178,7 +181,7 @@ describe("Manual Table simple list mode", () => {
     expect(screen.getByRole("button", { name: "Table" })).toBeEnabled();
   });
 
-  it("preserves existing multi-column tables by disabling simple list mode", () => {
+  it("does not offer a simple list for a table with several columns", () => {
     const multiColumn = {
       ...saved,
       configuration: {
@@ -200,7 +203,77 @@ describe("Manual Table simple list mode", () => {
         />
       </QueryClientProvider>,
     );
-    expect(screen.getByRole("button", { name: "Simple list" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Simple list" })).toBeNull();
     expect(document.querySelector("#manual-cell-0-room")).toHaveValue("101");
+  });
+});
+
+describe("Manual Table grid", () => {
+  function open(columns: object[], values: Record<string, string>) {
+    vi.spyOn(api, "settings").mockResolvedValue({ values: {} } as never);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ManualDataSourceEditor
+          dataSource={{
+            ...saved,
+            configuration: {
+              ...saved.configuration,
+              columns,
+              rows: [{ id: "row-1", values }],
+            },
+          }}
+          csrf="csrf"
+          onClose={() => undefined}
+          onSaved={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+  }
+  const title = { key: "title", label: "Title", type: "text" };
+  const seats = { key: "seats", label: "Seats", type: "integer" };
+
+  it("moves down a column with Enter and adds a row at the end", async () => {
+    open([title, seats], { title: "Lunch", seats: "4" });
+    const cell = screen.getByRole("textbox", { name: "Seats, row 1" });
+    cell.focus();
+    fireEvent.keyDown(cell, { key: "Enter" });
+    await waitFor(() =>
+      expect(
+        screen.getByRole("textbox", { name: "Seats, row 2" }),
+      ).toHaveFocus(),
+    );
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "ArrowUp",
+    });
+    expect(cell).toHaveFocus();
+  });
+
+  it("fills cells from a copied range and holds Save for one that does not fit", () => {
+    open([title, seats], {});
+    fireEvent.paste(screen.getByRole("textbox", { name: "Title, row 1" }), {
+      clipboardData: {
+        getData: (type: string) =>
+          type === "text/plain" ? "Gym\t850\nLibrary\tmany" : "",
+      },
+    });
+    const wrong = screen.getByRole("textbox", { name: "Seats, row 2" });
+    expect(wrong).toHaveValue("many");
+    expect(wrong).toHaveAttribute("aria-invalid", "true");
+    const save = screen.getByRole("button", { name: "Save Data Source" });
+    expect(save).toBeDisabled();
+    fireEvent.change(wrong, { target: { value: "120" } });
+    expect(save).toBeEnabled();
+  });
+
+  it("holds a key another column has, so no values merge", async () => {
+    open([title, seats], { title: "Lunch", seats: "4" });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Title column settings" }),
+    );
+    const key = await screen.findByRole("textbox", { name: "Key" });
+    fireEvent.change(key, { target: { value: "seats" } });
+    expect(await screen.findByText(/no other column has/)).toBeVisible();
+    expect(document.querySelector("#manual-cell-0-title")).toHaveValue("Lunch");
+    expect(document.querySelector("#manual-cell-0-seats")).toHaveValue("4");
   });
 });

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
@@ -206,5 +207,22 @@ func TestPreviewDataSourceByIDUsesUploadedCSV(t *testing.T) {
 	}
 	if fieldTypes["title"] != "text" || fieldTypes["option_2"] != "text" || fieldTypes["price"] != "number" {
 		t.Fatalf("fieldSchema=%#v", structured.FieldSchema)
+	}
+
+	// Unsaved edits arrive without the file, so their preview reads the stored one too.
+	stripped.Mapping.Title = "option_2"
+	edited, _ := json.Marshal(stripped)
+	draft, err := service.StructuredPreviewOfSaved(ctx, dataSource.ID, "csv", edited, "")
+	if err != nil {
+		t.Fatalf("preview of unsaved edits: %v", err)
+	}
+	if records := draft.Configuration.Data.Records; len(records) != 1 || records[0].Title != "Veggie Wrap" {
+		t.Fatalf("edited records=%#v", records)
+	}
+	if _, err := service.StructuredPreviewOfSaved(ctx, dataSource.ID, "json", edited, ""); err == nil {
+		t.Fatal("expected a preview to reject another provider's configuration")
+	}
+	if _, err := service.StructuredPreviewOfSaved(ctx, uuid.New(), "csv", edited, ""); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("expected ErrNotFound for an unknown source, got %v", err)
 	}
 }

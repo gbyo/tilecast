@@ -1,28 +1,16 @@
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryResult,
-} from "@tanstack/react-query";
-import { Plus, Trash2, X } from "lucide-react";
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { apiErrorMessage, useFormatLocale } from "../../i18n";
+import { apiErrorMessage } from "../../i18n";
 import { api } from "../../api/client";
-import { toast } from "../../components/ui/toast";
 import { Alert, AlertDescription } from "../../components/ui/alert";
 import { DateInput } from "../../components/date-picker";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../components/ui/dialog";
 import { Field, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
+import { Switch } from "../../components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -30,21 +18,39 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../components/ui/select";
-import { Switch } from "../../components/ui/switch";
 import type {
-  DataSourceDetail,
-  SavedDataSource,
   StructuredField,
   StructuredInspection,
   StructuredValueType,
-  StructuredPreview,
+  StructuredRecord,
   StructuredSourceConfig,
 } from "../../api/types";
+import { useDebouncedValue } from "../../hooks/use-debounced-value";
 import { localDateInputValue } from "../../lib/dateTime";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { formatRegionalDateTimeValue } from "../../settings/regionalFormatting";
+import { useStableRowIds } from "../../components/content/widget-editor/fields/rowIdentity";
 import { CsvSourceInput } from "../CsvSourceInput";
+import {
+  DataSourcePreview,
+  PreviewTable,
+  RefreshDiagnostics,
+  type PreviewColumn,
+} from "./DataSourcePreview";
+import { DataSourceWorkspace } from "./DataSourceWorkspace";
+import {
+  DateFormatField,
+  DateTimezoneField,
+  ShowRowsDetails,
+  ShowRowsField,
+} from "./DateRows";
+import { SelectField, SettingsGroup, SettingsSection } from "./SettingsSection";
 import { optionLabel } from "./shared";
+import { isCompleteUrl, useLivePreview } from "./useLivePreview";
+import {
+  useDataSourceDraft,
+  type DataSourceEditorProps,
+} from "./useDataSourceDraft";
 
 export type StructuredProvider = "rss" | "atom" | "feed" | "json" | "csv";
 
@@ -163,17 +169,6 @@ const mappingPlaceholders: Record<
 // How long a URL or pasted payload must stay unchanged before it is read.
 const detectionSettleMs = 600;
 
-// useSettledValue returns `value` only once it has stopped changing for `delay`, so a
-// control that reads an upstream source is not driven by every keystroke.
-function useSettledValue<T>(value: T, delay: number) {
-  const [settled, setSettled] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-  return settled;
-}
-
 // The display slots a mapped Source can fill. Author and description exist only on feeds.
 const mappedDisplayFields = [
   "title",
@@ -190,6 +185,14 @@ const mappingSlotForField: Record<string, keyof typeof emptyMapping> = {
   image: "imageUrl",
   link: "link",
 };
+
+// Names the data a configuration reads, so a result is only ever applied to the
+// connection it came from.
+function connectionOf(configuration: StructuredSourceConfig) {
+  return configuration.uploaded
+    ? `upload:${configuration.uploadedContent?.length ?? 0}:${(configuration.uploadedContent ?? "").slice(0, 200)}`
+    : `url:${configuration.url ?? ""}`;
+}
 
 function mappingIsEmpty(mapping: StructuredSourceConfig["mapping"]) {
   if (!mapping) return true;
@@ -303,13 +306,6 @@ const valueTypeOptions = [
   { value: "url", labelKey: "dataSources.options.url" },
 ] as const;
 
-const presentationOptions = [
-  { value: "list", labelKey: "dataSources.options.list" },
-  { value: "agenda", labelKey: "dataSources.options.agenda" },
-  { value: "cards", labelKey: "dataSources.options.cards" },
-  { value: "ticker", labelKey: "dataSources.options.ticker" },
-] as const;
-
 const sortOptions = [
   { value: "newest", labelKey: "dataSources.options.newest" },
   { value: "oldest", labelKey: "dataSources.options.oldest" },
@@ -325,47 +321,6 @@ const delimiterOptions = [
   { value: "|", labelKey: "dataSources.options.pipe" },
 ] as const;
 
-// Date format samples (YYYY-MM-DD, RFC 3339, …) are code, not prose: every
-// language repeats them verbatim under these keys.
-const dateFormatOptions = [
-  { value: "auto", labelKey: "dataSources.options.dateAutoSafe" },
-  { value: "iso_date", labelKey: "dataSources.options.dateIso" },
-  { value: "us_date", labelKey: "dataSources.options.dateUs" },
-  { value: "us_short", labelKey: "dataSources.options.dateUsShort" },
-  { value: "day_first_date", labelKey: "dataSources.options.dateDayFirst" },
-  {
-    value: "day_first_short",
-    labelKey: "dataSources.options.dateDayFirstShort",
-  },
-  { value: "day_month_name", labelKey: "dataSources.options.dateDayMonth" },
-  { value: "rfc3339", labelKey: "dataSources.options.dateRfc3339" },
-] as const;
-
-const dateModeOptions = [
-  { value: "today", labelKey: "dataSources.options.today" },
-  { value: "tomorrow", labelKey: "dataSources.options.tomorrow" },
-  { value: "next_available", labelKey: "dataSources.options.nextAvailable" },
-  { value: "current_week", labelKey: "dataSources.options.currentWeek" },
-  { value: "custom_range", labelKey: "dataSources.options.customRange" },
-] as const;
-
-const noMatchOptions = [
-  { value: "empty", labelKey: "dataSources.structured.noMatchEmpty" },
-  {
-    value: "fallback_text",
-    labelKey: "dataSources.structured.noMatchFallback",
-  },
-  {
-    value: "next_available",
-    labelKey: "dataSources.structured.noMatchNext",
-  },
-  { value: "hide", labelKey: "dataSources.structured.noMatchHide" },
-  {
-    value: "last_known_good",
-    labelKey: "dataSources.structured.noMatchLastGood",
-  },
-] as const;
-
 const filterOperatorOptions = [
   { value: "equals", labelKey: "dataSources.options.equals" },
   { value: "contains", labelKey: "dataSources.options.contains" },
@@ -377,6 +332,14 @@ const refreshOptions = [
   { value: 3600, labelKey: "dataSources.durations.hourly" },
   { value: 21600, labelKey: "dataSources.durations.hours6" },
 ] as const;
+
+type OptionLabelKey = (
+  | typeof valueTypeOptions
+  | typeof sortOptions
+  | typeof delimiterOptions
+  | typeof filterOperatorOptions
+  | typeof refreshOptions
+)[number]["labelKey"];
 
 // delimiterLabelKeys names the detected delimiter for the detection summary.
 // The keys stay literal so t() type-checks.
@@ -394,175 +357,141 @@ function detectedFieldOptionLabel(field: StructuredField) {
   return `${field.label} — ${field.samples[0]}`; // i18n-ignore: server-detected field label and sample value
 }
 
-// MappingSelect offers the detected fields, keeps a value the data no longer contains
-// visible rather than silently dropping it, and falls back to free entry when nothing has
-// been detected yet.
-function MappingSelect({
-  label,
-  value,
-  fields,
-  placeholder,
-  disabled,
-  onChange,
-}: {
+type MappingControlProps = {
   label: string;
   value: string;
   fields: StructuredField[];
   placeholder?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation(["content", "common"]);
+};
+
+function MappingSelect(props: MappingControlProps) {
   const id = useId();
-  const known = fields.some((field) => field.key === value);
-  const selected = fields.find((field) => field.key === value);
-  const selectedText = selected
-    ? selected.samples.length > 0
-      ? `${selected.label} — ${selected.samples[0]}` // i18n-ignore: server-detected field label and sample value
-      : selected.label
-    : null;
-  const notUsed = t("dataSources.options.notUsed");
-  if (fields.length === 0)
-    return (
-      <Field>
-        <FieldLabel htmlFor={id}>{label}</FieldLabel>
-        <Input
-          id={id}
-          value={value}
-          placeholder={placeholder}
-          disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
-        />
-      </Field>
-    );
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
-        items={[
-          { value: "", label: notUsed },
-          ...fields.map((field) => ({
-            value: field.key,
-            label:
-              field.samples.length > 0
-                ? `${field.label} — ${field.samples[0]}`
-                : field.label,
-          })),
-          ...(value && !known
-            ? [{ value, label: selectedText ?? `${value} (not found)` }]
-            : []),
-        ]}
-        value={value}
-        disabled={disabled}
-        onValueChange={(next) => {
-          if (typeof next === "string") onChange(next);
-        }}
-      >
-        <SelectTrigger id={id} aria-label={label}>
-          <SelectValue>
-            {value
-              ? (selectedText ??
-                t("dataSources.structured.valueNotFound", { value }))
-              : notUsed}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="">{notUsed}</SelectItem>
-          {fields.map((field) => (
-            <SelectItem key={field.key} value={field.key}>
-              {detectedFieldOptionLabel(field)}
-            </SelectItem>
-          ))}
-          {value && !known && (
-            <SelectItem value={value}>
-              {t("dataSources.structured.valueNotFound", { value })}
-            </SelectItem>
-          )}
-        </SelectContent>
-      </Select>
+      <FieldLabel htmlFor={id}>{props.label}</FieldLabel>
+      <MappingControl {...props} id={id} />
     </Field>
+  );
+}
+
+// MappingControl offers the detected fields, keeps a value the data no longer contains
+// visible rather than silently dropping it, and falls back to free entry when nothing has
+// been detected yet.
+function MappingControl({
+  id,
+  label,
+  value,
+  fields,
+  placeholder,
+  disabled,
+  optional = true,
+  onChange,
+}: MappingControlProps & {
+  id?: string;
+  /** Whether "Not used" is a choice. */
+  optional?: boolean;
+}) {
+  const { t } = useTranslation(["content", "common"]);
+  if (fields.length === 0)
+    return (
+      <Input
+        id={id}
+        aria-label={id ? undefined : label}
+        value={value}
+        placeholder={placeholder}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    );
+  const choices = [
+    ...(optional
+      ? [{ value: "", label: t("dataSources.options.notUsed") }]
+      : []),
+    ...fields.map((field) => ({
+      value: field.key,
+      label: detectedFieldOptionLabel(field),
+    })),
+  ];
+  if (value && !fields.some((field) => field.key === value))
+    choices.push({
+      value,
+      label: t("dataSources.structured.valueNotFound", { value }),
+    });
+  return (
+    <Select
+      items={choices}
+      value={value}
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (typeof next === "string") onChange(next);
+      }}
+    >
+      <SelectTrigger id={id} aria-label={label} className="w-full">
+        <SelectValue>
+          <span className="truncate">{optionLabel(choices, value)}</span>
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {choices.map((choice) => (
+          <SelectItem key={choice.value} value={choice.value}>
+            {choice.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
 export function StructuredDataSourceEditor({
   provider,
-  dataSource,
-  csrf,
-  readOnly = false,
-  onClose,
-  onSaved,
-  page = false,
-}: {
-  provider: StructuredProvider;
-  dataSource?: DataSourceDetail;
-  csrf: string;
-  readOnly?: boolean;
-  onClose: () => void;
-  onSaved: (dataSource: SavedDataSource) => void;
-  page?: boolean;
-}) {
+  ...props
+}: DataSourceEditorProps & { provider: StructuredProvider }) {
+  const { dataSource, csrf } = props;
   const { t } = useTranslation(["content", "common"]);
-  const locale = useFormatLocale();
   const regional = useOrganizationRegionalProfile();
   const touchedTimezone = useRef(false);
-  const queryClient = useQueryClient();
-  const [name, setName] = useState(dataSource?.name ?? "");
-  const [description, setDescription] = useState(dataSource?.description ?? "");
-  const configured = dataSource?.configuration as
-    StructuredSourceConfig | undefined;
-  const defaults = defaultStructured(provider);
-  const [configuration, setConfiguration] = useState<StructuredSourceConfig>({
-    ...defaults,
-    ...configured,
-    dateSelection: {
-      ...defaults.dateSelection,
-      ...configured?.dateSelection,
-    },
+  const {
+    configuration,
+    setConfiguration,
+    adjustConfiguration,
+    locked: readOnly,
+    unchangedId,
+    session,
+  } = useDataSourceDraft<StructuredSourceConfig>(props, provider, () => {
+    const configured = dataSource?.configuration as
+      StructuredSourceConfig | undefined;
+    const defaults = defaultStructured(provider);
+    return {
+      name: dataSource?.name ?? "",
+      description: dataSource?.description ?? "",
+      configuration: {
+        ...defaults,
+        ...configured,
+        dateSelection: {
+          ...defaults.dateSelection,
+          ...configured?.dateSelection,
+        },
+      },
+    };
   });
   useEffect(() => {
     if (dataSource || !regional.ready || touchedTimezone.current) return;
-    setConfiguration((current) => ({
+    adjustConfiguration((current) => ({
       ...current,
       dateSelection: {
         ...current.dateSelection,
         timezone: regional.timezone,
       },
     }));
-  }, [dataSource, regional.ready, regional.timezone]);
-  const [preview, setPreview] = useState<StructuredPreview>();
+  }, [adjustConfiguration, dataSource, regional.ready, regional.timezone]);
+  const filterRows = useStableRowIds(configuration.filters?.length ?? 0);
   const [previewDate, setPreviewDate] = useState(() => localDateInputValue());
   const diagnostics = useQuery({
     queryKey: ["data-source-diagnostics", dataSource?.id],
     queryFn: () => api.dataSourceDiagnostics(dataSource!.id),
     enabled: Boolean(dataSource),
-  });
-  const save = useMutation({
-    mutationFn: () => {
-      const input = { provider, name, description, configuration };
-      return dataSource
-        ? api.updateDataSource(dataSource.id, input, csrf)
-        : api.createDataSource(input, csrf);
-    },
-    onSuccess: (saved) => {
-      toast.add({
-        title: dataSource
-          ? t("dataSources.saved.updated")
-          : t("dataSources.saved.created"),
-        type: "success",
-      });
-      void queryClient.invalidateQueries({ queryKey: ["data-sources"] });
-      onSaved(saved);
-    },
-  });
-  const previewMutation = useMutation({
-    mutationFn: () =>
-      api.previewStructuredSource(
-        provider,
-        configuration,
-        csrf,
-        configuration.dateSelection.enabled ? previewDate : undefined,
-      ),
-    onSuccess: setPreview,
   });
   const mapping = configuration.mapping;
   const mapped = provider === "json" || provider === "csv";
@@ -586,13 +515,11 @@ export function StructuredDataSourceEditor({
   // Field detection reads the connected data itself. It is keyed on what identifies the
   // connection so switching file, URL, or delimiter re-detects, and an unchanged
   // connection is answered from cache rather than refetched.
-  const connection = configuration.uploaded
-    ? `upload:${configuration.uploadedContent?.length ?? 0}:${(configuration.uploadedContent ?? "").slice(0, 200)}`
-    : `url:${configuration.url ?? ""}`;
+  const connection = connectionOf(configuration);
   // A half-typed URL passes the shape test — "https://exa.o" does — so keying the query on
   // the live value would fetch an unintended host once per keystroke. Detection waits for
   // the input to settle instead.
-  const settledConnection = useSettledValue(connection, detectionSettleMs);
+  const settledConnection = useDebouncedValue(connection, detectionSettleMs);
   // The query only runs once the live connection matches the settled one, so the latest
   // configuration is by definition the one that settled.
   const latestConfiguration = useRef(configuration);
@@ -603,7 +530,7 @@ export function StructuredDataSourceEditor({
     Boolean(csrf) &&
     (configuration.uploaded
       ? Boolean(configuration.uploadedContent)
-      : /^https:\/\/.+\..+/.test((configuration.url ?? "").trim()));
+      : isCompleteUrl(configuration.url));
   // A saved CSV upload keeps its bytes on the Server, so reopening that Source detects by
   // id rather than sending a configuration that no longer carries the data.
   const savedUpload = Boolean(
@@ -626,6 +553,25 @@ export function StructuredDataSourceEditor({
     staleTime: 60_000,
   });
   const detectedFields = inspection.data?.fields ?? [];
+  const asOf = configuration.dateSelection.enabled ? previewDate : undefined;
+  const preview = useLivePreview({
+    configuration,
+    previewDate: asOf,
+    ready:
+      Boolean(unchangedId) ||
+      ((detectable || savedUpload) && !(mapped && mappingIsEmpty(mapping))),
+    load: () =>
+      unchangedId
+        ? api.previewSavedStructuredSource(unchangedId, asOf)
+        : api.previewStructuredSource(
+            provider,
+            configuration,
+            csrf,
+            asOf,
+            // The form does not hold a stored file, so the Server adds it.
+            savedUpload ? dataSource?.id : undefined,
+          ),
+  });
   // A mapped value is a path and a declared type, so the two maps are always written
   // together: a rename or a removal that touched only one of them would leave a type
   // stranded on a value that no longer exists, which the Server rejects on save.
@@ -650,12 +596,15 @@ export function StructuredDataSourceEditor({
     types: { ...(mapping?.valueFieldTypes ?? {}) },
   });
   // Detection already knows what a field holds, so pointing a value at one types it. An
-  // author who has chosen a type keeps it: the data is evidence, not a correction.
+  // author who has chosen another type keeps it: the data is evidence, not a correction.
   const setValueField = (label: string, path: string) => {
     const { values, types } = valueMaps();
+    const typeOf = (key: string | undefined) =>
+      detectedFields.find((field) => field.key === key)?.type;
+    const detected = typeOf(path);
+    if (detected && (!types[label] || types[label] === typeOf(values[label])))
+      types[label] = detected;
     values[label] = path;
-    const detected = detectedFields.find((field) => field.key === path);
-    if (detected && !types[label]) types[label] = detected.type;
     updateValues(values, types);
   };
   const setValueFieldType = (label: string, type: StructuredValueType) => {
@@ -696,6 +645,34 @@ export function StructuredDataSourceEditor({
     }
     updateValues(values, types);
   };
+  const canAddValue =
+    Object.keys(mapping?.valueFields ?? {}).length < maximumValueFields;
+  // The next column nothing uses yet, already named and typed. Without detected
+  // columns there is only a placeholder to rename.
+  const addValueField = () => {
+    const { values, types } = valueMaps();
+    const used = new Set([
+      ...Object.values(values),
+      mapping?.title,
+      mapping?.subtitle,
+      mapping?.date,
+      mapping?.imageUrl,
+      mapping?.link,
+    ]);
+    const next = detectedFields.find(
+      (field) => !used.has(field.key) && !(field.label in values),
+    );
+    if (next) {
+      values[next.label] = next.key;
+      types[next.label] = next.type;
+    } else {
+      const count = Object.keys(values).length + 1;
+      // Generated default value label the author renames.
+      values[`Value ${count}`] =
+        detectedFields[0]?.key ?? (provider === "json" ? "/value" : "value");
+    }
+    updateValues(values, types);
+  };
   const removeValueField = (label: string) => {
     const { values, types } = valueMaps();
     delete values[label];
@@ -711,14 +688,18 @@ export function StructuredDataSourceEditor({
     if (!mapped || !suggested || appliedSuggestion.current === suggestionKey)
       return;
     appliedSuggestion.current = suggestionKey;
-    setConfiguration((current) => {
-      if (!mappingIsEmpty(current.mapping)) return current;
+    adjustConfiguration((current) => {
+      if (
+        connectionOf(current) !== connection ||
+        !mappingIsEmpty(current.mapping)
+      )
+        return current;
       // The mapping is empty here, so the suggested values (detected timestamps the
       // display slots cannot carry) replace nothing the author entered.
       const next = { ...(current.mapping ?? emptyMapping), ...suggested };
       return { ...current, mapping: next, fields: fieldsFromMapping(next) };
     });
-  }, [mapped, suggested, suggestionKey]);
+  }, [adjustConfiguration, connection, mapped, suggested, suggestionKey]);
 
   const available = inspection.data?.available;
   const availableKey = `${connection}:${JSON.stringify(available ?? null)}`;
@@ -728,51 +709,344 @@ export function StructuredDataSourceEditor({
     if (mapped || !available || appliedAvailable.current === availableKey)
       return;
     appliedAvailable.current = availableKey;
-    setConfiguration((current) => ({
-      ...current,
-      fields: {
-        title: current.fields.title && available.title,
-        subtitle: current.fields.subtitle && available.subtitle,
-        date: current.fields.date && available.date,
-        author: current.fields.author && available.author,
-        description: current.fields.description && available.description,
-        image: current.fields.image && available.image,
-        link: current.fields.link && available.link,
+    adjustConfiguration((current) =>
+      connectionOf(current) !== connection
+        ? current
+        : {
+            ...current,
+            fields: {
+              title: current.fields.title && available.title,
+              subtitle: current.fields.subtitle && available.subtitle,
+              date: current.fields.date && available.date,
+              author: current.fields.author && available.author,
+              description: current.fields.description && available.description,
+              image: current.fields.image && available.image,
+              link: current.fields.link && available.link,
+            },
+          },
+    );
+  }, [adjustConfiguration, connection, mapped, available, availableKey]);
+  const options = <Value extends string | number>(
+    list: readonly { value: Value; labelKey: OptionLabelKey }[],
+  ) => list.map(({ value, labelKey }) => ({ value, label: t(labelKey) }));
+  // Until there is data to read, there are no fields to choose from.
+  const connected =
+    Boolean(dataSource) || detectable || !(mapped && mappingIsEmpty(mapping));
+  const selectsDates = mapped && configuration.dateSelection.enabled;
+  const choosesDates = selectsDates || (mapped && Boolean(mapping?.date));
+  // The column was read as text, so its dates need their format named.
+  const dateUnread =
+    configuration.dateSelection.dateFormat !== "auto" ||
+    detectedFields.find((field) => field.key === mapping?.date)?.type ===
+      "text";
+  const dateRows = {
+    selection: configuration.dateSelection,
+    disabled: readOnly,
+    onChange: (patch: Partial<StructuredSourceConfig["dateSelection"]>) => {
+      if (patch.timezone !== undefined) touchedTimezone.current = true;
+      setConfiguration((current) => ({
+        ...current,
+        dateSelection: { ...current.dateSelection, ...patch },
+      }));
+    },
+  };
+  const recordDate = (value: string | undefined) =>
+    value &&
+    formatRegionalDateTimeValue(
+      value,
+      value.includes("T") ? "datetime" : "date",
+      {
+        ...regional,
+        timezone: configuration.dateSelection.timezone || regional.timezone,
       },
-    }));
-  }, [mapped, available, availableKey]);
-  const title = t(
-    dataSource
-      ? "dataSources.structured.titleEdit"
-      : "dataSources.structured.titleCreate",
-    // The provider code (RSS, JSON, CSV, ATOM) interpolates untranslated.
-    { provider: provider.toUpperCase() },
+    );
+  const previewColumns: PreviewColumn<StructuredRecord>[] = [
+    {
+      key: "title",
+      label: t("dataSources.structured.fieldTitle"),
+      value: (record) => record.title,
+    },
+    {
+      key: "subtitle",
+      label: t("dataSources.structured.fieldSubtitle"),
+      value: (record) => record.subtitle,
+    },
+    {
+      key: "date",
+      label: t("dataSources.structured.fieldDate"),
+      value: (record) => recordDate(record.date),
+    },
+    {
+      key: "author",
+      label: t("dataSources.structured.fieldAuthor"),
+      value: (record) => record.author,
+    },
+    // Named by the author, so a name may repeat one of the columns above.
+    ...Object.keys(mapping?.valueFields ?? {}).map((label) => ({
+      key: `value:${label}`,
+      label,
+      value: (record: StructuredRecord) => {
+        const type = mapping?.valueFieldTypes?.[label];
+        const value = record.values?.[label];
+        return type === "date" || type === "datetime"
+          ? recordDate(value)
+          : value;
+      },
+    })),
+    {
+      key: "description",
+      label: t("dataSources.structured.fieldDescription"),
+      value: (record) => record.description,
+    },
+    {
+      key: "image",
+      label: t("dataSources.structured.fieldImage"),
+      value: (record) => record.imageUrl,
+    },
+    {
+      key: "link",
+      label: t("dataSources.structured.fieldLink"),
+      value: (record) => record.link,
+    },
+  ];
+  const rootListField = mapping && (
+    <Field>
+      <FieldLabel htmlFor="mapping-root-list">
+        {t(mappingFieldKeys.rootList)}
+      </FieldLabel>
+      <Input
+        id="mapping-root-list"
+        value={mapping.rootList}
+        placeholder="/items"
+        disabled={readOnly}
+        onChange={(event) => updateMapping("rootList", event.target.value)}
+      />
+    </Field>
   );
-  const form = (
+  const moreOptions = (
     <>
-      <div className="grid min-w-0 gap-5">
-        <Field>
-          <FieldLabel htmlFor="structured-name">
-            {t("dataSources.editor.name")}
-          </FieldLabel>
-          <Input
-            id="structured-name"
-            value={name}
+      <Field>
+        <FieldLabel htmlFor="structured-keyword">
+          {t("dataSources.editor.keywordFilter")}
+        </FieldLabel>
+        <Input
+          id="structured-keyword"
+          value={configuration.filterKeyword ?? ""}
+          disabled={readOnly}
+          onChange={(event) =>
+            updateConfiguration({ filterKeyword: event.target.value })
+          }
+        />
+      </Field>
+      <SettingsGroup title={t("dataSources.structured.filters")}>
+        {(configuration.filters ?? []).map((filter, index) => (
+          <div
+            className="grid gap-2 @lg:grid-cols-[1fr_1fr_1fr_auto] @lg:items-center"
+            key={filterRows.ids[index]}
+          >
+            <Input
+              aria-label={t("dataSources.structured.filterField")}
+              value={filter.field}
+              disabled={readOnly}
+              onChange={(event) =>
+                setConfiguration((current) => ({
+                  ...current,
+                  filters: (current.filters ?? []).map((item, position) =>
+                    position === index
+                      ? { ...item, field: event.target.value }
+                      : item,
+                  ),
+                }))
+              }
+            />
+            <Select
+              value={filter.operator}
+              disabled={readOnly}
+              onValueChange={(next) =>
+                setConfiguration((current) => ({
+                  ...current,
+                  filters: (current.filters ?? []).map((item, position) =>
+                    position === index
+                      ? {
+                          ...item,
+                          operator: next as "equals" | "contains",
+                        }
+                      : item,
+                  ),
+                }))
+              }
+              items={filterOperatorOptions.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+            >
+              <SelectTrigger
+                aria-label={t("dataSources.structured.filterOperator")}
+              >
+                <SelectValue>
+                  {optionLabel(
+                    filterOperatorOptions.map((option) => ({
+                      value: option.value,
+                      label: t(option.labelKey),
+                    })),
+                    filter.operator,
+                  )}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {filterOperatorOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {t(option.labelKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Input
+              aria-label={t("dataSources.structured.filterValue")}
+              value={filter.value}
+              disabled={readOnly}
+              onChange={(event) =>
+                setConfiguration((current) => ({
+                  ...current,
+                  filters: (current.filters ?? []).map((item, position) =>
+                    position === index
+                      ? { ...item, value: event.target.value }
+                      : item,
+                  ),
+                }))
+              }
+            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label={t("dataSources.structured.removeFilter")}
+              disabled={readOnly}
+              onClick={() => {
+                filterRows.removeAt(index);
+                setConfiguration((current) => ({
+                  ...current,
+                  filters: (current.filters ?? []).filter(
+                    (_, position) => position !== index,
+                  ),
+                }));
+              }}
+            >
+              <Trash2 size={15} aria-hidden="true" />
+            </Button>
+          </div>
+        ))}
+        {!readOnly && (configuration.filters?.length ?? 0) < 8 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            onClick={() => {
+              filterRows.append();
+              setConfiguration((current) => ({
+                ...current,
+                filters: [
+                  ...(current.filters ?? []),
+                  { field: "title", operator: "contains", value: "" },
+                ],
+              }));
+            }}
+          >
+            <Plus size={15} aria-hidden="true" />{" "}
+            {t("dataSources.structured.addFilter")}
+          </Button>
+        )}
+      </SettingsGroup>
+      <div className="grid gap-4 @md:grid-cols-2">
+        {/* An uploaded file has nothing to refresh from. */}
+        {!configuration.uploaded && (
+          <SelectField
+            id="structured-refresh"
+            label={t("dataSources.editor.refreshInterval")}
+            value={configuration.refreshIntervalSeconds}
+            options={options(refreshOptions)}
             disabled={readOnly}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(refreshIntervalSeconds) =>
+              updateConfiguration({ refreshIntervalSeconds })
+            }
           />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor="structured-description">
-            {t("dataSources.editor.description")}
-          </FieldLabel>
-          <Input
-            id="structured-description"
-            value={description}
+        )}
+        {provider === "csv" && (
+          <SelectField
+            id="csv-delimiter"
+            label={t("dataSources.structured.delimiter")}
+            value={configuration.delimiter ?? ""}
+            options={options(delimiterOptions)}
             disabled={readOnly}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(delimiter) => updateConfiguration({ delimiter })}
           />
-        </Field>
+        )}
+        {provider === "json" && !inspection.isError && rootListField}
+        {selectsDates && (
+          <>
+            {!dateUnread && <DateFormatField {...dateRows} />}
+            <DateTimezoneField {...dateRows} />
+          </>
+        )}
+      </div>
+      <Field>
+        <FieldLabel htmlFor="structured-empty-state">
+          {t("dataSources.editor.emptyText")}
+        </FieldLabel>
+        <Input
+          id="structured-empty-state"
+          value={configuration.emptyState}
+          disabled={readOnly}
+          onChange={(event) =>
+            updateConfiguration({ emptyState: event.target.value })
+          }
+        />
+      </Field>
+    </>
+  );
+  return (
+    <DataSourceWorkspace
+      session={session}
+      moreOptions={moreOptions}
+      moreOptionsInUse={Boolean(
+        configuration.filterKeyword || configuration.filters?.length,
+      )}
+      data={
+        <>
+          <DataSourcePreview
+            preview={preview}
+            controls={
+              selectsDates && (
+                <DateInput
+                  id="preview-date"
+                  aria-label={t("dataSources.structured.previewDate")}
+                  value={previewDate}
+                  onChange={setPreviewDate}
+                />
+              )
+            }
+          >
+            {(result) => (
+              <PreviewTable
+                label={t("dataSources.preview.title")}
+                columns={previewColumns}
+                rows={result.configuration.data.records}
+              />
+            )}
+          </DataSourcePreview>
+          {diagnostics.data && (
+            <RefreshDiagnostics
+              diagnostics={diagnostics.data}
+              available={t("dataSources.diagnostics.items", {
+                count: diagnostics.data.availableItemCount,
+              })}
+            />
+          )}
+        </>
+      }
+    >
+      <SettingsSection title={t("dataSources.structured.connection")}>
         {provider === "csv" && (
           <CsvSourceInput
             configuration={configuration}
@@ -861,1014 +1135,246 @@ export function StructuredDataSourceEditor({
             />
           </Field>
         )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="structured-presentation">
-              {t("dataSources.structured.presentation")}
-            </FieldLabel>
-            <Select
-              value={configuration.presentation}
-              disabled={readOnly}
-              onValueChange={(next) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  presentation: next as StructuredSourceConfig["presentation"],
-                }))
-              }
-              items={presentationOptions.map((option) => ({
-                value: option.value,
-                label: t(option.labelKey),
-              }))}
-            >
-              <SelectTrigger
-                id="structured-presentation"
-                aria-label={t("dataSources.structured.presentation")}
-              >
-                <SelectValue>
-                  {optionLabel(
-                    presentationOptions.map((option) => ({
-                      value: option.value,
-                      label: t(option.labelKey),
-                    })),
-                    configuration.presentation,
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {presentationOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="structured-max-items">
-              {t("dataSources.structured.maxItems")}
-            </FieldLabel>
-            <Input
-              id="structured-max-items"
-              type="number"
-              min={1}
-              max={200}
-              value={configuration.maxItems}
-              disabled={readOnly}
-              onChange={(e) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  maxItems: Number(e.target.value),
-                }))
-              }
+      </SettingsSection>
+      {connected && mapped && mapping && (
+        <SettingsSection
+          title={t("dataSources.structured.fields")}
+          description={
+            <StructuredDetectionNotice
+              provider={provider}
+              detectable={detectable || savedUpload}
+              inspection={inspection}
             />
-          </Field>
-        </div>
-        {!mapped && (
-          <label className="flex items-start gap-2 text-sm">
-            <Switch
-              checked={configuration.downloadImages === true}
-              disabled={readOnly}
-              onCheckedChange={(checked) =>
-                updateConfiguration({ downloadImages: checked === true })
-              }
-              aria-label={t("dataSources.structured.storePictures")}
-              className="mt-0.5"
-            />
-            <span className="grid gap-0.5">
-              <strong className="font-medium">
-                {t("dataSources.structured.storePictures")}
-              </strong>
-              <small className="text-xs text-muted-foreground">
-                {t("dataSources.structured.storePicturesHint")}
-              </small>
-            </span>
-          </label>
-        )}
-        {/* Feeds publish a fixed record, so the author chooses which parts of it to
-              show — but only from the parts this feed actually carries. Mapped Sources
-              have no such list: what they map is what they display. */}
-        {!mapped && (
-          <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium">
-              {t("dataSources.structured.displayedFields")}
-            </legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
-              {(
-                Object.keys(configuration.fields) as Array<
-                  keyof StructuredSourceConfig["fields"]
+          }
+        >
+          {/* Detection finds the list. The path is asked for here only when it could not. */}
+          {provider === "json" && inspection.isError && rootListField}
+          <div className="grid gap-4 @md:grid-cols-2">
+            {mappedDisplayFields.map((field) => {
+              const key = mappingSlotForField[field]!;
+              return (
+                <MappingSelect
+                  key={key}
+                  label={t(mappingFieldKeys[key])}
+                  value={mapping[key]}
+                  fields={detectedFields}
+                  placeholder={mappingPlaceholders[provider][key]}
+                  disabled={readOnly}
+                  onChange={(value) => updateMapping(key, value)}
+                />
+              );
+            })}
+          </div>
+          <SettingsGroup
+            title={t("dataSources.structured.extraFields")}
+            description={t("dataSources.structured.extraFieldsHint")}
+          >
+            {Object.entries(mapping.valueFields ?? {}).map(
+              ([label, path], index) => (
+                <div
+                  className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-lg border border-border p-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_auto] @lg:items-center @lg:border-0 @lg:p-0"
+                  key={index}
                 >
-              )
-                .filter(
-                  (field) =>
-                    !inspection.data ||
-                    inspection.data.available[field] ||
-                    configuration.fields[field],
-                )
-                .map((field) => (
-                  // The wrapping label names the checkbox; an extra aria-label
-                  // would double the accessible name ("Title Title").
-                  <label
-                    key={field}
-                    className="flex items-center gap-2 text-sm"
-                  >
-                    <Checkbox
-                      checked={configuration.fields[field]}
-                      disabled={readOnly}
-                      onCheckedChange={(checked) =>
-                        setConfiguration((current) => ({
-                          ...current,
-                          fields: {
-                            ...current.fields,
-                            [field]: checked === true,
-                          },
-                        }))
-                      }
-                    />
-                    <span>{t(structuredFieldKeys[field])}</span>
-                  </label>
-                ))}
-            </div>
-            {inspection.data && (
-              <p className="text-sm text-muted-foreground">
-                {t("dataSources.structured.feedItemsRead", {
-                  count: inspection.data.rowCount,
-                })}
-              </p>
-            )}
-          </fieldset>
-        )}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="structured-keyword">
-              {t("dataSources.editor.keywordFilter")}
-            </FieldLabel>
-            <Input
-              id="structured-keyword"
-              value={configuration.filterKeyword ?? ""}
-              disabled={readOnly}
-              onChange={(e) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  filterKeyword: e.target.value,
-                }))
-              }
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="structured-sort">
-              {t("dataSources.structured.sort")}
-            </FieldLabel>
-            <Select
-              value={configuration.sort}
-              disabled={readOnly}
-              onValueChange={(next) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  sort: next as StructuredSourceConfig["sort"],
-                }))
-              }
-              items={sortOptions.map((option) => ({
-                value: option.value,
-                label: t(option.labelKey),
-              }))}
-            >
-              <SelectTrigger
-                id="structured-sort"
-                aria-label={t("dataSources.structured.sort")}
-              >
-                <SelectValue>
-                  {optionLabel(
-                    sortOptions.map((option) => ({
-                      value: option.value,
-                      label: t(option.labelKey),
-                    })),
-                    configuration.sort,
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {sortOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-        </div>
-        {(provider === "json" || provider === "csv") && mapping && (
-          <>
-            <fieldset className="grid gap-3">
-              <legend className="text-sm font-medium">
-                {t("dataSources.structured.fieldMapping")}
-              </legend>
-              <StructuredDetectionNotice
-                provider={provider}
-                detectable={detectable}
-                inspection={inspection}
-              />
-              {provider === "json" && (
-                <Field>
-                  <FieldLabel htmlFor="mapping-root-list">
-                    {t(mappingFieldKeys.rootList)}
-                  </FieldLabel>
                   <Input
-                    id="mapping-root-list"
-                    value={mapping.rootList}
-                    placeholder="/items"
+                    aria-label={t("dataSources.structured.valueLabel")}
+                    value={label}
                     disabled={readOnly}
-                    onChange={(e) => updateMapping("rootList", e.target.value)}
-                  />
-                </Field>
-              )}
-              <div className="grid gap-3 sm:grid-cols-2">
-                {mappedDisplayFields.map((field) => {
-                  const key = mappingSlotForField[field]!;
-                  return (
-                    <MappingSelect
-                      key={key}
-                      label={t(mappingFieldKeys[key])}
-                      value={mapping[key]}
-                      fields={detectedFields}
-                      placeholder={mappingPlaceholders[provider][key]}
-                      disabled={readOnly}
-                      onChange={(value) => updateMapping(key, value)}
-                    />
-                  );
-                })}
-              </div>
-              {provider === "csv" && (
-                <Field>
-                  <FieldLabel htmlFor="csv-delimiter">
-                    {t("dataSources.structured.delimiter")}
-                  </FieldLabel>
-                  <Select
-                    value={configuration.delimiter ?? ""}
-                    disabled={readOnly}
-                    onValueChange={(next) =>
-                      setConfiguration((c) => ({
-                        ...c,
-                        delimiter: next as StructuredSourceConfig["delimiter"],
-                      }))
+                    onChange={(event) =>
+                      renameValueField(label, event.target.value)
                     }
-                    items={delimiterOptions.map((option) => ({
-                      value: option.value,
-                      label: t(option.labelKey),
-                    }))}
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="@lg:order-last"
+                    aria-label={t("dataSources.structured.removeValue", {
+                      label,
+                    })}
+                    disabled={readOnly}
+                    onClick={() => removeValueField(label)}
                   >
-                    <SelectTrigger
-                      id="csv-delimiter"
-                      aria-label={t("dataSources.structured.delimiter")}
+                    <Trash2 size={15} aria-hidden="true" />
+                  </Button>
+                  <div className="col-span-2 grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2 @lg:contents">
+                    <MappingControl
+                      label={t("dataSources.structured.valuePath")}
+                      value={path}
+                      fields={detectedFields}
+                      disabled={readOnly}
+                      optional={false}
+                      onChange={(value) => setValueField(label, value)}
+                    />
+                    <Select
+                      value={mapping.valueFieldTypes?.[label] ?? "text"}
+                      disabled={readOnly}
+                      onValueChange={(next) =>
+                        setValueFieldType(label, next as StructuredValueType)
+                      }
+                      items={options(valueTypeOptions)}
                     >
-                      <SelectValue>
-                        {optionLabel(
-                          delimiterOptions.map((option) => ({
-                            value: option.value,
-                            label: t(option.labelKey),
-                          })),
-                          configuration.delimiter ?? "",
-                        )}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {delimiterOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {t(option.labelKey)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-              <div className="grid gap-2">
-                <strong className="text-sm font-medium">
-                  {t("dataSources.structured.optionalValues")}
-                </strong>
-                <small className="text-xs text-muted-foreground">
-                  {t("dataSources.structured.optionalValuesHint")}
-                </small>
-                {Object.entries(mapping.valueFields ?? {}).map(
-                  ([label, path]) => (
-                    <div
-                      className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center"
-                      key={label}
-                    >
-                      <Input
-                        aria-label={t("dataSources.structured.valueLabel")}
-                        value={label}
-                        disabled={readOnly}
-                        onChange={(event) =>
-                          renameValueField(label, event.target.value)
-                        }
-                      />
-                      <Input
-                        aria-label={t("dataSources.structured.valuePath")}
-                        value={path}
-                        disabled={readOnly}
-                        onChange={(event) =>
-                          setValueField(label, event.target.value)
-                        }
-                      />
-                      <Select
-                        value={mapping.valueFieldTypes?.[label] ?? "text"}
-                        disabled={readOnly}
-                        onValueChange={(next) =>
-                          setValueFieldType(label, next as StructuredValueType)
-                        }
-                        items={valueTypeOptions.map((option) => ({
-                          value: option.value,
-                          label: t(option.labelKey),
-                        }))}
-                      >
-                        <SelectTrigger
-                          aria-label={t("dataSources.structured.valueType", {
-                            label,
-                          })}
-                        >
-                          <SelectValue>
-                            {optionLabel(
-                              valueTypeOptions.map((option) => ({
-                                value: option.value,
-                                label: t(option.labelKey),
-                              })),
-                              mapping.valueFieldTypes?.[label] ?? "text",
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {valueTypeOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {t(option.labelKey)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("dataSources.structured.removeValue", {
+                      <SelectTrigger
+                        className="w-full"
+                        aria-label={t("dataSources.structured.valueType", {
                           label,
                         })}
-                        disabled={readOnly}
-                        onClick={() => removeValueField(label)}
                       >
-                        <Trash2 size={15} aria-hidden="true" />
-                      </Button>
-                    </div>
-                  ),
-                )}
-                {!readOnly &&
-                  unmappedTimestamps.length > 0 &&
-                  Object.keys(mapping.valueFields ?? {}).length <
-                    maximumValueFields && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={addTimestampValues}
-                    >
-                      <Plus size={15} aria-hidden="true" />{" "}
-                      {t("dataSources.structured.addTimestamps", {
-                        count: unmappedTimestamps.length,
-                      })}
-                    </Button>
-                  )}
-                {!readOnly &&
-                  Object.keys(mapping.valueFields ?? {}).length <
-                    maximumValueFields && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      onClick={() =>
-                        // Generated default value label the author renames.
-                        setValueField(
-                          `Value ${Object.keys(mapping.valueFields ?? {}).length + 1}`,
-                          provider === "json" ? "/value" : "value",
-                        )
-                      }
-                    >
-                      <Plus size={15} aria-hidden="true" />{" "}
-                      {t("dataSources.structured.addValue")}
-                    </Button>
-                  )}
-              </div>
-            </fieldset>
-            <fieldset className="grid gap-3">
-              <legend className="text-sm font-medium">
-                {t("dataSources.structured.dateAware")}
-              </legend>
-              <label className="flex items-start gap-2 text-sm">
-                <Switch
-                  checked={configuration.dateSelection.enabled}
-                  disabled={readOnly}
-                  onCheckedChange={(checked) =>
-                    setConfiguration((current) => ({
-                      ...current,
-                      dateSelection: {
-                        ...current.dateSelection,
-                        enabled: checked === true,
-                      },
-                    }))
-                  }
-                  aria-label={t("dataSources.structured.selectByLocalDate")}
-                  className="mt-0.5"
-                />
-                <span className="grid gap-0.5">
-                  <strong className="font-medium">
-                    {t("dataSources.structured.selectByLocalDate")}
-                  </strong>
-                  <small className="text-xs text-muted-foreground">
-                    {t("dataSources.structured.selectByLocalDateHint")}
-                  </small>
-                </span>
-              </label>
-              {configuration.dateSelection.enabled && (
-                <>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field>
-                      <FieldLabel htmlFor="date-format">
-                        {t("dataSources.structured.dateFormat")}
-                      </FieldLabel>
-                      <Select
-                        value={configuration.dateSelection.dateFormat}
-                        disabled={readOnly}
-                        onValueChange={(next) =>
-                          setConfiguration((current) => ({
-                            ...current,
-                            dateSelection: {
-                              ...current.dateSelection,
-                              dateFormat:
-                                next as StructuredSourceConfig["dateSelection"]["dateFormat"],
-                            },
-                          }))
-                        }
-                        items={dateFormatOptions.map((option) => ({
-                          value: option.value,
-                          label: t(option.labelKey),
-                        }))}
-                      >
-                        <SelectTrigger
-                          id="date-format"
-                          aria-label={t("dataSources.structured.dateFormat")}
-                        >
-                          <SelectValue>
-                            {optionLabel(
-                              dateFormatOptions.map((option) => ({
-                                value: option.value,
-                                label: t(option.labelKey),
-                              })),
-                              configuration.dateSelection.dateFormat,
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {dateFormatOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {t(option.labelKey)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="date-timezone">
-                        {t("dataSources.editor.timezone")}
-                      </FieldLabel>
-                      <Input
-                        id="date-timezone"
-                        value={configuration.dateSelection.timezone}
-                        disabled={readOnly}
-                        onChange={(event) => {
-                          touchedTimezone.current = true;
-                          setConfiguration((current) => ({
-                            ...current,
-                            dateSelection: {
-                              ...current.dateSelection,
-                              timezone: event.target.value,
-                            },
-                          }));
-                        }}
-                      />
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="date-mode">
-                        {t("dataSources.manual.selection")}
-                      </FieldLabel>
-                      <Select
-                        value={configuration.dateSelection.mode}
-                        disabled={readOnly}
-                        onValueChange={(next) =>
-                          setConfiguration((current) => ({
-                            ...current,
-                            dateSelection: {
-                              ...current.dateSelection,
-                              mode: next as StructuredSourceConfig["dateSelection"]["mode"],
-                            },
-                          }))
-                        }
-                        items={dateModeOptions.map((option) => ({
-                          value: option.value,
-                          label: t(option.labelKey),
-                        }))}
-                      >
-                        <SelectTrigger
-                          id="date-mode"
-                          aria-label={t("dataSources.manual.selection")}
-                        >
-                          <SelectValue>
-                            {optionLabel(
-                              dateModeOptions.map((option) => ({
-                                value: option.value,
-                                label: t(option.labelKey),
-                              })),
-                              configuration.dateSelection.mode,
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {dateModeOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {t(option.labelKey)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    <Field>
-                      <FieldLabel htmlFor="date-no-match">
-                        {t("dataSources.structured.noMatch")}
-                      </FieldLabel>
-                      <Select
-                        value={configuration.dateSelection.noMatchBehavior}
-                        disabled={readOnly}
-                        onValueChange={(next) =>
-                          setConfiguration((current) => ({
-                            ...current,
-                            dateSelection: {
-                              ...current.dateSelection,
-                              noMatchBehavior:
-                                next as StructuredSourceConfig["dateSelection"]["noMatchBehavior"],
-                            },
-                          }))
-                        }
-                        items={noMatchOptions.map((option) => ({
-                          value: option.value,
-                          label: t(option.labelKey),
-                        }))}
-                      >
-                        <SelectTrigger
-                          id="date-no-match"
-                          aria-label={t("dataSources.structured.noMatch")}
-                        >
-                          <SelectValue>
-                            {optionLabel(
-                              noMatchOptions.map((option) => ({
-                                value: option.value,
-                                label: t(option.labelKey),
-                              })),
-                              configuration.dateSelection.noMatchBehavior,
-                            )}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {noMatchOptions.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {t(option.labelKey)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                        <SelectValue>
+                          {optionLabel(
+                            options(valueTypeOptions),
+                            mapping.valueFieldTypes?.[label] ?? "text",
+                          )}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options(valueTypeOptions).map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  {configuration.dateSelection.mode === "custom_range" && (
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Field>
-                        <FieldLabel htmlFor="date-start">
-                          {t("dataSources.structured.startDate")}
-                        </FieldLabel>
-                        <DateInput
-                          id="date-start"
-                          value={
-                            configuration.dateSelection.customStartDate ?? ""
-                          }
-                          disabled={readOnly}
-                          onChange={(value) =>
-                            setConfiguration((current) => ({
-                              ...current,
-                              dateSelection: {
-                                ...current.dateSelection,
-                                customStartDate: value,
-                              },
-                            }))
-                          }
-                        />
-                      </Field>
-                      <Field>
-                        <FieldLabel htmlFor="date-end">
-                          {t("dataSources.structured.endDate")}
-                        </FieldLabel>
-                        <DateInput
-                          id="date-end"
-                          value={
-                            configuration.dateSelection.customEndDate ?? ""
-                          }
-                          disabled={readOnly}
-                          onChange={(value) =>
-                            setConfiguration((current) => ({
-                              ...current,
-                              dateSelection: {
-                                ...current.dateSelection,
-                                customEndDate: value,
-                              },
-                            }))
-                          }
-                        />
-                      </Field>
-                    </div>
-                  )}
-                  {configuration.dateSelection.noMatchBehavior ===
-                    "fallback_text" && (
-                    <Field>
-                      <FieldLabel htmlFor="date-fallback">
-                        {t("dataSources.structured.fallbackText")}
-                      </FieldLabel>
-                      <Input
-                        id="date-fallback"
-                        value={configuration.dateSelection.fallbackText ?? ""}
-                        disabled={readOnly}
-                        onChange={(event) =>
-                          setConfiguration((current) => ({
-                            ...current,
-                            dateSelection: {
-                              ...current.dateSelection,
-                              fallbackText: event.target.value,
-                            },
-                          }))
-                        }
-                      />
-                    </Field>
-                  )}
-                  {/* The wrapping label names the switch; an extra aria-label
-                        would double the accessible name. */}
-                  <label className="flex items-center gap-2 text-sm">
-                    <Switch
-                      checked={configuration.dateSelection.excludePast}
-                      disabled={readOnly}
-                      onCheckedChange={(checked) =>
-                        setConfiguration((current) => ({
-                          ...current,
-                          dateSelection: {
-                            ...current.dateSelection,
-                            excludePast: checked === true,
-                          },
-                        }))
-                      }
-                    />
-                    <span>{t("dataSources.structured.excludePast")}</span>
-                  </label>
-                  <Field>
-                    <FieldLabel htmlFor="preview-date">
-                      {t("dataSources.structured.previewDate")}
-                    </FieldLabel>
-                    <DateInput
-                      id="preview-date"
-                      value={previewDate}
-                      onChange={setPreviewDate}
-                    />
-                  </Field>
-                </>
-              )}
-            </fieldset>
-          </>
-        )}
-        <fieldset className="grid gap-3">
-          <legend className="text-sm font-medium">
-            {t("dataSources.structured.recordFilters")}
-          </legend>
-          <div className="grid gap-2">
-            {(configuration.filters ?? []).map((filter, index) => (
-              <div
-                className="grid gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center"
-                key={index}
-              >
-                <Input
-                  aria-label={t("dataSources.structured.filterField")}
-                  value={filter.field}
-                  disabled={readOnly}
-                  onChange={(event) =>
-                    setConfiguration((current) => ({
-                      ...current,
-                      filters: (current.filters ?? []).map((item, position) =>
-                        position === index
-                          ? { ...item, field: event.target.value }
-                          : item,
-                      ),
-                    }))
-                  }
-                />
-                <Select
-                  value={filter.operator}
-                  disabled={readOnly}
-                  onValueChange={(next) =>
-                    setConfiguration((current) => ({
-                      ...current,
-                      filters: (current.filters ?? []).map((item, position) =>
-                        position === index
-                          ? {
-                              ...item,
-                              operator: next as "equals" | "contains",
-                            }
-                          : item,
-                      ),
-                    }))
-                  }
-                  items={filterOperatorOptions.map((option) => ({
-                    value: option.value,
-                    label: t(option.labelKey),
-                  }))}
-                >
-                  <SelectTrigger
-                    aria-label={t("dataSources.structured.filterOperator")}
-                  >
-                    <SelectValue>
-                      {optionLabel(
-                        filterOperatorOptions.map((option) => ({
-                          value: option.value,
-                          label: t(option.labelKey),
-                        })),
-                        filter.operator,
-                      )}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filterOperatorOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {t(option.labelKey)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Input
-                  aria-label={t("dataSources.structured.filterValue")}
-                  value={filter.value}
-                  disabled={readOnly}
-                  onChange={(event) =>
-                    setConfiguration((current) => ({
-                      ...current,
-                      filters: (current.filters ?? []).map((item, position) =>
-                        position === index
-                          ? { ...item, value: event.target.value }
-                          : item,
-                      ),
-                    }))
-                  }
-                />
+                </div>
+              ),
+            )}
+            {!readOnly && canAddValue && (
+              <div className="flex flex-wrap gap-2">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("dataSources.structured.removeFilter")}
-                  disabled={readOnly}
-                  onClick={() =>
-                    setConfiguration((current) => ({
-                      ...current,
-                      filters: (current.filters ?? []).filter(
-                        (_, position) => position !== index,
-                      ),
-                    }))
-                  }
+                  variant="outline"
+                  size="sm"
+                  onClick={addValueField}
                 >
-                  <Trash2 size={15} aria-hidden="true" />
+                  <Plus size={15} aria-hidden="true" />{" "}
+                  {t("dataSources.structured.addField")}
                 </Button>
+                {unmappedTimestamps.length > 0 && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={addTimestampValues}
+                  >
+                    <Plus size={15} aria-hidden="true" />{" "}
+                    {t("dataSources.structured.addTimestamps", {
+                      count: unmappedTimestamps.length,
+                    })}
+                  </Button>
+                )}
               </div>
-            ))}
-            {!readOnly && (configuration.filters?.length ?? 0) < 8 && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  setConfiguration((current) => ({
-                    ...current,
-                    filters: [
-                      ...(current.filters ?? []),
-                      { field: "title", operator: "contains", value: "" },
-                    ],
-                  }))
-                }
-              >
-                <Plus size={15} aria-hidden="true" />{" "}
-                {t("dataSources.structured.addFilter")}
-              </Button>
             )}
-          </div>
-        </fieldset>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="structured-refresh">
-              {t("dataSources.editor.refreshInterval")}
-            </FieldLabel>
-            <Select
-              value={configuration.refreshIntervalSeconds}
-              disabled={readOnly || Boolean(configuration.uploaded)}
-              onValueChange={(next) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  refreshIntervalSeconds: Number(next),
-                }))
+          </SettingsGroup>
+        </SettingsSection>
+      )}
+      {connected && (
+        <SettingsSection title={t("dataSources.structured.whatToShow")}>
+          {/* Feeds publish a fixed record, so the author chooses which parts of it to
+            show, but only from the parts this feed carries. Mapped Sources have no
+            such list: what they map is what they display. */}
+          {!mapped && (
+            <SettingsGroup
+              title={t("dataSources.structured.displayedFields")}
+              description={
+                inspection.data &&
+                t("dataSources.structured.feedItemsRead", {
+                  count: inspection.data.rowCount,
+                })
               }
-              items={refreshOptions.map((option) => ({
-                value: option.value,
-                label: t(option.labelKey),
-              }))}
             >
-              <SelectTrigger
-                id="structured-refresh"
-                aria-label={t("dataSources.editor.refreshInterval")}
-              >
-                <SelectValue>
-                  {optionLabel(
-                    refreshOptions.map((option) => ({
-                      value: option.value,
-                      label: t(option.labelKey),
-                    })),
-                    configuration.refreshIntervalSeconds,
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {refreshOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="structured-empty-state">
-              {t("dataSources.editor.emptyState")}
-            </FieldLabel>
-            <Input
-              id="structured-empty-state"
-              value={configuration.emptyState}
-              disabled={readOnly}
-              onChange={(e) =>
-                setConfiguration((c) => ({
-                  ...c,
-                  emptyState: e.target.value,
-                }))
-              }
-            />
-          </Field>
-        </div>
-        {diagnostics.data && (
-          <div className="grid gap-1 rounded-xl border border-border bg-card p-3">
-            <strong className="text-sm font-medium">
-              {t("dataSources.diagnostics.title")}
-            </strong>
-            <span className="text-sm">
-              {diagnostics.data.parseStatus} ·{" "}
-              {diagnostics.data.httpResultCategory ??
-                t("dataSources.diagnostics.notAttempted")}{" "}
-              ·{" "}
-              {t("dataSources.diagnostics.items", {
-                count: diagnostics.data.availableItemCount,
-              })}
-              {diagnostics.data.usingCachedData
-                ? t("dataSources.diagnostics.cachedSuffix")
-                : ""}
-            </span>
-            <small className="text-xs text-muted-foreground">
-              {t("dataSources.diagnostics.lastAttempt", {
-                value: diagnostics.data.lastAttemptedRefresh
-                  ? new Date(
-                      diagnostics.data.lastAttemptedRefresh,
-                    ).toLocaleString(locale)
-                  : t("dataSources.diagnostics.notYet"),
-              })}
-            </small>
-            <small className="text-xs text-muted-foreground">
-              {t("dataSources.diagnostics.lastSuccess", {
-                value: diagnostics.data.lastSuccessfulRefresh
-                  ? new Date(
-                      diagnostics.data.lastSuccessfulRefresh,
-                    ).toLocaleString(locale)
-                  : t("dataSources.diagnostics.notYet"),
-              })}
-            </small>
-          </div>
-        )}
-        {preview && (
-          <div className="grid gap-2 rounded-xl border border-border bg-card p-3">
-            <strong className="text-sm font-medium">
-              {t("dataSources.structured.mappedItems", {
-                count: preview.configuration.data.records.length,
-              })}
-            </strong>
-            {preview.configuration.data.records.slice(0, 8).map((record) => (
-              <article
-                key={record.id}
-                className="grid gap-0.5 border-b border-border pb-2 last:border-0 last:pb-0"
-              >
-                <strong className="text-sm font-medium">
-                  {record.title || t("dataSources.structured.untitledItem")}
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {(
+                  Object.keys(configuration.fields) as Array<
+                    keyof StructuredSourceConfig["fields"]
+                  >
+                )
+                  .filter(
+                    (field) =>
+                      !inspection.data ||
+                      inspection.data.available[field] ||
+                      configuration.fields[field],
+                  )
+                  .map((field) => (
+                    // The wrapping label names the checkbox; an extra aria-label
+                    // would double the accessible name ("Title Title").
+                    <label
+                      key={field}
+                      className="flex items-center gap-2 text-sm"
+                    >
+                      <Checkbox
+                        checked={configuration.fields[field]}
+                        disabled={readOnly}
+                        onCheckedChange={(checked) =>
+                          updateConfiguration({
+                            fields: {
+                              ...configuration.fields,
+                              [field]: checked === true,
+                            },
+                          })
+                        }
+                      />
+                      <span>{t(structuredFieldKeys[field])}</span>
+                    </label>
+                  ))}
+              </div>
+            </SettingsGroup>
+          )}
+          {!mapped && (
+            <label className="flex items-start gap-2 text-sm">
+              <Switch
+                checked={configuration.downloadImages === true}
+                disabled={readOnly}
+                onCheckedChange={(checked) =>
+                  updateConfiguration({ downloadImages: checked === true })
+                }
+                aria-label={t("dataSources.structured.storePictures")}
+                className="mt-0.5"
+              />
+              <span className="grid gap-0.5">
+                <strong className="font-medium">
+                  {t("dataSources.structured.storePictures")}
                 </strong>
-                {record.subtitle && (
-                  <span className="text-sm text-muted-foreground">
-                    {record.subtitle}
-                  </span>
-                )}
-                {record.date && (
-                  <small className="text-xs text-muted-foreground">
-                    {formatRegionalDateTimeValue(
-                      record.date,
-                      record.date.includes("T") ? "datetime" : "date",
-                      {
-                        ...regional,
-                        timezone:
-                          configuration.dateSelection.timezone ||
-                          regional.timezone,
-                      },
-                    )}
-                  </small>
-                )}
-              </article>
-            ))}
+                <small className="text-xs text-muted-foreground">
+                  {t("dataSources.structured.storePicturesHint")}
+                </small>
+              </span>
+            </label>
+          )}
+          {choosesDates && (
+            <>
+              <ShowRowsField {...dateRows} />
+              {selectsDates && dateUnread && <DateFormatField {...dateRows} />}
+              <ShowRowsDetails {...dateRows} />
+            </>
+          )}
+          <div className="grid gap-4 @md:grid-cols-2">
+            <SelectField
+              id="structured-sort"
+              label={t("dataSources.structured.sort")}
+              value={configuration.sort}
+              options={options(sortOptions)}
+              disabled={readOnly}
+              onChange={(sort) => updateConfiguration({ sort })}
+            />
+            <Field>
+              <FieldLabel htmlFor="structured-max-items">
+                {t("dataSources.structured.maxItems")}
+              </FieldLabel>
+              <Input
+                id="structured-max-items"
+                type="number"
+                min={1}
+                max={200}
+                value={configuration.maxItems}
+                disabled={readOnly}
+                onChange={(event) =>
+                  updateConfiguration({ maxItems: Number(event.target.value) })
+                }
+              />
+            </Field>
           </div>
-        )}
-        {(previewMutation.error || save.error) && (
-          <Alert variant="destructive">
-            <AlertDescription>
-              {apiErrorMessage(previewMutation.error ?? save.error)}
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
-      <footer className="flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={previewMutation.isPending}
-          onClick={() => previewMutation.mutate()}
-        >
-          {previewMutation.isPending
-            ? t("dataSources.preview.loading")
-            : t("dataSources.preview.mappedData")}
-        </Button>
-        {!readOnly && (
-          <Button
-            type="button"
-            disabled={save.isPending || !name.trim()}
-            onClick={() => save.mutate()}
-          >
-            {save.isPending
-              ? t("common:actions.saving")
-              : t("dataSources.editor.save")}
-          </Button>
-        )}
-      </footer>
-    </>
-  );
-  if (page) {
-    return (
-      <section className="grid w-full min-w-0 gap-5" aria-label={title}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h2 className="text-xl font-semibold">{title}</h2>
-            <p className="text-sm text-muted-foreground">
-              {t("dataSources.structured.description")}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("common:actions.close")}
-            onClick={onClose}
-          >
-            <X aria-hidden="true" />
-          </Button>
-        </div>
-        {form}
-      </section>
-    );
-  }
-  return (
-    <Dialog
-      open
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
-    >
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {t("dataSources.structured.description")}
-          </DialogDescription>
-        </DialogHeader>
-        {form}
-      </DialogContent>
-    </Dialog>
+        </SettingsSection>
+      )}
+    </DataSourceWorkspace>
   );
 }

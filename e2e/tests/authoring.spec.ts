@@ -444,7 +444,9 @@ test("author a typed Data Source and retrieve its saved rows", async ({
 }) => {
   await page.goto("/data-sources/new/manual");
   await page.getByLabel("Name", { exact: true }).fill("Browser announcements");
-  await page.getByLabel("Title", { exact: true }).fill("Library opens at nine");
+  await page
+    .getByLabel("Title, row 1", { exact: true })
+    .fill("Library opens at nine");
   const savedResponse = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/data-sources") &&
@@ -460,7 +462,7 @@ test("author a typed Data Source and retrieve its saved rows", async ({
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
     "Browser announcements",
   );
-  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Title, row 1", { exact: true })).toHaveValue(
     "Library opens at nine",
   );
 });

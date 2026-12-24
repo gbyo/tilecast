@@ -501,10 +501,12 @@ export function previewDataSource(
     | AirQualitySourceConfig,
   csrfToken: string,
   previewDate?: string,
+  /** The saved source these edits belong to, when the Server holds its file. */
+  dataSourceId?: string,
 ): Promise<WireDataSourcePreviewResult> {
   return apiPost("/api/v1/data-sources/{provider}/preview", {
     params: { path: { provider } },
-    body: { configuration, previewDate },
+    body: { configuration, previewDate, dataSourceId },
     csrfToken,
   });
 }
@@ -568,6 +570,7 @@ export function previewStructuredSource(
   configuration: StructuredSourceConfig,
   csrfToken: string,
   previewDate?: string,
+  dataSourceId?: string,
 ): Promise<StructuredPreview> {
   return previewShaped(
     isStructuredPreview,
@@ -575,6 +578,7 @@ export function previewStructuredSource(
     configuration,
     csrfToken,
     previewDate,
+    dataSourceId,
   );
 }
 
@@ -629,6 +633,32 @@ export function previewSavedDataSource(
       query: previewDate === undefined ? undefined : { previewDate },
     },
   });
+}
+
+async function previewSavedShaped<T extends WireDataSourcePreviewResult>(
+  guard: (preview: WireDataSourcePreviewResult) => preview is T,
+  ...args: Parameters<typeof previewSavedDataSource>
+): Promise<T> {
+  const preview = await previewSavedDataSource(...args);
+  if (!guard(preview))
+    throw new ApiError(FALLBACK_REQUEST_MESSAGE, 0, "malformed_response");
+  return preview;
+}
+
+export function previewSavedStructuredSource(id: string, previewDate?: string) {
+  return previewSavedShaped(isStructuredPreview, id, previewDate);
+}
+
+export function previewSavedCalendarSource(id: string) {
+  return previewSavedShaped(isCalendarPreview, id);
+}
+
+export function previewSavedRecordSource(id: string) {
+  return previewSavedShaped(isTypedRecordData, id);
+}
+
+export function previewSavedDatasetSource(id: string) {
+  return previewSavedShaped(isTypedDatasetPayload, id);
 }
 
 export function createUpload(

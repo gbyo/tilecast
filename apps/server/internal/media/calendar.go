@@ -151,12 +151,42 @@ func (s *Service) validateSourceURL(ctx context.Context, raw string) (*url.URL, 
 	return u, nil
 }
 
+var (
+	sharedAddressSpace = mustCIDR("100.64.0.0/10")
+	// nat64Prefix translates its last four bytes to IPv4 (RFC 6052), and
+	// nat64LocalPrefix is for a network's own translators (RFC 8215).
+	nat64Prefix      = mustCIDR("64:ff9b::/96")
+	nat64LocalPrefix = mustCIDR("64:ff9b:1::/48")
+	// sixToFourPrefix carries an IPv4 address in bytes 2 to 5 (RFC 3056).
+	sixToFourPrefix = mustCIDR("2002::/16")
+)
+
+func mustCIDR(cidr string) *net.IPNet {
+	_, network, err := net.ParseCIDR(cidr)
+	if err != nil {
+		panic(err)
+	}
+	return network
+}
+
+// isPrivateSourceIP reports an address a Source request must not reach,
+// including an IPv6 address that a translator turns into a private IPv4 one.
 func isPrivateSourceIP(ip net.IP) bool {
 	if ip == nil || ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast() || !ip.IsGlobalUnicast() {
 		return true
 	}
-	_, shared, _ := net.ParseCIDR("100.64.0.0/10")
-	return shared.Contains(ip)
+	if sharedAddressSpace.Contains(ip) || nat64LocalPrefix.Contains(ip) {
+		return true
+	}
+	if ip.To4() == nil {
+		if nat64Prefix.Contains(ip) {
+			return isPrivateSourceIP(net.IP(ip[12:16]))
+		}
+		if sixToFourPrefix.Contains(ip) {
+			return isPrivateSourceIP(net.IP(ip[2:6]))
+		}
+	}
+	return false
 }
 
 func (s *Service) sourceHTTPClient() *http.Client {

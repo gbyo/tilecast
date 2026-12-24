@@ -51,7 +51,7 @@ export function EditorProblem({
 }: {
   icon: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   onRetry?: () => void;
   onBack: () => void;
   backLabel: string;
@@ -65,7 +65,7 @@ export function EditorProblem({
           <EmptyTitle role="heading" aria-level={1}>
             {title}
           </EmptyTitle>
-          <EmptyDescription>{description}</EmptyDescription>
+          {description && <EmptyDescription>{description}</EmptyDescription>}
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">
           {onRetry && (

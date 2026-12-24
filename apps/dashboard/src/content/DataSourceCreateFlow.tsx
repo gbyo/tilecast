@@ -1,18 +1,16 @@
-// The one Data Source creation flow: choose a provider from the catalog gallery, then run
-// its editor beside the setup guidance for that provider.
+// Choosing a Data Source provider, and connecting new data without leaving a Widget or a
+// Layout.
 //
-// It lives under content/ rather than in the Data Sources page because creating data from
-// inside a Widget or a Layout must be the same flow, not a reduced copy of it. Before this
-// module, the in-editor path offered a plain provider list and a bare editor while the page
-// offered the gallery and the setup checklist, so the two surfaces taught authors different
-// things about the same task.
+// Both live under content/ rather than in the Data Sources page because creating data from
+// inside another editor uses the same gallery and the same provider editors as the page.
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Check, Lightbulb, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
 import type { DataSourceDefinition, DataSourceProvider } from "../api/types";
 import { usePackages } from "../plugins/pluginCatalog";
+import { useConfirm } from "../components/ConfirmDialog";
 import { Button } from "../components/ui/button";
 import {
   Dialog,
@@ -39,7 +37,6 @@ import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { DataSourceEditor } from "./data-sources/dispatcher";
 import {
   galleryDescriptionText,
-  localizedSetup,
   providerLabel,
   sourceIcon,
 } from "./dataSourceProviderMeta";
@@ -218,102 +215,7 @@ export function DataSourceProviderGallery({
   );
 }
 
-export function DataSourceCreateShell({
-  provider,
-  definition,
-  csrf,
-  backLabel: backLabelProp,
-  onClose,
-  onSaved,
-}: {
-  provider: DataSourceProvider;
-  definition?: DataSourceDefinition;
-  csrf: string;
-  backLabel?: string;
-  onClose: () => void;
-  onSaved: (value: { id: string }) => void;
-}) {
-  const { t } = useTranslation(["content", "common"]);
-  const backLabel = backLabelProp ?? t("dataSources.createFlow.backDefault");
-  const copy = localizedSetup(provider, definition);
-  const label =
-    definition && !definition.legacyEditor
-      ? definition.name
-      : providerLabel(provider, t);
-  return (
-    <div className="grid w-full min-w-0 gap-5">
-      <div className="grid gap-4">
-        <Button type="button" variant="ghost" onClick={onClose}>
-          <ArrowLeft size={16} aria-hidden="true" /> {backLabel}
-        </Button>
-        <div className="flex items-start gap-3">
-          <span className="text-muted-foreground">
-            {sourceIcon(provider, definition)}
-          </span>
-          <div className="space-y-1">
-            <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {copy.eyebrow}
-            </p>
-            <h2 className="text-xl font-semibold">
-              {t("dataSources.createFlow.createTitle", { label })}
-            </h2>
-            <p className="text-sm text-muted-foreground">{copy.description}</p>
-          </div>
-        </div>
-      </div>
-      <div className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <aside
-          className="grid content-start gap-4 rounded-xl border p-4"
-          aria-label={t("dataSources.createFlow.setupGuidance")}
-        >
-          {copy.steps.length > 0 && (
-            <div className="grid gap-2">
-              <h3 className="text-sm font-medium">
-                {t("dataSources.createFlow.checklistTitle")}
-              </h3>
-              <ol className="grid gap-2">
-                {copy.steps.map((step, index) => (
-                  <li key={step} className="flex items-start gap-2 text-sm">
-                    <span className="grid size-5 shrink-0 place-content-center rounded-full bg-muted text-xs font-medium">
-                      {index + 1}
-                    </span>
-                    <p className="text-muted-foreground">{step}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-          {copy.tip && (
-            <div className="flex items-start gap-2 rounded-lg bg-muted p-3">
-              <Lightbulb size={17} aria-hidden="true" className="shrink-0" />
-              <div className="grid gap-1">
-                <strong className="text-sm">
-                  {t("dataSources.createFlow.goodToKnow")}
-                </strong>
-                <p className="text-sm text-muted-foreground">{copy.tip}</p>
-              </div>
-            </div>
-          )}
-          <p className="flex items-start gap-2 text-xs text-muted-foreground">
-            <Check size={15} aria-hidden="true" className="shrink-0" />{" "}
-            {t("dataSources.createFlow.advancedNote")}
-          </p>
-        </aside>
-        <div className="grid min-w-0 content-start">
-          <DataSourceEditor
-            provider={provider}
-            csrf={csrf}
-            onClose={onClose}
-            onSaved={onSaved}
-            page
-          />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ConnectDataFlow runs the same gallery and the same guided create shell inside a dialog,
+// ConnectDataFlow runs the gallery and then the chosen provider's editor inside an overlay,
 // so connecting data from a Widget or a Layout never navigates away from work in progress.
 export function ConnectDataFlow({
   provider,
@@ -354,6 +256,27 @@ export function ConnectDataFlow({
       : provider !== undefined
         ? providerLabel(provider, t)
         : "";
+  // What the editor would lose if this step went away now.
+  const edited = useRef(false);
+  const { confirm, dialog: confirmDialog } = useConfirm();
+  const leaveEditor = (leave: () => void) => {
+    if (!edited.current) {
+      leave();
+      return;
+    }
+    void confirm({
+      title: t("dataSources.editor.discard.title"),
+      body: t("dataSources.editor.discard.body", {
+        name: t("dataSources.editor.newName", { name: dialogLabel }),
+      }),
+      cancel: t("dataSources.editor.discard.keepEditing"),
+      action: t("common:actions.discardChanges"),
+    }).then((confirmed) => {
+      if (!confirmed) return;
+      edited.current = false;
+      leave();
+    });
+  };
   const dialogContentRef = useRef<HTMLDivElement>(null);
   const previousProvider = useRef(provider);
   useEffect(() => {
@@ -382,17 +305,34 @@ export function ConnectDataFlow({
         onClose={onClose}
       />
     ) : (
-      <DataSourceCreateShell
-        provider={provider}
-        definition={definition}
-        csrf={csrf}
-        backLabel={t("dataSources.createFlow.backAll")}
-        onClose={onBack}
-        onSaved={(created) => onCreated(created.id)}
-      />
+      <div className="grid w-full min-w-0 gap-5">
+        <div className="grid justify-items-start gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ms-2"
+            onClick={() => leaveEditor(onBack)}
+          >
+            <ArrowLeft aria-hidden="true" />
+            {t("dataSources.createFlow.backAll")}
+          </Button>
+          <h2 className="text-xl font-semibold">{title}</h2>
+        </div>
+        <DataSourceEditor
+          provider={provider}
+          csrf={csrf}
+          onClose={onBack}
+          onSaved={(created) => onCreated(created.id)}
+          onEditedChange={(next) => {
+            edited.current = next;
+          }}
+        />
+        {confirmDialog}
+      </div>
     );
   const onOpenChange = (open: boolean) => {
-    if (!open) onClose();
+    if (!open) leaveEditor(onClose);
   };
   if (presentation === "panel" && phone)
     return (
@@ -434,7 +374,7 @@ export function ConnectDataFlow({
         className={
           provider === undefined
             ? "max-h-[calc(100dvh-2rem)] w-[min(48rem,calc(100vw-2rem))] max-w-none overflow-y-auto"
-            : "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:w-[calc(100vw-2rem)] sm:max-w-5xl"
+            : "max-h-[calc(100dvh-2rem)] overflow-y-auto sm:w-[calc(100vw-2rem)] sm:max-w-3xl"
         }
       >
         <DialogHeader className="sr-only">
