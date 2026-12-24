@@ -19,6 +19,15 @@ export interface LayoutShadow {
   blur: number;
 }
 
+/** The part of a picture that shows in a box that the picture fills. */
+export interface LayoutCrop {
+  /** The point that stays in place, from 0 (left, top) to 1 (right, bottom). */
+  x: number;
+  y: number;
+  /** 1 shows as much of the picture as fits. */
+  zoom: number;
+}
+
 export const ENTRANCE_EFFECTS = [
   "fade",
   "slide-up",
@@ -47,6 +56,26 @@ export function layoutFill(
   return gradient.type === "radial"
     ? `radial-gradient(${from}, ${gradient.color}) border-box`
     : `linear-gradient(${gradient.angle ?? 180}deg, ${from}, ${gradient.color}) border-box`;
+}
+
+/**
+ * CSS for a picture with `object-fit: cover` in a box that clips. The zoom
+ * turns around the same point that the picture is aligned to, so together
+ * they place the zoomed picture as `object-position` would.
+ */
+export function cropCss(crop: LayoutCrop | null | undefined): {
+  objectPosition?: string;
+  transform?: string;
+  transformOrigin?: string;
+} {
+  if (!crop) return {};
+  const point = `${crop.x * 100}% ${crop.y * 100}%`;
+  return {
+    objectPosition: point,
+    ...(crop.zoom > 1
+      ? { transform: `scale(${crop.zoom})`, transformOrigin: point }
+      : {}),
+  };
 }
 
 export interface PlacementEffects {

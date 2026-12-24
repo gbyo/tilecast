@@ -49,6 +49,13 @@ function border(
     : "none";
 }
 
+/**
+ * With tight line spacing, accents and descenders reach past the first and the
+ * last line. This room keeps them from being cut off and moves nothing. Below
+ * the last line it is small, so the line that `maxLines` cuts does not show.
+ */
+const GLYPH_ROOM = { above: "0.2em", below: "0.12em" };
+
 /** The box fills its placement. The text sits in it at the chosen height. */
 export function layoutTextCss(
   style: LayoutTextAppearance,
@@ -75,6 +82,10 @@ export function layoutTextCss(
       WebkitLineClamp: String(style.maxLines || 4),
       flexShrink: "0",
       overflow: "hidden",
+      paddingTop: GLYPH_ROOM.above,
+      paddingBottom: GLYPH_ROOM.below,
+      marginTop: `-${GLYPH_ROOM.above}`,
+      marginBottom: `-${GLYPH_ROOM.below}`,
       overflowWrap: "anywhere",
       whiteSpace: "pre-wrap",
       color: style.color ?? "#FFFFFF",
@@ -128,14 +139,22 @@ export function fitLayoutText(
 ): void {
   const box = text.parentElement;
   if (!box) return;
-  const css = getComputedStyle(box);
-  const available =
-    box.clientHeight -
-    (parseFloat(css.paddingTop) || 0) -
-    (parseFloat(css.paddingBottom) || 0);
+  const inside = (element: HTMLElement) => {
+    const css = getComputedStyle(element);
+    return (
+      element.clientHeight -
+      (parseFloat(css.paddingTop) || 0) -
+      (parseFloat(css.paddingBottom) || 0)
+    );
+  };
+  const available = inside(box);
   const overflows = () =>
     text.scrollWidth > text.clientWidth + 1 ||
-    text.scrollHeight > Math.min(available, text.clientHeight) + 1;
+    inside(text) > available + 1 ||
+    // A line that `maxLines` cut. Tall letters also reach past the text, by
+    // less than a line, and that is no reason to shrink them.
+    text.scrollHeight - text.clientHeight >
+      (parseFloat(getComputedStyle(text).lineHeight) || 0) * 0.6 + 1;
   const minimum = Math.min(sizes.base, sizes.minimum);
   let size = sizes.base;
   text.style.overflowWrap = "normal";

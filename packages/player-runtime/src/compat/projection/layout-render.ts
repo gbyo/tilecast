@@ -35,7 +35,11 @@ import type {
   ManifestLayoutFont,
   ManifestWidget,
 } from "./content-types";
-import { layoutFill, rotatedBounds } from "../../views/layout-effects";
+import {
+  layoutFill,
+  rotatedBounds,
+  type LayoutCrop,
+} from "../../views/layout-effects";
 import { projectLibraryFont, type ProjectedFontFace } from "../font-faces";
 import type {
   Manifest,
@@ -388,6 +392,10 @@ function renderPlacement(
         return null;
       }
       const fit = placement.playback?.fit ?? "contain";
+      const crop =
+        fit === "cover" && placement.playback?.crop
+          ? { crop: safeCrop(placement.playback.crop) }
+          : {};
       if (asset.mimeType.startsWith("video/")) {
         const loop = placement.playback?.loop ?? true;
         return {
@@ -401,6 +409,7 @@ function renderPlacement(
               src: mediaSrc(asset),
               durationMs: null,
               fit,
+              ...crop,
               muted: placement.playback?.muted ?? true,
               volume: 1,
               loop,
@@ -411,7 +420,7 @@ function renderPlacement(
       return {
         ...base,
         radius: placement.playback?.cornerRadius ?? 0,
-        image: { src: mediaSrc(asset), fit },
+        image: { src: mediaSrc(asset), fit, ...crop },
       };
     }
     case "playlistZone": {
@@ -452,6 +461,22 @@ function renderPlacement(
     default:
       return null;
   }
+}
+
+/** A crop from the manifest is CSS on this display, so it stays in range. */
+function safeCrop({ x, y, zoom }: LayoutCrop): LayoutCrop {
+  const within = (
+    value: number,
+    min: number,
+    max: number,
+    otherwise: number,
+  ) =>
+    Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : otherwise;
+  return {
+    x: within(x, 0, 1, 0.5),
+    y: within(y, 0, 1, 0.5),
+    zoom: within(zoom, 1, 10, 1),
+  };
 }
 
 function buildZoneItems(

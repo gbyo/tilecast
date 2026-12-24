@@ -244,7 +244,19 @@
         "muted": { "type": "boolean" },
         "loop": { "type": "boolean" },
         "fallback": { "enum": ["hide", "background", "previous"] },
-        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 1000 }
+        "cornerRadius": { "type": "number", "minimum": 0, "maximum": 1000 },
+        "crop": { "$ref": "#/$defs/crop" }
+      }
+    },
+    "crop": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The part of a picture or video that shows. Only media with the fit cover. The point stays in place in the box and in the picture.",
+      "required": ["x", "y", "zoom"],
+      "properties": {
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 },
+        "zoom": { "type": "number", "minimum": 1, "maximum": 10 }
       }
     },
     "gradient": {

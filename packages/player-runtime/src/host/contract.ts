@@ -15,6 +15,7 @@
  * This file has no runtime dependencies so hosts that run in Node (the Electron
  * main process and preload) can share the exact types.
  */
+import type { LayoutCrop } from "../views/layout-effects";
 import type {
   InteractionAction,
   WayBackCorner,
@@ -418,6 +419,7 @@ export interface RuntimeLayoutZoneMediaItem extends RuntimeLayoutZoneItemTiming 
   kind: "image" | "video";
   src: string;
   fit: string;
+  crop?: LayoutCrop;
   muted: boolean;
   volume: number;
   loop: boolean;
@@ -489,7 +491,7 @@ export interface RuntimeLayoutZone {
   remoteWeb?: RuntimeRemoteWebSpecV1;
   /** A first-class Widget component placed in this zone. */
   component?: RuntimeWidgetComponentPayload;
-  image?: { src: string; fit: string };
+  image?: { src: string; fit: string; crop?: LayoutCrop };
   playlistItems?: RuntimeLayoutZonePlaylistItem[];
   /** A member of a group stands for the member that has the action. */
   groupId?: string;
