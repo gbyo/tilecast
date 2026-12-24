@@ -61,3 +61,21 @@ func TestWebsiteWidgetDeclaresDataSourceDependency(t *testing.T) {
 		t.Fatalf("website source not projected into manifest: %v", got)
 	}
 }
+
+// Every Widget with a Data Source control resolves it, whatever editor flags its
+// definition has. A Widget that does not resolve it plays without data.
+func TestEveryDeclaredDataSourceControlResolves(t *testing.T) {
+	catalog := MustLoad()
+	source := uuid.New()
+	for _, definition := range catalog.Widgets {
+		for _, field := range definition.ConfigurationSchema.Fields {
+			if field.Control != "data_source" {
+				continue
+			}
+			raw, _ := json.Marshal(map[string]any{field.Key: source.String()})
+			if got := catalog.WidgetDataSourceIDs(definition.ID, raw); !reflect.DeepEqual(got, []uuid.UUID{source}) {
+				t.Errorf("%s.%s resolves to %v", definition.ID, field.Key, got)
+			}
+		}
+	}
+}
