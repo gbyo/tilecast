@@ -169,10 +169,10 @@ func (s *Service) CreateUpload(ctx context.Context, userID uuid.UUID, access Acc
 	filename = strings.TrimSpace(filename)
 	mimeType = strings.TrimSpace(mimeType)
 	if filename == "" || len(filename) > 255 {
-		return Upload{}, errors.New("filename must be between 1 and 255 characters")
+		return Upload{}, invalid("filename must be between 1 and 255 characters")
 	}
 	if size <= 0 {
-		return Upload{}, errors.New("sizeBytes must be positive")
+		return Upload{}, invalid("sizeBytes must be positive")
 	}
 	if size > s.cfg.MaxUploadBytes {
 		return Upload{}, ErrUploadTooLarge
@@ -1114,18 +1114,18 @@ func (s *Service) updateAsset(ctx context.Context, id, userID uuid.UUID, name, d
 	if name != nil {
 		v := strings.TrimSpace(*name)
 		if v == "" || len(v) > 180 {
-			return Asset{}, errors.New("name must be between 1 and 180 characters")
+			return Asset{}, invalid("name must be between 1 and 180 characters")
 		}
 		name = &v
 	}
 	if description != nil && len(*description) > 2000 {
-		return Asset{}, errors.New("description must be at most 2000 characters")
+		return Asset{}, invalid("description must be at most 2000 characters")
 	}
 	if availabilitySet && availableFrom != nil && expiresAt != nil && !availableFrom.Before(*expiresAt) {
-		return Asset{}, errors.New("availableFrom must be before expiresAt")
+		return Asset{}, invalid("availableFrom must be before expiresAt")
 	}
 	if availabilitySet && expiresAt != nil && !expiresAt.After(time.Now()) {
-		return Asset{}, errors.New("expiresAt must be in the future")
+		return Asset{}, invalid("expiresAt must be in the future")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -1189,7 +1189,7 @@ func (s *Service) RetryAsset(ctx context.Context, id, userID uuid.UUID) error {
 		return ErrNotFound
 	}
 	if status != StatusFailed {
-		return errors.New("only failed assets can be retried")
+		return invalid("only failed assets can be retried")
 	}
 	_, err = tx.Exec(ctx, `UPDATE assets SET processing_status='queued',processing_progress=NULL,error_code=NULL,error_message=NULL,updated_at=now() WHERE id=$1`, id)
 	if err != nil {
@@ -1210,12 +1210,12 @@ func (s *Service) RetryAsset(ctx context.Context, id, userID uuid.UUID) error {
 // deleting their files or organization. The whole selection is validated before any row moves.
 func (s *Service) ArchiveAssets(ctx context.Context, ids []uuid.UUID, userID uuid.UUID) error {
 	if len(ids) == 0 || len(ids) > 100 {
-		return errors.New("assetIds must contain between 1 and 100 assets")
+		return invalid("assetIds must contain between 1 and 100 assets")
 	}
 	seen := make(map[uuid.UUID]struct{}, len(ids))
 	for _, id := range ids {
 		if _, exists := seen[id]; exists {
-			return errors.New("assetIds must not contain duplicates")
+			return invalid("assetIds must not contain duplicates")
 		}
 		seen[id] = struct{}{}
 	}
@@ -1237,7 +1237,7 @@ func (s *Service) ArchiveAssets(ctx context.Context, ids []uuid.UUID, userID uui
 			return err
 		}
 		if inUse {
-			return errors.New("asset is in use by a playlist, Layout, or shared configuration")
+			return ErrAssetInUse
 		}
 	}
 	if _, err = tx.Exec(ctx, `UPDATE assets SET archived_at=now(),updated_at=now() WHERE id=ANY($1)`, ids); err != nil {
@@ -1277,12 +1277,12 @@ func (s *Service) ArchiveAssets(ctx context.Context, ids []uuid.UUID, userID uui
 
 func (s *Service) RestoreAssets(ctx context.Context, ids []uuid.UUID, userID uuid.UUID) error {
 	if len(ids) == 0 || len(ids) > 100 {
-		return errors.New("assetIds must contain between 1 and 100 assets")
+		return invalid("assetIds must contain between 1 and 100 assets")
 	}
 	seen := make(map[uuid.UUID]struct{}, len(ids))
 	for _, id := range ids {
 		if _, exists := seen[id]; exists {
-			return errors.New("assetIds must not contain duplicates")
+			return invalid("assetIds must not contain duplicates")
 		}
 		seen[id] = struct{}{}
 	}
@@ -1346,7 +1346,7 @@ func (s *Service) DeleteAsset(ctx context.Context, id, userID uuid.UUID) error {
 		return err
 	}
 	if inUse {
-		return errors.New("asset is in use by a playlist, Layout, or shared configuration")
+		return ErrAssetInUse
 	}
 	var assetType, assetOrigin string
 	var managedDataSourceID *uuid.UUID

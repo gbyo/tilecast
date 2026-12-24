@@ -68,7 +68,7 @@ func TestStatusIsPanelOnlyAndAlertBannerNeedsOnlyAMessage(t *testing.T) {
 		return json.RawMessage(`{"dataSourceId":"` + full.ID.String() + `","style":"` + style + `","statusField":"status","messageField":"message","severityField":"severity"}`)
 	}
 	refused := func(err error) bool {
-		var configurationError *ConfigurationError
+		var configurationError *ValidationError
 		return errors.As(err, &configurationError) && strings.Contains(err.Error(), "invalid selection")
 	}
 

@@ -50,7 +50,7 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 		return nil, err
 	}
 	if len(config.Calendars) < 1 || len(config.Calendars) > calendarMaxFeeds {
-		return nil, fmt.Errorf("calendar source must contain between 1 and %d calendars", calendarMaxFeeds)
+		return nil, invalidf("calendar source must contain between 1 and %d calendars", calendarMaxFeeds)
 	}
 	seen := map[string]bool{}
 	for index := range config.Calendars {
@@ -58,7 +58,7 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 		feed.Name = sanitizeCalendarText(feed.Name, 120)
 		feed.URL = strings.TrimSpace(feed.URL)
 		if feed.Name == "" || seen[strings.ToLower(feed.Name)] {
-			return nil, errors.New("calendar names must be unique and non-empty")
+			return nil, invalid("calendar names must be unique and non-empty")
 		}
 		seen[strings.ToLower(feed.Name)] = true
 		if _, err := p.service.validateSourceURL(ctx, feed.URL); err != nil {
@@ -69,13 +69,13 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 		config.DisplayMode = "upcoming"
 	}
 	if config.DisplayMode != "today" && config.DisplayMode != "upcoming" && config.DisplayMode != "this_week" && config.DisplayMode != "agenda" {
-		return nil, errors.New("calendar display mode is invalid")
+		return nil, invalid("calendar display mode is invalid")
 	}
 	if config.MaxEvents == 0 {
 		config.MaxEvents = 10
 	}
 	if config.MaxEvents < 1 || config.MaxEvents > calendarMaxEvents {
-		return nil, fmt.Errorf("calendar maximum event count must be between 1 and %d", calendarMaxEvents)
+		return nil, invalidf("calendar maximum event count must be between 1 and %d", calendarMaxEvents)
 	}
 	if !config.Fields.Title && !config.Fields.StartTime && !config.Fields.EndTime && !config.Fields.Date && !config.Fields.Location && !config.Fields.DescriptionExcerpt {
 		config.Fields = CalendarFields{Title: true, StartTime: true, Date: true}
@@ -83,14 +83,14 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 	config.FilterKeyword = sanitizeCalendarText(config.FilterKeyword, 120)
 	for _, name := range config.FilterCalendars {
 		if !seen[strings.ToLower(strings.TrimSpace(name))] {
-			return nil, errors.New("calendar filter references an unknown calendar")
+			return nil, invalid("calendar filter references an unknown calendar")
 		}
 	}
 	if config.Timezone == "" {
 		config.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(config.Timezone); err != nil {
-		return nil, errors.New("calendar timezone is invalid")
+		return nil, invalid("calendar timezone is invalid")
 	}
 	minimum := int(p.service.cfg.SourceFetch.MinimumRefresh / time.Second)
 	maximum := int(p.service.cfg.SourceFetch.MaximumRefresh / time.Second)
@@ -98,13 +98,13 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 		config.RefreshIntervalSeconds = 900
 	}
 	if config.RefreshIntervalSeconds < minimum || config.RefreshIntervalSeconds > maximum {
-		return nil, fmt.Errorf("calendar refresh interval must be between %d and %d seconds", minimum, maximum)
+		return nil, invalidf("calendar refresh interval must be between %d and %d seconds", minimum, maximum)
 	}
 	if config.StalenessLimitHours == 0 {
 		config.StalenessLimitHours = 168
 	}
 	if config.StalenessLimitHours < 1 || config.StalenessLimitHours > 24*90 {
-		return nil, errors.New("calendar staleness limit must be between 1 and 2160 hours")
+		return nil, invalid("calendar staleness limit must be between 1 and 2160 hours")
 	}
 	config.EmptyState = sanitizeCalendarText(config.EmptyState, 240)
 	if config.EmptyState == "" {
@@ -116,17 +116,17 @@ func (p calendarSourceProvider) Normalize(ctx context.Context, raw json.RawMessa
 func (s *Service) validateSourceURL(ctx context.Context, raw string) (*url.URL, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Hostname() == "" || u.User != nil || u.Fragment != "" {
-		return nil, errors.New("Source URL is invalid")
+		return nil, invalid("Source URL is invalid")
 	}
 	if u.Scheme != "https" && u.Scheme != "http" {
-		return nil, errors.New("Source URL must use HTTP or HTTPS")
+		return nil, invalid("Source URL must use HTTP or HTTPS")
 	}
 	if port := u.Port(); port != "" && !((u.Scheme == "https" && port == "443") || (u.Scheme == "http" && port == "80")) {
 		host := strings.ToLower(u.Hostname())
 		ip := net.ParseIP(host)
 		localName := host == "localhost" || strings.HasSuffix(host, ".local")
 		if !s.cfg.SourceFetch.AllowPrivateNetworks || (!localName && (ip == nil || !isPrivateSourceIP(ip))) {
-			return nil, errors.New("public Source URL uses a disallowed port")
+			return nil, invalid("public Source URL uses a disallowed port")
 		}
 	}
 	if u.Scheme == "http" {
@@ -134,17 +134,17 @@ func (s *Service) validateSourceURL(ctx context.Context, raw string) (*url.URL, 
 		ip := net.ParseIP(host)
 		localName := host == "localhost" || strings.HasSuffix(host, ".local")
 		if !s.cfg.SourceFetch.AllowPrivateNetworks || (!localName && (ip == nil || !isPrivateSourceIP(ip))) {
-			return nil, errors.New("public Source URLs must use HTTPS")
+			return nil, invalid("public Source URLs must use HTTPS")
 		}
 	}
 	addresses, err := net.DefaultResolver.LookupIPAddr(ctx, u.Hostname())
 	if err != nil || len(addresses) == 0 {
-		return nil, errors.New("Source URL host could not be resolved")
+		return nil, invalid("Source URL host could not be resolved")
 	}
 	if !s.cfg.SourceFetch.AllowPrivateNetworks {
 		for _, address := range addresses {
 			if isPrivateSourceIP(address.IP) {
-				return nil, errors.New("Source URL resolves to a private network")
+				return nil, invalid("Source URL resolves to a private network")
 			}
 		}
 	}
@@ -195,7 +195,7 @@ func (s *Service) sourceHTTPClient() *http.Client {
 		Timeout:   s.cfg.SourceFetch.Timeout,
 		CheckRedirect: func(request *http.Request, via []*http.Request) error {
 			if len(via) >= s.cfg.SourceFetch.MaximumRedirects {
-				return errors.New("Source redirect limit exceeded")
+				return invalid("Source redirect limit exceeded")
 			}
 			_, err := s.validateSourceURL(request.Context(), request.URL.String())
 			return err
@@ -225,7 +225,7 @@ func sourceHTTPTransport(policy SourceFetchPolicy, lookup func(context.Context, 
 					return connection, nil
 				}
 			}
-			return nil, errors.New("Source URL has no permitted address")
+			return nil, invalid("Source URL has no permitted address")
 		},
 		TLSHandshakeTimeout:   policy.Timeout,
 		ResponseHeaderTimeout: policy.Timeout,
@@ -246,26 +246,26 @@ func (s *Service) fetchCalendar(ctx context.Context, feed CalendarFeed) ([]byte,
 	request.Header.Set("User-Agent", "Tilecast-Source-Refresh/1")
 	response, err := s.sourceHTTPClient().Do(request)
 	if err != nil {
-		return nil, "network_error", err
+		return nil, "network_error", unreachable(err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, fmt.Sprintf("http_%d", response.StatusCode), errors.New("calendar server returned an unsuccessful status")
+		return nil, fmt.Sprintf("http_%d", response.StatusCode), invalid("calendar server returned an unsuccessful status")
 	}
 	contentType := strings.ToLower(strings.Split(response.Header.Get("Content-Type"), ";")[0])
 	if contentType != "text/calendar" && contentType != "application/ics" && contentType != "text/plain" && contentType != "application/octet-stream" {
-		return nil, "unsupported_content_type", errors.New("calendar response content type is not supported")
+		return nil, "unsupported_content_type", invalid("calendar response content type is not supported")
 	}
 	limited := io.LimitReader(response.Body, s.cfg.SourceFetch.MaximumBytes+1)
 	body, err := io.ReadAll(limited)
 	if err != nil {
-		return nil, "read_error", err
+		return nil, "read_error", unreachable(err)
 	}
 	if int64(len(body)) > s.cfg.SourceFetch.MaximumBytes {
-		return nil, "response_too_large", errors.New("calendar response exceeds the configured size limit")
+		return nil, "response_too_large", invalid("calendar response exceeds the configured size limit")
 	}
 	if !bytesContainsCalendar(body) {
-		return nil, "invalid_calendar", errors.New("calendar response is not iCalendar data")
+		return nil, "invalid_calendar", invalid("calendar response is not iCalendar data")
 	}
 	return body, "success", nil
 }
@@ -486,7 +486,7 @@ func (s *Service) refreshCalendar(ctx context.Context, assetID uuid.UUID, config
 		all = append(all, events...)
 	}
 	if successfulFeeds == 0 {
-		return CalendarPreparedData{}, DataSourceDiagnostics{DataSourceID: assetID, HTTPResultCategory: &httpCategory, ParseStatus: parseStatus}, errors.New("no calendar could be refreshed")
+		return CalendarPreparedData{}, DataSourceDiagnostics{DataSourceID: assetID, HTTPResultCategory: &httpCategory, ParseStatus: parseStatus}, invalid("no calendar could be refreshed")
 	}
 	if successfulFeeds != len(config.Calendars) {
 		parseStatus = "partial"

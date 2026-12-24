@@ -128,7 +128,7 @@ func TestWidgetAndDataSourceSeparation(t *testing.T) {
 	if err := tx.Commit(ctx); err != nil {
 		t.Fatal(err)
 	}
-	var invalid *ConfigurationError
+	var invalid *ValidationError
 	if err := <-saved; !errors.As(err, &invalid) {
 		t.Fatalf("expected the removed field to be refused, got %v", err)
 	}

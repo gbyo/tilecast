@@ -300,7 +300,7 @@ func (s *server) putUserContentAccess(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) writeContentAccessError(w http.ResponseWriter, r *http.Request, err error) {
 	var delegation *media.AccessDelegationError
-	var configuration *media.ConfigurationError
+	var configuration *media.ValidationError
 	switch {
 	case errors.As(err, &delegation):
 		writeError(w, http.StatusForbidden, "content_access_delegation", delegation.Error())

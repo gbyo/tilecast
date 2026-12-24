@@ -99,9 +99,9 @@ func TestWebsiteSaveWaitsForDataSourceRemoval(t *testing.T) {
 	}
 	select {
 	case err := <-done:
-		var configuration *ConfigurationError
+		var configuration *ValidationError
 		if !errors.As(err, &configuration) {
-			t.Fatalf("Website save after the removal = %v, want a ConfigurationError", err)
+			t.Fatalf("Website save after the removal = %v, want a ValidationError", err)
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("the Website save did not resume after the removal committed")
