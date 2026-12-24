@@ -14,6 +14,8 @@ var (
 	// ErrIDInUse reports a new Layout whose ID already names another one.
 	ErrIDInUse = errors.New("layout ID is in use")
 	ErrInUse   = errors.New("layout is in use")
+	// ErrTemplate refuses the publication of a template.
+	ErrTemplate = errors.New("layout is a template")
 )
 
 type Layout struct {
@@ -23,6 +25,7 @@ type Layout struct {
 	Orientation           string       `json:"orientation"`
 	CanvasWidth           int          `json:"canvasWidth"`
 	CanvasHeight          int          `json:"canvasHeight"`
+	IsTemplate            bool         `json:"isTemplate"`
 	Draft                 Document     `json:"draft"`
 	DraftRevision         int64        `json:"draftRevision"`
 	PublishedRevisionID   *uuid.UUID   `json:"publishedRevisionId,omitempty"`
@@ -58,6 +61,7 @@ type Summary struct {
 	Orientation           string     `json:"orientation"`
 	CanvasWidth           int        `json:"canvasWidth"`
 	CanvasHeight          int        `json:"canvasHeight"`
+	IsTemplate            bool       `json:"isTemplate"`
 	DraftRevision         int64      `json:"draftRevision"`
 	PublishedRevision     *int64     `json:"publishedRevision,omitempty"`
 	PublishedAt           *time.Time `json:"publishedAt,omitempty"`
@@ -240,6 +244,15 @@ type Playback struct {
 	Loop         bool    `json:"loop,omitempty"`
 	Fallback     string  `json:"fallback,omitempty"`
 	CornerRadius float64 `json:"cornerRadius,omitempty"`
+	Crop         *Crop   `json:"crop,omitempty"`
+}
+
+// Crop is the part of a picture that shows. X and Y name the point that stays
+// in place, from 0 (left, top) to 1 (right, bottom).
+type Crop struct {
+	X    float64 `json:"x"`
+	Y    float64 `json:"y"`
+	Zoom float64 `json:"zoom"`
 }
 
 type Dependency struct {

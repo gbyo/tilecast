@@ -102,6 +102,26 @@ func TestValidateDocumentEffects(t *testing.T) {
 		"gradient shape": {func(_ *Document, p *Placement) {
 			p.Primitive = &Primitive{Kind: "rectangle", FillColor: "#FFFFFF", FillGradient: gradient}
 		}, true},
+		"cropped media": {func(_ *Document, p *Placement) {
+			media(p)
+			p.Playback = &Playback{Fit: "cover", Crop: &Crop{X: 0, Y: 1, Zoom: 2.5}}
+		}, true},
+		"crop without cover": {func(_ *Document, p *Placement) {
+			media(p)
+			p.Playback = &Playback{Fit: "contain", Crop: &Crop{X: 0.5, Y: 0.5, Zoom: 1}}
+		}, false},
+		"crop outside the picture": {func(_ *Document, p *Placement) {
+			media(p)
+			p.Playback = &Playback{Fit: "cover", Crop: &Crop{X: 1.1, Y: 0.5, Zoom: 1}}
+		}, false},
+		"crop zoom": {func(_ *Document, p *Placement) {
+			media(p)
+			p.Playback = &Playback{Fit: "cover", Crop: &Crop{X: 0.5, Y: 0.5}}
+		}, false},
+		"cropped playlist zone": {func(_ *Document, p *Placement) {
+			p.Type, p.Primitive, p.PlaylistID = "playlistZone", nil, &playlist
+			p.Playback = &Playback{Fit: "cover", Crop: &Crop{X: 0.5, Y: 0.5, Zoom: 1}}
+		}, false},
 		"rotated media": {func(_ *Document, p *Placement) { media(p); p.Rotation = 180 }, true},
 		"widget entrance": {func(_ *Document, p *Placement) {
 			p.Type, p.Primitive, p.WidgetID = "widget", nil, &widget

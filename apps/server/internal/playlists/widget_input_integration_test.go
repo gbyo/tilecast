@@ -161,7 +161,7 @@ func TestDetailsPageNeverPlaysByItself(t *testing.T) {
 	f.publish(t, tour, pageDocument())
 	f.draft(t, tour, f.detailsPage())
 	f.draft(t, person, pageDocument())
-	rows, err := f.layouts.List(f.ctx, "", 1, 50)
+	rows, err := f.layouts.List(f.ctx, "", false, 1, 50)
 	if err != nil {
 		t.Fatal(err)
 	}

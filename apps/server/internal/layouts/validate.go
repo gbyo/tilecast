@@ -172,6 +172,14 @@ func validatePlacement(p Placement, canvas Canvas) error {
 		if !finite(p.Playback.CornerRadius) || p.Playback.CornerRadius < 0 || p.Playback.CornerRadius > 1000 {
 			return errors.New("playback corner radius is invalid")
 		}
+		if crop := p.Playback.Crop; crop != nil {
+			if p.Type != "asset" || p.Playback.Fit != "cover" {
+				return errors.New("a crop requires media with the fit cover")
+			}
+			if !within(crop.X, 0, 1) || !within(crop.Y, 0, 1) || !within(crop.Zoom, 1, 10) {
+				return errors.New("playback crop is invalid")
+			}
+		}
 	}
 	if err := validatePlacementEffects(p); err != nil {
 		return err

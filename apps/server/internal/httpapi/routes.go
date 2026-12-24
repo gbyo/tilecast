@@ -282,7 +282,8 @@ func (s *server) routes() chi.Router {
 				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog", s.searchFontCatalog)
 				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog/{sourceId}", s.getFontCatalogFamily)
 				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireScope("read")).Get("/fonts/catalog/{sourceId}/preview", s.fontCatalogPreview)
-				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/fonts/google", s.importGoogleFont)
+				// The handler limits a Layout editor to the families of the templates.
+				dashboard.With(s.requireAnyCapability(auth.CapSettingsManage, auth.CapLayoutEdit), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/fonts/google", s.importGoogleFont)
 				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Post("/fonts/uploads", s.uploadFont)
 				dashboard.With(s.requireCapability(auth.CapSettingsManage), s.requireCSRF, s.blockDuringBackup, s.requireScope("write")).Delete("/fonts/{id}", s.deleteFont)
 			}

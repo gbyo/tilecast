@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 )
 
@@ -53,6 +54,10 @@ func (s *server) importGoogleFont(w http.ResponseWriter, r *http.Request) {
 	principal, ok := principalOf(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
+		return
+	}
+	if !principal.Can(auth.CapSettingsManage) && !fonts.IsTemplateFamily(body.SourceID) {
+		writeError(w, http.StatusForbidden, "insufficient_role", "Your role does not allow this action.")
 		return
 	}
 	family, err := s.fonts.ImportGoogle(r.Context(), principal.User.ID, body)

@@ -11467,15 +11467,18 @@ type IntegrationTokenCreated struct {
 
 // Layout defines model for Layout.
 type Layout struct {
-	CanvasHeight          int                 `json:"canvasHeight"`
-	CanvasWidth           int                 `json:"canvasWidth"`
-	CreatedAt             time.Time           `json:"createdAt"`
-	Dependencies          []LayoutDependency  `json:"dependencies"`
-	Description           string              `json:"description"`
-	Draft                 LayoutDocument      `json:"draft"`
-	DraftRevision         int64               `json:"draftRevision"`
-	HasUnpublishedChanges bool                `json:"hasUnpublishedChanges"`
-	Id                    openapi_types.UUID  `json:"id"`
+	CanvasHeight          int                `json:"canvasHeight"`
+	CanvasWidth           int                `json:"canvasWidth"`
+	CreatedAt             time.Time          `json:"createdAt"`
+	Dependencies          []LayoutDependency `json:"dependencies"`
+	Description           string             `json:"description"`
+	Draft                 LayoutDocument     `json:"draft"`
+	DraftRevision         int64              `json:"draftRevision"`
+	HasUnpublishedChanges bool               `json:"hasUnpublishedChanges"`
+	Id                    openapi_types.UUID `json:"id"`
+
+	// IsTemplate A template is a Layout to copy. It cannot be published.
+	IsTemplate            bool                `json:"isTemplate"`
 	Name                  string              `json:"name"`
 	Orientation           LayoutOrientation   `json:"orientation"`
 	PreviewCaptureVersion *int                `json:"previewCaptureVersion,omitempty"`
@@ -11516,6 +11519,13 @@ type LayoutCanvas struct {
 
 // LayoutCanvasOrientation defines model for LayoutCanvas.Orientation.
 type LayoutCanvasOrientation string
+
+// LayoutCrop The part of a picture or video that shows. Only media with the fit cover. The point stays in place in the box and in the picture.
+type LayoutCrop struct {
+	X    float32 `json:"x"`
+	Y    float32 `json:"y"`
+	Zoom float32 `json:"zoom"`
+}
 
 // LayoutDependency defines model for LayoutDependency.
 type LayoutDependency struct {
@@ -11709,11 +11719,14 @@ type LayoutPlacementOverridesFit string
 
 // LayoutPlayback defines model for LayoutPlayback.
 type LayoutPlayback struct {
-	CornerRadius *float32                `json:"cornerRadius,omitempty"`
-	Fallback     *LayoutPlaybackFallback `json:"fallback,omitempty"`
-	Fit          *LayoutPlaybackFit      `json:"fit,omitempty"`
-	Loop         *bool                   `json:"loop,omitempty"`
-	Muted        *bool                   `json:"muted,omitempty"`
+	CornerRadius *float32 `json:"cornerRadius,omitempty"`
+
+	// Crop The part of a picture or video that shows. Only media with the fit cover. The point stays in place in the box and in the picture.
+	Crop     *LayoutCrop             `json:"crop,omitempty"`
+	Fallback *LayoutPlaybackFallback `json:"fallback,omitempty"`
+	Fit      *LayoutPlaybackFit      `json:"fit,omitempty"`
+	Loop     *bool                   `json:"loop,omitempty"`
+	Muted    *bool                   `json:"muted,omitempty"`
 }
 
 // LayoutPlaybackFallback defines model for LayoutPlayback.Fallback.
@@ -11840,7 +11853,10 @@ type LayoutSummary struct {
 	Id                    openapi_types.UUID `json:"id"`
 
 	// Interactive True when visitors can open a page from the published revision, or use a Widget in it.
-	Interactive           *bool                    `json:"interactive,omitempty"`
+	Interactive *bool `json:"interactive,omitempty"`
+
+	// IsTemplate A template is a Layout to copy. It cannot be published.
+	IsTemplate            bool                     `json:"isTemplate"`
 	Name                  string                   `json:"name"`
 	Orientation           LayoutSummaryOrientation `json:"orientation"`
 	PreviewCaptureVersion *int                     `json:"previewCaptureVersion,omitempty"`
@@ -19239,9 +19255,12 @@ type ReplaceDataSourceRowsJSONBody struct {
 
 // ListLayoutsParams defines parameters for ListLayouts.
 type ListLayoutsParams struct {
-	Search   *string `form:"search,omitempty" json:"search,omitempty"`
-	Page     *int    `form:"page,omitempty" json:"page,omitempty"`
-	PageSize *int    `form:"pageSize,omitempty" json:"pageSize,omitempty"`
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+
+	// Templates With true, the list contains the templates that people saved. The list contains no templates without it.
+	Templates *bool `form:"templates,omitempty" json:"templates,omitempty"`
+	Page      *int  `form:"page,omitempty" json:"page,omitempty"`
+	PageSize  *int  `form:"pageSize,omitempty" json:"pageSize,omitempty"`
 }
 
 // CreateLayoutJSONBody defines parameters for CreateLayout.
@@ -19293,6 +19312,14 @@ type SaveLayoutDraftJSONBody struct {
 type SaveLayoutDraftParams struct {
 	// XCSRFToken Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
 	XCSRFToken *CSRFToken `json:"X-CSRF-Token,omitempty"`
+}
+
+// DuplicateLayoutJSONBody defines parameters for DuplicateLayout.
+type DuplicateLayoutJSONBody struct {
+	Name *string `json:"name,omitempty"`
+
+	// Template Whether the copy is a template. Without it, the copy is the same kind as the original.
+	Template *bool `json:"template,omitempty"`
 }
 
 // DuplicateLayoutParams defines parameters for DuplicateLayout.
@@ -21073,6 +21100,9 @@ type UpdateLayoutJSONRequestBody UpdateLayoutJSONBody
 
 // SaveLayoutDraftJSONRequestBody defines body for SaveLayoutDraft for application/json ContentType.
 type SaveLayoutDraftJSONRequestBody SaveLayoutDraftJSONBody
+
+// DuplicateLayoutJSONRequestBody defines body for DuplicateLayout for application/json ContentType.
+type DuplicateLayoutJSONRequestBody DuplicateLayoutJSONBody
 
 // PublishLayoutJSONRequestBody defines body for PublishLayout for application/json ContentType.
 type PublishLayoutJSONRequestBody PublishLayoutJSONBody
@@ -23531,13 +23561,13 @@ type ClientInterface interface {
 	// ImportGoogleFontWithBody performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ImportGoogleFontWithBody(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ImportGoogleFont performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ImportGoogleFont(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UploadFontWithBody performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
@@ -23766,10 +23796,17 @@ type ClientInterface interface {
 	// Requires an authenticated dashboard session. Saves a validated draft using expectedDraftRevision optimistic concurrency.
 	SaveLayoutDraft(ctx context.Context, id ResourceID, params *SaveLayoutDraftParams, body SaveLayoutDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// DuplicateLayout performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+	// DuplicateLayoutWithBody performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Duplicate layout. Requires an authenticated dashboard user.
-	DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+	DuplicateLayoutWithBody(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DuplicateLayout performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+	DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, body DuplicateLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetLayoutPages performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
 	//
@@ -29873,7 +29910,7 @@ func (c *Client) GetFontCatalogPreview(ctx context.Context, sourceId string, req
 // ImportGoogleFontWithBody performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
 // with any type of body and a specified content type.
 //
-// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) ImportGoogleFontWithBody(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewImportGoogleFontRequestWithBody(c.Server, params, contentType, body)
 	if err != nil {
@@ -29889,7 +29926,7 @@ func (c *Client) ImportGoogleFontWithBody(ctx context.Context, params *ImportGoo
 // ImportGoogleFont performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *Client) ImportGoogleFont(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewImportGoogleFontRequest(c.Server, params, body)
 	if err != nil {
@@ -30548,11 +30585,28 @@ func (c *Client) SaveLayoutDraft(ctx context.Context, id ResourceID, params *Sav
 	return c.Client.Do(req)
 }
 
-// DuplicateLayout performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+// DuplicateLayoutWithBody performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request,
+// with any type of body and a specified content type.
 //
-// Duplicate layout. Requires an authenticated dashboard user.
-func (c *Client) DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewDuplicateLayoutRequest(c.Server, id, params)
+// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+func (c *Client) DuplicateLayoutWithBody(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDuplicateLayoutRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DuplicateLayout performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+func (c *Client) DuplicateLayout(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, body DuplicateLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDuplicateLayoutRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -47924,6 +47978,18 @@ func NewListLayoutsRequest(server string, params *ListLayoutsParams) (*http.Requ
 
 		}
 
+		if params.Templates != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "templates", *params.Templates, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Page != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
@@ -48224,8 +48290,19 @@ func NewSaveLayoutDraftRequestWithBody(server string, id ResourceID, params *Sav
 	return req, nil
 }
 
-// NewDuplicateLayoutRequest constructs an http.Request for the DuplicateLayout method
-func NewDuplicateLayoutRequest(server string, id ResourceID, params *DuplicateLayoutParams) (*http.Request, error) {
+// NewDuplicateLayoutRequest calls the generic DuplicateLayout builder with application/json body
+func NewDuplicateLayoutRequest(server string, id ResourceID, params *DuplicateLayoutParams, body DuplicateLayoutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDuplicateLayoutRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewDuplicateLayoutRequestWithBody constructs an http.Request for the DuplicateLayout method, with any body, and a specified content type
+func NewDuplicateLayoutRequestWithBody(server string, id ResourceID, params *DuplicateLayoutParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -48250,10 +48327,12 @@ func NewDuplicateLayoutRequest(server string, id ResourceID, params *DuplicateLa
 		return nil, err
 	}
 
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -67044,7 +67123,7 @@ type ClientWithResponsesInterface interface {
 	// ImportGoogleFontWithBodyWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ImportGoogleFontWithBodyWithResponse(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error)
@@ -67052,7 +67131,7 @@ type ClientWithResponsesInterface interface {
 	// ImportGoogleFontWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+	// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 	ImportGoogleFontWithResponse(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error)
 
 	// UploadFontWithBodyWithResponse performs a POST /api/v1/fonts/uploads (the `UploadFont` operationId) request,
@@ -67351,12 +67430,19 @@ type ClientWithResponsesInterface interface {
 	// Requires an authenticated dashboard session. Saves a validated draft using expectedDraftRevision optimistic concurrency.
 	SaveLayoutDraftWithResponse(ctx context.Context, id ResourceID, params *SaveLayoutDraftParams, body SaveLayoutDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*SaveLayoutDraftResponse, error)
 
-	// DuplicateLayoutWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+	// DuplicateLayoutWithBodyWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request,
+	// with any type of body and a specified content type.
 	//
-	// Duplicate layout. Requires an authenticated dashboard user.
+	// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
 	//
 	// Returns a wrapper object for the known response body format(s).
-	DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error)
+	DuplicateLayoutWithBodyWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error)
+
+	// DuplicateLayoutWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+	DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, body DuplicateLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error)
 
 	// GetLayoutPagesWithResponse performs a GET /api/v1/layouts/{id}/pages (the `GetLayoutPages` operationId) request.
 	//
@@ -98164,7 +98250,7 @@ func (c *ClientWithResponses) GetFontCatalogPreviewWithResponse(ctx context.Cont
 // ImportGoogleFontWithBodyWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request,
 // with any type of body and a specified content type.
 //
-// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) ImportGoogleFontWithBodyWithResponse(ctx context.Context, params *ImportGoogleFontParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error) {
@@ -98178,7 +98264,7 @@ func (c *ClientWithResponses) ImportGoogleFontWithBodyWithResponse(ctx context.C
 // ImportGoogleFontWithResponse performs a POST /api/v1/fonts/google (the `ImportGoogleFont` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+// Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
 func (c *ClientWithResponses) ImportGoogleFontWithResponse(ctx context.Context, params *ImportGoogleFontParams, body ImportGoogleFontJSONRequestBody, reqEditors ...RequestEditorFn) (*ImportGoogleFontResponse, error) {
 	rsp, err := c.ImportGoogleFont(ctx, params, body, reqEditors...)
 	if err != nil {
@@ -98735,13 +98821,26 @@ func (c *ClientWithResponses) SaveLayoutDraftWithResponse(ctx context.Context, i
 	return ParseSaveLayoutDraftResponse(rsp)
 }
 
-// DuplicateLayoutWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+// DuplicateLayoutWithBodyWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request,
+// with any type of body and a specified content type.
 //
-// Duplicate layout. Requires an authenticated dashboard user.
+// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error) {
-	rsp, err := c.DuplicateLayout(ctx, id, params, reqEditors...)
+func (c *ClientWithResponses) DuplicateLayoutWithBodyWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error) {
+	rsp, err := c.DuplicateLayoutWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDuplicateLayoutResponse(rsp)
+}
+
+// DuplicateLayoutWithResponse performs a POST /api/v1/layouts/{id}/duplicate (the `DuplicateLayout` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
+func (c *ClientWithResponses) DuplicateLayoutWithResponse(ctx context.Context, id ResourceID, params *DuplicateLayoutParams, body DuplicateLayoutJSONRequestBody, reqEditors ...RequestEditorFn) (*DuplicateLayoutResponse, error) {
+	rsp, err := c.DuplicateLayout(ctx, id, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
