@@ -170,6 +170,9 @@ type server struct {
 	// connectivitySweeper. Concurrent incident reads build it once.
 	connectivity                  *connectivity.Sweeper
 	connectivityOnce              sync.Once
+	activityRetentionOnce         sync.Once
+	activityRetentionMu           sync.Mutex
+	activityRetentionWake         chan struct{}
 	notifications                 *notify.Service
 	contentHealthService          *contenthealth.Service
 	fleet                         *fleetops.Service
@@ -223,6 +226,7 @@ func New(deps Dependencies) *API {
 		auth:                  deps.Auth,
 		authz:                 authz.New(deps.DB),
 		registeredObjectRules: map[string]bool{},
+		activityRetentionWake: make(chan struct{}, 1),
 		devices:               deps.Devices,
 		media:                 deps.Media,
 		fonts:                 deps.Fonts,

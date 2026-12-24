@@ -43,6 +43,9 @@ func ValidateDocument(document Document) error {
 	if canvas.BackgroundVariantID != nil && canvas.BackgroundAssetID == nil {
 		return errors.New("layout backgroundVariantId requires backgroundAssetId")
 	}
+	if err := validateDocumentInteraction(document.Interaction); err != nil {
+		return err
+	}
 	if len(document.Placements) > 200 {
 		return errors.New("layouts may contain at most 200 placements")
 	}
@@ -65,7 +68,7 @@ func ValidateDocument(document Document) error {
 			return errors.New("layout placement references an invalid group")
 		}
 	}
-	return nil
+	return validateRecordMembers(document)
 }
 
 func validatePlacement(p Placement, canvas Canvas) error {
@@ -162,7 +165,10 @@ func validatePlacement(p Placement, canvas Canvas) error {
 			return errors.New("playback corner radius is invalid")
 		}
 	}
-	return nil
+	if err := validatePlacementInteraction(p.Interaction); err != nil {
+		return err
+	}
+	return validateWidgetInput(p)
 }
 
 func validatePrimitive(p Primitive) error {
@@ -235,6 +241,9 @@ func Dependencies(document Document) []Dependency {
 		}
 	}
 	add("asset", document.Canvas.BackgroundAssetID)
+	if document.Interaction != nil && document.Interaction.Record != nil {
+		add("data_source", &document.Interaction.Record.DataSourceID)
+	}
 	for _, placement := range document.Placements {
 		add("widget", placement.WidgetID)
 		add("asset", placement.AssetID)

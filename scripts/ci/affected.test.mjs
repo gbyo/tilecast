@@ -396,6 +396,13 @@ test("the native registry and the event fixture reach their consumers", () => {
   for (const area of ["player_core", "plugins", "runtime", "windows"])
     assert.equal(events[area], true, area);
 });
+test("the interaction corpus reaches both implementations of its rules", () => {
+  const result = affected([
+    "packages/player-contracts/fixtures/interaction.json",
+  ]);
+  for (const area of ["player_core", "runtime"])
+    assert.equal(result[area], true, area);
+});
 test("the support snapshot reaches every native host and the matrix", () => {
   for (const path of [
     "packages/player-contracts/fixtures/packaged-renderer-profiles.json",

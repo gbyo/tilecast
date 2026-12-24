@@ -37,12 +37,22 @@ export interface PlayerInput {
   memory: StageMemory;
 }
 
+/** How a presentation runs when a visitor session shows it. */
+export interface PlayMode {
+  /** Play the items one time. */
+  once?: boolean;
+  /** The first item does not complete. */
+  held?: boolean;
+}
+
 export interface PlayerContext extends PlayerInput {
   presentation: RuntimePresentation | null;
+  mode: PlayMode;
 }
 
 export type PlayerEvent =
-  | { type: "PRESENT"; presentation: RuntimePresentation }
+  | { type: "PRESENT"; presentation: RuntimePresentation; mode?: PlayMode }
+  | { type: "HOLD" }
   | {
       type: "OCCURRENCE";
       presentation: Extract<RuntimePresentation, { state: "playing" }>;
@@ -73,6 +83,7 @@ export const playerMachine = setup({
     store: assign({
       presentation: ({ event }) =>
         event.type === "PRESENT" ? event.presentation : null,
+      mode: ({ event }) => (event.type === "PRESENT" && event.mode) || {},
     }),
     adoptOccurrence: assign({
       presentation: ({ event }) =>
@@ -94,7 +105,7 @@ export const playerMachine = setup({
   },
 }).createMachine({
   id: "player",
-  context: ({ input }) => ({ ...input, presentation: null }),
+  context: ({ input }) => ({ ...input, presentation: null, mode: {} }),
   initial: "waiting",
   on: {
     PRESENT: { target: ".routing", reenter: true, actions: "store" },
@@ -132,6 +143,8 @@ export const playerMachine = setup({
             synchronized: presentation.synchronized === true,
             previousItemId: context.memory.lastItemId,
             firstMount: context.memory.nextMount,
+            once: context.mode.once === true,
+            held: context.mode.held === true,
             clock: context.clock,
             reporter: context.reporter,
           };
@@ -142,6 +155,7 @@ export const playerMachine = setup({
           guard: "newerGeneration",
           actions: ["adoptOccurrence", "forwardOccurrence"],
         },
+        HOLD: { actions: "forward" },
         RETRY: { actions: "forward" },
         SKIP: { actions: "forward" },
         SURFACE_READY: { actions: "forward" },

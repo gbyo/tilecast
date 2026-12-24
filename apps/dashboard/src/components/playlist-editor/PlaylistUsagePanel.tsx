@@ -9,7 +9,7 @@ export function PlaylistUsagePanel({
   playlist: Playlist;
   onNavigate?: (path: string) => void;
 }) {
-  const { t } = useTranslation("playlists");
+  const { t } = useTranslation(["playlists", "layouts"]);
   return (
     <UsedByPanel
       onNavigate={onNavigate}
@@ -40,6 +40,11 @@ export function PlaylistUsagePanel({
           label: t("editor.usage.groups.campaigns"),
           items: playlist.usage?.campaigns ?? [],
           to: (campaignId) => `/campaigns/${campaignId}`,
+        },
+        {
+          label: t("layouts:tap.linkedFrom"),
+          items: playlist.usage?.linkedFrom ?? [],
+          to: (layoutId) => `/layouts/${layoutId}`,
         },
       ]}
     />

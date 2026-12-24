@@ -212,6 +212,9 @@ build and the macOS release. The renderer features are
 - `CapturePreview` answers that preview capture is not available. Final
   output capture belongs to gbyo/tilecast#1928.
 
+Visitor sessions run in the shared Runtime, so the heartbeat reports
+`interaction.session` and `interaction.widget`.
+
 The heartbeat reports the Runtime's ready report inside the packaged
 ceiling of the platform. Before a Runtime is ready, it reports the ceiling.
 

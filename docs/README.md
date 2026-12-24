@@ -48,6 +48,8 @@ even when the implementation context that motivated them is historical.
 - [Plugin-provided content](adr/plugin-provided-content.md): the accepted
   direction for replacing external managed presentations with feeds and
   ordinary operator-owned content. Implementation is pending.
+- [Interactive presentations](adr/interactive-presentations.md): the proposed
+  design for touch navigation, interactive Widgets, and visitor input.
 
 ## Updating documentation
 
