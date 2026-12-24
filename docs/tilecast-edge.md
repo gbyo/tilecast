@@ -496,7 +496,7 @@ persistent boot enablement. Headless installations do not change display units.
 
 Acceptance is a local decision that ends the rollback window. After acceptance a later maintenance release may remove the legacy AppImage and data. A revoked credential is revoked for both stacks; re-pair the screen in Studio in that case.
 
-On an accepted DRM installation, Edge 1.6.1 checks the recorded display
+On an accepted DRM installation, Edge 1.7.0 checks the recorded display
 manager before the direct-display renderer starts. The signed
 `tilecast-edge-display-ownership.service` restores a missing persistent
 mask and stops the recorded manager if it is active. An open migration,

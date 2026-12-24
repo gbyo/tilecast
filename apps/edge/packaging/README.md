@@ -128,7 +128,7 @@ the alias after a disable. The migrator verifies the mask and inactive state
 during settlement, and rolls back if the display manager returns. Rollback
 removes the migration's mask and restores the original display session.
 
-On accepted DRM installations, Edge 1.6.1 restores a missing persistent
+On accepted DRM installations, Edge 1.7.0 restores a missing persistent
 mask before the renderer starts, including during update activation. The
 service stops the display manager recorded at cutover. It does not change a
 different display manager or a selected desktop profile. The migration and
