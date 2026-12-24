@@ -141,8 +141,29 @@ func TestNormalizeWeatherForecastProducesCurrentAndDailyRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(data.Records) != 3 || data.Records[0].Values["condition"] != "Partlycloudy" || data.Records[1].Values["high"] != "20" || data.Records[0].Values["humidity"] != "0.55" {
+	if len(data.Records) != 3 || data.Records[0].Values["condition"] != "Partly Cloudy" || data.Records[1].Values["high"] != "20" || data.Records[0].Values["humidity"] != "0.55" {
 		t.Fatalf("unexpected weather records: %#v", data.Records)
+	}
+}
+
+func TestWeatherConditionLabel(t *testing.T) {
+	for code, want := range map[string]string{
+		"":                                   "",
+		"clearsky_day":                       "Clear Sky",
+		"fair_polartwilight":                 "Fair",
+		"cloudy":                             "Cloudy",
+		"fog":                                "Fog",
+		"heavyrain":                          "Heavy Rain",
+		"lightrainshowers_night":             "Light Rain Showers",
+		"lightsleet":                         "Light Sleet",
+		"lightsnowandthunder":                "Light Snow and Thunder",
+		"lightssnowshowersandthunder_day":    "Light Snow Showers and Thunder",
+		"heavyrainshowersandthunder_day":     "Heavy Rain Showers and Thunder",
+		"lightssleetshowersandthunder_night": "Light Sleet Showers and Thunder",
+	} {
+		if got := weatherConditionLabel(code); got != want {
+			t.Errorf("weatherConditionLabel(%q) = %q, want %q", code, got, want)
+		}
 	}
 }
 
