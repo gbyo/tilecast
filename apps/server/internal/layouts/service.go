@@ -21,6 +21,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
 const MaxPreviewImageBytes = 500 * 1024
@@ -930,7 +931,17 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 		// An ordinary binding reads the first record, or the values of a Data
 		// Source without records. Each installed Data Source has one of them.
 		if binding.Record == "" {
-			if !s.knownDataSource(provider) {
+			usable := s.knownDataSource(provider)
+			// A bundled plugin's feed is not in the content catalog, so its
+			// plugin decides.
+			if owner, feed := plugins.BundledFeedOwner(provider); !usable && feed {
+				installed, err := plugins.InstalledSet(ctx, tx)
+				if err != nil {
+					return err
+				}
+				usable = installed[owner]
+			}
+			if !usable {
 				return errors.New("a layout text or group uses a Data Source whose plugin is not installed")
 			}
 			continue

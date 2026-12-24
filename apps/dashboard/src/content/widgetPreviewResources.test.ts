@@ -300,6 +300,31 @@ describe("previewToDataDocument", () => {
     });
   });
 
+  it("keeps the value of a calendar field that is turned off", () => {
+    const document = previewToDataDocument({
+      configuration: {
+        data: {
+          events: [
+            {
+              id: "e1",
+              title: "Final",
+              start: "2026-09-28T14:00:00Z",
+              end: "2026-09-28T16:00:00Z",
+            },
+          ],
+        },
+        fields: { title: false },
+        timezone: "UTC",
+      },
+    } as unknown as CalendarPreview);
+    const dataset = document?.datasets[0];
+    expect(dataset?.fields?.map(({ key }) => key)).not.toContain("title");
+    expect(dataset?.records?.[0]?.values["title"]).toEqual({
+      kind: "text",
+      text: "Final",
+    });
+  });
+
   it("names the stored picture of a feed record", () => {
     const assetId = "abcdefab-cdef-4abc-8def-abcdefabcdef";
     const document = previewToDataDocument({

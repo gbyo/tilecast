@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderWidget } from "./widget-render";
 import { renderPresentation } from "./presentation-render";
-import { renderLayout } from "./layout-render";
+import { renderLayout, hiddenGroups } from "./layout-render";
 import { normalizeSource } from "./datasource";
 import type {
   ManifestDataSource,
@@ -998,6 +998,29 @@ describe("renderLayout", () => {
       expect(project(placements, current())?.map(([id]) => id)).toEqual([
         "outside",
       ]);
+      // With nothing else on it, the canvas still shows.
+      expect(project(placements.slice(0, 4), current())).toEqual([]);
+    });
+
+    it("reads the selected item for a group that needs its value", () => {
+      const group = placement("group", {
+        kind: "group",
+        binding: bound({ hideWhenEmpty: true, record: "selected" }),
+      });
+      const source = (aqi?: number) =>
+        new Map([
+          [
+            "s",
+            {
+              id: "s",
+              dataDocument: { schemaVersion: 1, datasets: [current(aqi)] },
+            } as unknown as ManifestDataSource,
+          ],
+        ]);
+      const ctx = { dataSources: source(), at };
+      const document = { placements: [group] } as unknown as LayoutDocument;
+      expect([...hiddenGroups(document, ctx)]).toEqual(["group"]);
+      expect([...hiddenGroups(document, ctx, source(42))]).toEqual([]);
     });
   });
 

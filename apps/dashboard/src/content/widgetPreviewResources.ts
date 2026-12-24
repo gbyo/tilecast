@@ -323,7 +323,7 @@ export function previewToDataDocument(
   if (isCalendarPreview(preview)) {
     const { data, fields: shown, timezone } = preview.configuration;
     // The names that the Server gives the fields in a Player manifest.
-    const fields: DataSourceField[] = [
+    const known: DataSourceField[] = [
       // i18n-ignore: Data Document field metadata
       { key: "title", label: "Title", type: "text", role: "title" },
       {
@@ -341,7 +341,12 @@ export function previewToDataDocument(
       { key: "location", label: "Location", type: "text", role: "location" },
       // i18n-ignore: Data Document field metadata
       { key: "descriptionExcerpt", label: "Description", type: "text" },
-    ].filter(({ key }) => shown?.[key as keyof typeof shown] !== false);
+    ];
+    // A field that is turned off leaves the list to choose from. Its value
+    // stays, as in a manifest, for a Widget that already shows it.
+    const fields = known.filter(
+      ({ key }) => shown?.[key as keyof typeof shown] !== false,
+    );
     return {
       schemaVersion: 1,
       datasets: [
@@ -356,19 +361,15 @@ export function previewToDataDocument(
               start: { kind: "datetime", datetime: event.start },
               end: { kind: "datetime", datetime: event.end },
               ...recordValues(
-                Object.fromEntries(
-                  Object.entries({
-                    title: event.title,
-                    startTime: event.start,
-                    endTime: event.end,
-                    date: calendarDay(event.start, timezone),
-                    location: event.location ?? "",
-                    descriptionExcerpt: event.descriptionExcerpt ?? "",
-                  }).filter(([key]) =>
-                    fields.some((field) => field.key === key),
-                  ),
-                ),
-                fields,
+                {
+                  title: event.title,
+                  startTime: event.start,
+                  endTime: event.end,
+                  date: calendarDay(event.start, timezone),
+                  location: event.location ?? "",
+                  descriptionExcerpt: event.descriptionExcerpt ?? "",
+                },
+                known,
               ),
             },
           })),

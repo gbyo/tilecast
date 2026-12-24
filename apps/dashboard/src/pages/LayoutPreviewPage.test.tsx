@@ -374,3 +374,33 @@ it("leaves out a group whose value is empty, as a Player does", async () => {
   expect(screen.queryByText("hidden")).toBeNull();
   expect(screen.queryByText("other-group")).toBeNull();
 });
+
+it("leaves no control where a screen hides a group", async () => {
+  mocks.previewSavedDataSource.mockResolvedValue({
+    fields: [{ key: "title", label: "Title", type: "text" }],
+    records: [{ id: "r1", values: { title: "" } }],
+  });
+  const member: LayoutPlacement = {
+    ...card("Hidden", { action: "home" }),
+    groupId: "g",
+  };
+  const group: LayoutPlacement = {
+    ...card("g", { action: "home" }),
+    interaction: undefined,
+    primitive: {
+      kind: "group",
+      binding: { dataSourceId: "s", field: "title", hideWhenEmpty: true },
+    },
+  };
+  const page = layout(
+    "grouped",
+    1,
+    group,
+    member,
+    card("Shown", { action: "open_layout", layoutId: "room" }),
+  );
+  mocks.layout.mockResolvedValue(page);
+  await open("grouped");
+  expect(screen.getByRole("button", { name: "Shown" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Hidden" })).toBeNull();
+});

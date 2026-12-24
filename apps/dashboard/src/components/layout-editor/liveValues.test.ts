@@ -112,4 +112,24 @@ describe("live values", () => {
         .suffix,
     ).toBe(" outside");
   });
+
+  it("keeps words whose unit is unknown only for the same value", () => {
+    const [, temperature, , wind] = liveValues(
+      previewSource("s", weather),
+      regional,
+    );
+    // The source of the text failed to load, so its unit cannot be told.
+    const current = {
+      dataSourceId: "s",
+      field: "temperature",
+      suffix: "°F",
+    };
+    const choose = (value: LiveValue) => ({
+      dataSourceId: "s",
+      selected: false,
+      value,
+    });
+    expect(bindingFor(choose(temperature!), current).suffix).toBe("°F");
+    expect(bindingFor(choose(wind!), current).suffix).toBe(" mph");
+  });
 });

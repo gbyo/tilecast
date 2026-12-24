@@ -173,7 +173,7 @@ export function renderLayout(
       ? new Map(ctx.dataSources).set(source, selectRecord(shown, ctx.recordId))
       : ctx.dataSources;
 
-  const hidden = hiddenGroups(document, ctx);
+  const hidden = hiddenGroups(document, ctx, selected);
   const zones: LayoutZone[] = [];
   let hasVisiblePlacement = false;
   let hasVisiblePlacementInViewport = false;
@@ -189,14 +189,15 @@ export function renderLayout(
     ) {
       continue;
     }
+    // A group that hides for an empty value leaves the canvas to show.
+    if (placement.groupId && hidden.has(placement.groupId)) {
+      continue;
+    }
     hasVisiblePlacement = true;
     if (viewport && !intersectsViewport(placement, viewport)) {
       continue;
     }
     hasVisiblePlacementInViewport = true;
-    if (placement.groupId && hidden.has(placement.groupId)) {
-      continue;
-    }
     const zone = renderPlacement(
       placement,
       placement.record === "selected" ||
@@ -740,6 +741,8 @@ export function hiddenGroups(
     >[];
   },
   ctx: Pick<LayoutRenderContext, "dataSources" | "at" | "regionalFormat">,
+  /** Read by a group that needs a value of the selected item. */
+  selected: LayoutRenderContext["dataSources"] = ctx.dataSources,
 ): Set<string> {
   const groups = document.placements.filter(
     ({ primitive }) => primitive?.kind === "group",
@@ -751,7 +754,9 @@ export function hiddenGroups(
       binding?.hideWhenEmpty &&
       resolveBoundText(
         binding,
-        ctx.dataSources.get(binding.dataSourceId),
+        (binding.record === "selected" ? selected : ctx.dataSources).get(
+          binding.dataSourceId,
+        ),
         ctx,
       ) === null
     )

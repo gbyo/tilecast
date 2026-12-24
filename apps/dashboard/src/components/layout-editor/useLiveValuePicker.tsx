@@ -72,7 +72,11 @@ export function useLiveValuePicker({
   csrf: string;
   /** The source of a details page, whose selected item a text can show. */
   selectedItemSource?: string;
-  onChoose: (binding: LayoutBinding) => void;
+  /**
+   * Makes the binding of each layer that takes the value, from the binding
+   * that the layer has, so that it keeps its own settings.
+   */
+  onChoose: (bind: (current?: LayoutBinding) => LayoutBinding) => void;
 }): { open: () => void; picker: ReactNode } {
   const { t } = useTranslation(["layouts", "common"]);
   const queryClient = useQueryClient();
@@ -82,7 +86,19 @@ export function useLiveValuePicker({
     dataSourceId: binding.dataSourceId,
     selected: binding.record === "selected",
   };
-  const current = useLiveValues(bound);
+  const regional = useOrganizationRegionalProfile();
+  /** The value that a binding shows now, when its source has loaded. */
+  const valueOf = (shown?: LayoutBinding) => {
+    const data =
+      shown &&
+      queryClient.getQueryData(sourcePreviewQuery(shown.dataSourceId).queryKey);
+    if (!shown || !data) return undefined;
+    const loaded = previewSource(shown.dataSourceId, data);
+    return liveValues(
+      shown.record ? sampleItemOf(loaded) : loaded,
+      regional,
+    ).find(({ field }) => field === shown.field);
+  };
   const connect = useConnectDataFlow(undefined, csrf, (dataSourceId) => {
     void queryClient.invalidateQueries({ queryKey: ["layout-data-sources"] });
     setChosen({ dataSourceId, selected: false });
@@ -92,12 +108,8 @@ export function useLiveValuePicker({
     sources.find((source) => source.id === id)?.name;
   const choose = (value: LiveValue) => {
     if (!chosen) return;
-    onChoose(
-      bindingFor(
-        { ...chosen, value },
-        binding,
-        current.values.find(({ field }) => field === binding?.field),
-      ),
+    onChoose((current) =>
+      bindingFor({ ...chosen, value }, current, valueOf(current)),
     );
     setOpen(false);
   };
@@ -172,63 +184,74 @@ export function useLiveValuePicker({
               onChoose={choose}
             />
           ) : (
-            <div className="grid gap-3">
-              {selectedItemSource && (
-                <Item
-                  variant="outline"
-                  size="sm"
-                  render={
-                    <button
-                      type="button"
-                      className="text-left hover:bg-muted"
-                    />
-                  }
-                  onClick={() =>
-                    setChosen({
-                      dataSourceId: selectedItemSource,
-                      selected: true,
-                    })
-                  }
-                >
-                  <ItemMedia variant="icon" aria-hidden="true">
-                    <Pointer />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{t("details.fromSelected")}</ItemTitle>
-                    <ItemDescription>
-                      {t("liveData.selectedItemHint")}
-                    </ItemDescription>
-                  </ItemContent>
-                </Item>
-              )}
-              {sources.length > 0 ? (
-                <DataSourceChoices
-                  value={bound?.selected ? "" : (bound?.dataSourceId ?? "")}
-                  sources={sources}
-                  allowEmpty={false}
-                  onSelect={(dataSourceId) =>
-                    setChosen({ dataSourceId, selected: false })
-                  }
-                />
-              ) : (
-                !selectedItemSource && (
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyTitle>{t("liveData.noSourcesTitle")}</EmptyTitle>
-                      <EmptyDescription>
-                        {t("liveData.noSourcesHint")}
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                )
-              )}
-            </div>
+            <SourceChoices
+              value={bound?.selected ? "" : (bound?.dataSourceId ?? "")}
+              sources={sources}
+              selectedItemSource={selectedItemSource}
+              onChoose={setChosen}
+            />
           )}
         </AdaptiveWorkflow>
         {connect.flow}
       </>
     ),
   };
+}
+
+/** The sources, after the selected item on a details page. */
+function SourceChoices({
+  value,
+  sources,
+  selectedItemSource,
+  onChoose,
+}: {
+  value: string;
+  sources: DataSource[];
+  selectedItemSource?: string;
+  onChoose: (chosen: Chosen) => void;
+}) {
+  const { t } = useTranslation("layouts");
+  return (
+    <div className="grid gap-3">
+      {selectedItemSource && (
+        <Item
+          variant="outline"
+          size="sm"
+          render={<button type="button" className="text-left hover:bg-muted" />}
+          onClick={() =>
+            onChoose({ dataSourceId: selectedItemSource, selected: true })
+          }
+        >
+          <ItemMedia variant="icon" aria-hidden="true">
+            <Pointer />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>{t("details.fromSelected")}</ItemTitle>
+            <ItemDescription>{t("liveData.selectedItemHint")}</ItemDescription>
+          </ItemContent>
+        </Item>
+      )}
+      {sources.length > 0 ? (
+        <DataSourceChoices
+          value={value}
+          sources={sources}
+          allowEmpty={false}
+          onSelect={(dataSourceId) =>
+            onChoose({ dataSourceId, selected: false })
+          }
+        />
+      ) : (
+        !selectedItemSource && (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>{t("liveData.noSourcesTitle")}</EmptyTitle>
+              <EmptyDescription>{t("liveData.noSourcesHint")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        )
+      )}
+    </div>
+  );
 }
 
 /** More values than this get a search field. */

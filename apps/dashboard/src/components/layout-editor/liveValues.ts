@@ -102,7 +102,8 @@ export function liveValues(
 
 /**
  * The binding for a value that the author chose. It keeps the words around the
- * value, but replaces the unit of the value it had before.
+ * value, but replaces the unit of the value it had before. When that unit is
+ * not known, the words after stay only if the value stays the same.
  */
 export function bindingFor(
   chosen: { dataSourceId: string; selected: boolean; value: LiveValue },
@@ -111,7 +112,12 @@ export function bindingFor(
 ): LayoutBinding {
   const { dataSourceId, selected, value } = chosen;
   const suffix = current?.suffix ?? "";
-  const ownSuffix = suffix !== "" && suffix !== currentValue?.unit;
+  const sameValue =
+    current?.dataSourceId === dataSourceId &&
+    current.field === value.field &&
+    (current.record === "selected") === selected;
+  const ownSuffix =
+    suffix !== "" && (currentValue ? suffix !== currentValue.unit : sameValue);
   const nextSuffix = ownSuffix ? suffix : value.unit;
   return {
     dataSourceId,

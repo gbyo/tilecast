@@ -360,6 +360,26 @@ func TestLayoutDataSourceBindingAndPlacementRules(t *testing.T) {
 			t.Fatalf("publish with %s binding: %v", provider, err)
 		}
 	}
+
+	// A bundled plugin's feed is usable while its plugin is installed.
+	feed := uuid.New()
+	if _, err = pool.Exec(ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by)VALUES($1,$2,'Periods','bell_schedule.periods','{}',$3)`, feed, organizationID, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	document.Placements[0].Primitive.Binding = &Binding{DataSourceID: feed, Field: "name"}
+	layout, err = service.SaveDraft(ctx, layout.ID, owner.User.ID, layout.DraftRevision, document)
+	if err != nil {
+		t.Fatalf("save draft with feed binding: %v", err)
+	}
+	if _, err = service.Publish(ctx, layout.ID, owner.User.ID, layout.DraftRevision); err == nil {
+		t.Fatal("expected the feed of a plugin that is not installed to be rejected")
+	}
+	if _, err = pool.Exec(ctx, `INSERT INTO plugin_installations(organization_id,plugin_id,installed_by)VALUES($1,'bell_schedule',$2) ON CONFLICT DO NOTHING`, organizationID, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.Publish(ctx, layout.ID, owner.User.ID, layout.DraftRevision); err != nil {
+		t.Fatalf("publish with feed binding: %v", err)
+	}
 }
 
 // TestLayoutYouTubePlacementRules verifies the server-side YouTube constraints

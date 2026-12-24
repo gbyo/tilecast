@@ -141,9 +141,9 @@ export function TextContentFields({
     sources,
     csrf,
     selectedItemSource,
-    onChoose: (next) =>
+    onChoose: (bind) =>
       update((target) => {
-        target.binding = { ...next };
+        target.binding = bind(target.binding);
       }),
   });
   const { values } = useLiveValues(chosenOf(binding));
@@ -305,8 +305,9 @@ export function GroupVisibilityFields({
     binding,
     sources,
     csrf,
-    onChoose: ({ dataSourceId, field }) =>
+    onChoose: (bind) =>
       update((target) => {
+        const { dataSourceId, field } = bind(target.binding);
         target.binding = { dataSourceId, field, hideWhenEmpty: true };
       }),
   });

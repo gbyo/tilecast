@@ -6,19 +6,14 @@ import {
   type ReactNode,
 } from "react";
 import { layoutFill } from "@tilecast/player-runtime/layout-effects";
-import {
-  hiddenGroups,
-  resolveRegionalFormatting,
-} from "@tilecast/player-runtime/projection";
 import { api } from "../../api/client";
 import type { LayoutDocument } from "../../api/types";
 import { useLibraryFonts } from "../../fonts/libraryFonts";
-import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
 import { LayoutPlacementView } from "./LayoutPlacementView";
 import { canvasUnit } from "./layoutPrimitiveStyle";
 import { playEntrances } from "./layoutEntrances";
 import type { LayoutPreviewData } from "./layoutPreviewData";
-import { layoutPreviewDateToMs } from "./V2ZonePreview";
+import { useHiddenGroups } from "./useHiddenGroups";
 
 /** The live Layout canvas shared by the standalone and playlist previews. */
 export function LayoutPreviewCanvas({
@@ -75,16 +70,7 @@ export function LayoutPreviewCanvas({
     () => (dataSourceId ? { dataSourceId, recordId } : undefined),
     [dataSourceId, recordId],
   );
-  const regional = useOrganizationRegionalProfile();
-  const hidden = data
-    ? hiddenGroups(document, {
-        dataSources: new Map(Object.entries(data.sources)),
-        at: new Date(
-          layoutPreviewDateToMs(previewDate, regional.timezone) ?? Date.now(),
-        ),
-        regionalFormat: resolveRegionalFormatting(regional),
-      })
-    : undefined;
+  const hidden = useHiddenGroups(document, data, previewDate, recordId);
   return (
     <div
       ref={frame}
@@ -111,7 +97,7 @@ export function LayoutPreviewCanvas({
         // A Player draws the members of a group, not the group.
         .filter(
           ({ groupId, primitive }) =>
-            primitive?.kind !== "group" && !(groupId && hidden?.has(groupId)),
+            primitive?.kind !== "group" && !(groupId && hidden.has(groupId)),
         )
         .sort((a, b) => a.layer - b.layer)
         .map((item) => (
