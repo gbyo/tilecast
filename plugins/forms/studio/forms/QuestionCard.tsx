@@ -70,6 +70,8 @@ export type QuestionCardProps = {
   /** The output type a published question keeps, so screens keep working. */
   lockedType?: string;
   keyLocked: boolean;
+  /** Stored option values that saved views filter by. */
+  viewValues?: Set<string>;
   dragging: boolean;
   dropEdge: DropEdge | null;
   onOpen: () => void;
@@ -251,6 +253,7 @@ function QuestionEditor({
   question,
   problem,
   lockedType,
+  viewValues,
   onChange,
   onRename,
 }: QuestionCardProps & { name: string }) {
@@ -317,7 +320,11 @@ function QuestionEditor({
         </QuestionTypePicker>
       </div>
       {question.options && (
-        <OptionsEditor question={question} onChange={onChange} />
+        <OptionsEditor
+          question={question}
+          viewValues={viewValues}
+          onChange={onChange}
+        />
       )}
       {problem && <FieldError id={`${id}-problem`}>{problem}</FieldError>}
     </div>

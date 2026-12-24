@@ -13,6 +13,7 @@ import en from "../locales/en.json";
 import type { FormDataSource, FormSchema } from "../types";
 import { schemaText, type FormsT } from "./formSchema";
 import {
+  metadataOf,
   questionProblems,
   toDraft,
   toSchema,
@@ -104,8 +105,7 @@ export function useFormDraft({
     }
     setSaving(true);
     try {
-      const name = schema.title!;
-      const description = schema.description!;
+      const { name, description } = metadataOf(schema);
       let next: FormDataSource;
       if (!current) {
         next = await formsApi.createForm(
@@ -118,9 +118,11 @@ export function useFormDraft({
         next = await formsApi.updateFormDraft(current.id, schema, csrf);
         // The form's name in Studio follows its title until someone gives it
         // a different one.
-        const stored = toDraft(current.draftSchema, current.name, t);
+        const stored = metadataOf(
+          toDraft(current.draftSchema, current.name, t),
+        );
         const metadata = {
-          name: current.name === stored.title ? name : current.name,
+          name: current.name === stored.name ? name : current.name,
           description:
             current.description === stored.description
               ? description
@@ -196,6 +198,16 @@ export function useFormDraft({
     edit(() => toDraft(form.draftSchema, form.name, t));
   }, [dirty, edit, form, t]);
 
+  // A save cannot finish while the browser closes the page, so ask first.
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!discarded.current) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   const flushRef = useRef(flush);
   useLayoutEffect(() => {
     flushRef.current = flush;
@@ -225,7 +237,10 @@ export function useFormDraft({
     : null;
 
   const title = draft.title.trim() || t("create.untitled");
-  const follows = !form || form.name === (form.draftSchema.title || form.name);
+  const follows =
+    !form ||
+    form.name ===
+      metadataOf({ title: form.draftSchema.title || form.name }).name;
 
   return {
     /** The form's name in Studio, with edits that are not saved yet. */
@@ -245,5 +260,6 @@ export function useFormDraft({
     discard: () => {
       discarded.current = true;
     },
+    isDiscarded: () => discarded.current,
   };
 }

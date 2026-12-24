@@ -37,6 +37,7 @@ export function FormCanvas({
   problems,
   published,
   viewKeys,
+  viewValues,
   activeId,
   onActivate,
 }: {
@@ -47,6 +48,8 @@ export function FormCanvas({
   published: Map<string, string>;
   /** Keys that saved views use. */
   viewKeys: Set<string>;
+  /** Answers that saved views filter by, by question key. */
+  viewValues: Map<string, Set<string>>;
   activeId: string | null;
   onActivate: (id: string | null) => void;
 }) {
@@ -79,7 +82,16 @@ export function FormCanvas({
       current.map((question) => (question.uid === next.uid ? next : question)),
     );
 
+  // Undo runs after later edits, so it needs the number of questions then.
+  const count = useRef(questions.length);
+  useEffect(() => {
+    count.current = questions.length;
+  });
   const insert = (question: Question, index: number) => {
+    if (count.current >= MAX_QUESTIONS) {
+      toast.add({ title: t("builder.limit", { max: MAX_QUESTIONS }) });
+      return;
+    }
     setQuestions((current) => [
       ...current.slice(0, index),
       question,
@@ -223,6 +235,7 @@ export function FormCanvas({
                   keyLocked={
                     published.has(question.key) || viewKeys.has(question.key)
                   }
+                  viewValues={viewValues.get(question.key)}
                   dragging={drag?.id === question.uid}
                   dropEdge={
                     drag?.over?.id === question.uid ? drag.over.edge : null

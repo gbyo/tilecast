@@ -14,6 +14,8 @@ import {
   withControl,
   withLabel,
   withOptionLabel,
+  toField,
+  metadataOf,
 } from "./questionModel";
 
 const getPluginT = i18n.getFixedT.bind(i18n) as unknown as (
@@ -110,6 +112,39 @@ describe("questionModel", () => {
       { label: "Navy", value: "Navy" },
     ]);
     expect(renamed.default).toBe("Navy");
+  });
+
+  it("keeps an option value that a saved view filters by", () => {
+    const question = {
+      ...newQuestion("select", [], t),
+      options: [{ uid: "o", label: "Red", value: "Red" }],
+    };
+    expect(
+      withOptionLabel(question, "o", "Crimson", new Set(["Red"])).options,
+    ).toMatchObject([{ label: "Crimson", value: "Red" }]);
+  });
+
+  it("stores a default that equals its trimmed option", () => {
+    const question = {
+      ...newQuestion("select", [], t),
+      default: "Red",
+      options: [{ uid: "o", label: "Red", value: "Red" }],
+    };
+    expect(
+      toField(withOptionLabel(question, "o", " Dark red "), t),
+    ).toMatchObject({
+      default: "Dark red",
+      options: [{ label: "Dark red", value: "Dark red" }],
+    });
+  });
+
+  it("shortens the name and description that Studio lists", () => {
+    const metadata = metadataOf({
+      title: "é".repeat(200),
+      description: "d".repeat(3000),
+    });
+    expect(metadata.name).toHaveLength(180);
+    expect(metadata.description).toHaveLength(2000);
   });
 
   it("drops settings the new type cannot use", () => {

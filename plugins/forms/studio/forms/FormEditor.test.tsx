@@ -391,6 +391,61 @@ describe("saving", () => {
     );
   });
 
+  it("warns before the browser closes with an edit that is not saved", async () => {
+    const server = serve();
+    const { user } = open();
+    const closes = () =>
+      window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+    const title = await screen.findByLabelText("Form title");
+    expect(closes()).toBe(true);
+    await user.type(title, "!");
+    expect(closes()).toBe(false);
+    await waitFor(() => expect(server.draft).toHaveBeenCalled(), {
+      timeout: 3000,
+    });
+    await waitFor(() => expect(closes()).toBe(true));
+  });
+
+  it("does not ask about edits of a form that was deleted", async () => {
+    const server = serve();
+    server.draft.mockRejectedValue(
+      new ApiError("The Server is busy.", 503, "unavailable"),
+    );
+    vi.spyOn(formsApi, "deleteForm").mockResolvedValue(undefined);
+    const { user } = open();
+    await user.type(await screen.findByLabelText("Form title"), "!");
+    await screen.findByText("The Server is busy.", undefined, {
+      timeout: 3000,
+    });
+    await user.click(screen.getByRole("button", { name: /^Actions for Signup/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Delete/ }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: /Delete/,
+      }),
+    );
+    await waitFor(() => expect(formsApi.deleteForm).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByTestId("address")).toBeNull());
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
+  });
+
+  it("refuses to go past the question limit", async () => {
+    const fields = Array.from({ length: 100 }, (_, index) => ({
+      key: `q${index}`,
+      label: `Q${index}`,
+      control: "short_text" as const,
+    }));
+    serve(formWith({ draftSchema: { title: "Signup", fields } }));
+    const { user } = open();
+    await user.click(await screen.findByRole("button", { name: /^Edit Q0,/ }));
+    await user.click(screen.getByRole("button", { name: /^Duplicate Q0/ }));
+    expect(
+      within(screen.getByRole("list", { name: "Questions" })).getAllByRole(
+        "listitem",
+      ),
+    ).toHaveLength(100);
+  });
+
   it("opens the question to fix instead of publishing", async () => {
     const server = serve();
     const { user } = open();

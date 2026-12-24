@@ -75,6 +75,23 @@ export function toSchema(draft: FormDraft, t: FormsT): FormSchema {
   };
 }
 
+// What a form's name and description in Studio may hold.
+const MAX_NAME = 180;
+const MAX_DESCRIPTION = 2000;
+
+/** The name and description a form takes from its own text, within their limits. */
+export function metadataOf(text: { title?: string; description?: string }): {
+  name: string;
+  description: string;
+} {
+  const shorten = (value: string, limit: number) =>
+    [...value].slice(0, limit).join("").trim();
+  return {
+    name: shorten(text.title ?? "", MAX_NAME),
+    description: shorten(text.description ?? "", MAX_DESCRIPTION),
+  };
+}
+
 export function toField(question: Question, t: FormsT): FormField {
   const { options, ...rest } = question;
   const field: FormField & { uid?: string } = {
@@ -86,6 +103,11 @@ export function toField(question: Question, t: FormsT): FormField {
     field.options = options.map((option, index) =>
       storedOption(option, index, t),
     );
+    // The stored value is trimmed, and the default must stay equal to it.
+    const chosen = options.findIndex(
+      (option) => option.value !== "" && option.value === question.default,
+    );
+    if (chosen >= 0) field.default = field.options[chosen]!.value;
   }
   return field;
 }
@@ -147,17 +169,21 @@ export function withLabel(
 
 /**
  * Renames an option. Screens show the stored value, so it follows the text
- * unless the form was made with a value of its own.
+ * unless the form was made with a value of its own, or a saved view filters by
+ * the value and would no longer match.
  */
 export function withOptionLabel(
   question: Question,
   optionUid: string,
   label: string,
+  viewValues?: Set<string>,
 ): Question {
   let fallback = question.default;
   const options = question.options?.map((option) => {
     if (option.uid !== optionUid) return option;
-    const follows = option.value === "" || option.value === option.label;
+    const follows =
+      (option.value === "" || option.value === option.label) &&
+      !viewValues?.has(option.value);
     if (!follows) return { ...option, label };
     if (fallback && fallback === option.value) fallback = label;
     return { ...option, label, value: label };

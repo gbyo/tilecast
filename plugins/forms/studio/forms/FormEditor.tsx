@@ -53,6 +53,7 @@ export function FormEditor({
     () => new Set((form?.views ?? []).flatMap(keysOfView)),
     [form],
   );
+  const viewValues = useMemo(() => valuesOfViews(form?.views ?? []), [form]);
 
   return (
     <section className="mx-auto grid w-full max-w-6xl gap-4 px-4 py-6 sm:px-6">
@@ -67,7 +68,10 @@ export function FormEditor({
         csrf={csrf}
         questions={
           <>
-            <LeaveGuard stuck={controller.stuck} />
+            <LeaveGuard
+              stuck={controller.stuck}
+              isDiscarded={controller.isDiscarded}
+            />
             {controller.error && (
               <Alert variant="destructive">
                 <AlertTitle>{t("builder.draftError")}</AlertTitle>
@@ -92,6 +96,7 @@ export function FormEditor({
               problems={controller.problems}
               published={published}
               viewKeys={viewKeys}
+              viewValues={viewValues}
               activeId={activeId}
               onActivate={setActiveId}
             />
@@ -112,13 +117,29 @@ function keysOfView(view: FormView): string[] {
   ];
 }
 
+/** The answers that saved views filter by, by question key. */
+function valuesOfViews(views: FormView[]): Map<string, Set<string>> {
+  const values = new Map<string, Set<string>>();
+  for (const { field, value } of views.flatMap((view) => view.fieldFilters)) {
+    values.set(field, (values.get(field) ?? new Set()).add(value));
+  }
+  return values;
+}
+
 /** Asks before leaving with edits that cannot be saved as they are. */
-function LeaveGuard({ stuck }: { stuck: boolean }) {
+function LeaveGuard({
+  stuck,
+  isDiscarded,
+}: {
+  stuck: boolean;
+  isDiscarded: () => boolean;
+}) {
   const { t } = usePluginTranslation("forms", en);
   return useNavigationWarning({
     dirty: stuck,
     title: t("builder.leave.title"),
     body: t("builder.leave.body"),
+    shouldBlock: () => !isDiscarded(),
   });
 }
 

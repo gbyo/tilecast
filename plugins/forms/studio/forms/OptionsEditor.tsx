@@ -14,9 +14,11 @@ import { newOption, withOptionLabel, type Question } from "./questionModel";
 /** The choices of a question, edited in the place submitters see them. */
 export function OptionsEditor({
   question,
+  viewValues,
   onChange,
 }: {
   question: Question;
+  viewValues?: Set<string>;
   onChange: (next: Question) => void;
 }) {
   const { t } = usePluginTranslation("forms", en);
@@ -71,7 +73,12 @@ export function OptionsEditor({
             value={option.label}
             onChange={(event) =>
               onChange(
-                withOptionLabel(question, option.uid, event.target.value),
+                withOptionLabel(
+                  question,
+                  option.uid,
+                  event.target.value,
+                  viewValues,
+                ),
               )
             }
             onKeyDown={(event) => {

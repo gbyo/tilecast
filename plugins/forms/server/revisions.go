@@ -78,10 +78,10 @@ func (s *Service) DuplicateForm(ctx context.Context, id, user uuid.UUID, name st
 
 // insertForm runs in one transaction so a form is never half-created.
 func (s *Service) insertForm(ctx context.Context, user uuid.UUID, in newForm) (Form, error) {
-	if in.name == "" || len(in.name) > 180 {
+	if in.name == "" || utf8.RuneCountInString(in.name) > 180 {
 		return Form{}, fmt.Errorf("%w: name must be between 1 and 180 characters", ErrValidation)
 	}
-	if len(in.description) > 2000 {
+	if utf8.RuneCountInString(in.description) > 2000 {
 		return Form{}, fmt.Errorf("%w: description must be at most 2000 characters", ErrValidation)
 	}
 	if in.schema.Fields == nil {
