@@ -8,7 +8,7 @@ import {
   CropFrame,
 } from "./WidgetLivePreview";
 import type { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
-import { BoundText } from "./BoundText";
+import { BoundText, EditorBoundText } from "./BoundText";
 import type { PreviewSources } from "./layoutPreviewData";
 import type { PlaylistZoneIssue } from "./playlistZoneIssues";
 import type { SelectedRecord } from "../../content/selectedRecord";
@@ -205,15 +205,17 @@ export function LayoutPlacementView({
         )
       ) : primitive?.kind === "text" ? (
         <LayoutText item={item} primitive={primitive} editing={editingText}>
-          {primitive.binding ? (
+          {!primitive.binding ? (
+            primitive.text
+          ) : !playbackPreview && !still ? (
+            <EditorBoundText binding={primitive.binding} />
+          ) : (
             <BoundText
               binding={primitive.binding}
               source={sources?.[primitive.binding.dataSourceId]}
               record={record}
               previewDate={previewDate}
             />
-          ) : (
-            primitive.text
           )}
         </LayoutText>
       ) : primitive?.kind === "group" ? (

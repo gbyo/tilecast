@@ -74,7 +74,9 @@ test("mobile activity picks reports from a menu and keeps filters on screen", as
   page,
 }) => {
   await page.goto("/activity");
-  await expect(page.getByRole("heading", { name: "Activity" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Activity", exact: true }),
+  ).toBeVisible();
 
   // Narrow screens replace the report tab strip with one native menu, so no
   // strip can overflow.

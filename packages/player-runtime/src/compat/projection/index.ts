@@ -38,7 +38,12 @@ export {
   type StatusKind,
   type StatusOverrides,
 } from "./resolve";
-export { renderLayout, resolveBoundText, spanViewport } from "./layout-render";
+export {
+  hiddenGroups,
+  renderLayout,
+  resolveBoundText,
+  spanViewport,
+} from "./layout-render";
 export { selectRecord } from "./datasource";
 export { renderWidget } from "./widget-render";
 export { isRemoteWebWidget, remoteWebForWidget } from "./web-widget";

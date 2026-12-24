@@ -540,6 +540,14 @@ func (s *Service) widgetInteraction(provider string) *contentdefs.ComponentInter
 	return definition.Component.Interaction
 }
 
+func (s *Service) knownDataSource(provider string) bool {
+	if s.definitions == nil {
+		return false
+	}
+	_, ok := s.definitions.DataSource(provider)
+	return ok
+}
+
 func (s *Service) suppliesRecords(provider string) bool {
 	if s.definitions == nil {
 		return false

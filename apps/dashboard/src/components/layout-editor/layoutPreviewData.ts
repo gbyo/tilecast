@@ -2,7 +2,10 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import type { ManifestDataSource } from "@tilecast/player-runtime/projection";
 import { api } from "../../api/client";
 import type { Asset, LayoutDocument, Playlist } from "../../api/types";
-import { previewToDataDocument } from "../../content/widgetPreviewResources";
+import {
+  previewToDataDocument,
+  type SavedSourcePreview,
+} from "../../content/widgetPreviewResources";
 import { sourcePreviewQuery } from "./sourceRecords";
 
 /** The data that bound texts show, in the form that the Player reads. */
@@ -14,6 +17,21 @@ export type LayoutPreviewData = {
   sources: PreviewSources;
   failures: number;
 };
+
+/** A source preview in the form that the Player reads. */
+export const previewSource = (
+  id: string,
+  preview: SavedSourcePreview,
+): ManifestDataSource => ({
+  id,
+  name: "",
+  provider: "",
+  configVersion: 1,
+  configuration: {},
+  dataDocument: previewToDataDocument(
+    preview,
+  ) as ManifestDataSource["dataDocument"],
+});
 
 async function loadLayoutPreviewData(
   queryClient: QueryClient,
@@ -81,16 +99,7 @@ async function loadLayoutPreviewData(
   sourceResults.forEach((result, index) => {
     if (result.status !== "fulfilled") return;
     const id = sourceIds[index]!;
-    sources[id] = {
-      id,
-      name: "",
-      provider: "",
-      configVersion: 1,
-      configuration: {},
-      dataDocument: previewToDataDocument(
-        result.value,
-      ) as ManifestDataSource["dataDocument"],
-    };
+    sources[id] = previewSource(id, result.value);
   });
 
   return {

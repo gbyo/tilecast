@@ -2,7 +2,13 @@ import type { WidgetDataDocument } from "@tilecast/widget-sdk";
 import { useQuery } from "@tanstack/react-query";
 import { Pointer, TriangleAlert } from "lucide-react";
 import { layoutQueries } from "../data/layouts";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   formatStudioTitle,
   useDocumentTitle,
@@ -20,6 +26,7 @@ import {
   usePreviewPage,
   type ShownPage,
 } from "../components/layout-editor/usePreviewPage";
+import { useHiddenGroups } from "../components/layout-editor/useHiddenGroups";
 import { useVisitorSession } from "../components/layout-editor/useVisitorSession";
 import { sampleItems } from "../components/layout-editor/sourceRecords";
 import { VisitorLayer } from "../components/layout-editor/VisitorLayer";
@@ -132,7 +139,19 @@ function LayoutPreview({ layout }: { layout: Layout }) {
     wanted,
     date: previewDate,
   });
-  const { shown, zones, unavailable } = page;
+  const { shown, unavailable } = page;
+  const hidden = useHiddenGroups(
+    shown?.document,
+    shown?.data,
+    previewDate,
+    shown?.page?.kind === "layout" ? shown.page.recordId : sampleId,
+  );
+  // A screen draws nothing for a hidden member, so nothing can be tapped there.
+  const zones = useMemo(
+    () =>
+      page.zones.filter((zone) => !(zone.groupId && hidden.has(zone.groupId))),
+    [page.zones, hidden],
+  );
   useLinkedRecords(zones, previewDate);
   const { shown: presented, failed, widget } = session;
   useEffect(() => {

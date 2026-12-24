@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderWidget } from "./widget-render";
 import { renderPresentation } from "./presentation-render";
-import { renderLayout } from "./layout-render";
+import { renderLayout, hiddenGroups } from "./layout-render";
 import { normalizeSource } from "./datasource";
 import type {
   ManifestDataSource,
@@ -885,6 +885,143 @@ describe("renderLayout", () => {
         },
       ),
     ).toBeNull();
+  });
+
+  describe("Layout values from Data Sources", () => {
+    const placement = (
+      id: string,
+      primitive: Record<string, unknown>,
+      groupId?: string,
+    ) => ({
+      id,
+      type: "primitive",
+      name: id,
+      x: 0,
+      y: 0,
+      width: 100,
+      height: 100,
+      layer: 0,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      primitive,
+      ...(groupId ? { groupId } : {}),
+    });
+    const project = (placements: unknown[], dataset: Record<string, unknown>) =>
+      renderLayout(
+        {
+          schemaVersion: 2,
+          canvas: { width: 1920, height: 1080, backgroundColor: "#000000" },
+          placements,
+        } as unknown as LayoutDocument,
+        {
+          manifest: { layouts: [] } as unknown as Manifest,
+          widgets: new Map(),
+          dataSources: new Map([
+            [
+              "s",
+              {
+                id: "s",
+                name: "",
+                provider: "",
+                configVersion: 13,
+                configuration: {},
+                dataDocument: { schemaVersion: 1, datasets: [dataset] },
+              } as unknown as ManifestDataSource,
+            ],
+          ]),
+          at,
+        },
+      )?.zones.map(({ id, render }) => [
+        id,
+        /"value":"([^"]*)"/.exec(JSON.stringify(render))?.[1],
+      ]);
+    const bound = (extra: Record<string, unknown> = {}) => ({
+      dataSourceId: "s",
+      field: "aqi",
+      ...extra,
+    });
+    const current = (aqi?: number, type = "number") => ({
+      id: "current",
+      kind: "object",
+      fields: [{ key: "aqi", label: "AQI", type }],
+      value: {
+        kind: "object",
+        object: aqi === undefined ? {} : { aqi: { kind: type, number: aqi } },
+      },
+    });
+
+    it("reads a source that has one set of values and no records", () => {
+      const text = placement("t", {
+        kind: "text",
+        binding: bound({ prefix: "AQI ", format: "integer" }),
+      });
+      expect(project([text], current(42))).toEqual([["t", "AQI 42"]]);
+    });
+
+    it("shows an automatic number with only the decimals it has", () => {
+      const shown = (value: number, type?: string, format = "auto") =>
+        project(
+          [placement("t", { kind: "text", binding: bound({ format }) })],
+          current(value, type),
+        )?.[0]?.[1];
+      expect([72, 72.4, 72.456, 0].map((value) => shown(value))).toEqual([
+        "72",
+        "72.4",
+        "72.46",
+        "0",
+      ]);
+      expect([0.62, 0.07, 0.625].map((v) => shown(v, "percent"))).toEqual([
+        "62%",
+        "7%",
+        "62.5%",
+      ]);
+      // A binding from before this format keeps its text.
+      expect(shown(72, "number", "text")).toBe("72.00");
+      expect(shown(62, "percent", "text")).toBe("62%");
+    });
+
+    it("hides the members of a group while its value is empty", () => {
+      const needs = { kind: "group", binding: bound({ hideWhenEmpty: true }) };
+      const placements = [
+        placement("group", needs),
+        placement("nested", { kind: "group" }, "group"),
+        placement("inside", { kind: "text", text: "In" }, "group"),
+        placement("deep", { kind: "text", text: "Deep" }, "nested"),
+        placement("outside", { kind: "text", text: "Out" }),
+      ];
+      expect(project(placements, current(42))?.map(([id]) => id)).toEqual([
+        "inside",
+        "deep",
+        "outside",
+      ]);
+      expect(project(placements, current())?.map(([id]) => id)).toEqual([
+        "outside",
+      ]);
+      // With nothing else on it, the canvas still shows.
+      expect(project(placements.slice(0, 4), current())).toEqual([]);
+    });
+
+    it("reads the selected item for a group that needs its value", () => {
+      const group = placement("group", {
+        kind: "group",
+        binding: bound({ hideWhenEmpty: true, record: "selected" }),
+      });
+      const source = (aqi?: number) =>
+        new Map([
+          [
+            "s",
+            {
+              id: "s",
+              dataDocument: { schemaVersion: 1, datasets: [current(aqi)] },
+            } as unknown as ManifestDataSource,
+          ],
+        ]);
+      const ctx = { dataSources: source(), at };
+      const document = { placements: [group] } as unknown as LayoutDocument;
+      expect([...hiddenGroups(document, ctx)]).toEqual(["group"]);
+      expect([...hiddenGroups(document, ctx, source(42))]).toEqual([]);
+    });
   });
 
   it("ignores legacy Widget placement overrides in Player projection", () => {

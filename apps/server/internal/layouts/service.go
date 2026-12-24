@@ -21,6 +21,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
+	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
 
 const MaxPreviewImageBytes = 500 * 1024
@@ -909,7 +910,7 @@ func describePlaylistZoneItems(ctx context.Context, q interface {
 }
 
 // validateStructuredBindingsTx checks that each custom text binding references an existing
-// Data Source of a bindable provider. Unlike Widgets, a bound Data Source is NOT placed in
+// Data Source that can supply its value. Unlike Widgets, a bound Data Source is NOT placed in
 // the Layout; the binding references it directly by dataSourceId.
 func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, document Document) error {
 	for _, placement := range document.Placements {
@@ -927,11 +928,25 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 		if provider == "csv" || provider == "json" {
 			continue
 		}
-		// A details page shows a record that a Widget lists, so its text can
-		// read each Data Source that supplies records.
+		// An ordinary binding reads the first record, or the values of a Data
+		// Source without records. Each installed Data Source has one of them.
 		if binding.Record == "" {
-			return errors.New("structured binding requires a CSV or JSON data Source")
+			usable := s.knownDataSource(provider)
+			// A bundled plugin's feed is not in the content catalog, so its
+			// plugin decides.
+			if owner, feed := plugins.BundledFeedOwner(provider); !usable && feed {
+				installed, err := plugins.InstalledSet(ctx, tx)
+				if err != nil {
+					return err
+				}
+				usable = installed[owner]
+			}
+			if !usable {
+				return errors.New("a layout text or group uses a Data Source whose plugin is not installed")
+			}
+			continue
 		}
+		// A details page shows a record that a Widget lists.
 		if !s.suppliesRecords(provider) {
 			return errors.New("a layout text that shows a selected record requires a Data Source that supplies records")
 		}
