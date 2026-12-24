@@ -1,0 +1,320 @@
+{
+  "$schema": "../../packages/plugin-sdk/schema/tilecast-plugin.schema.json",
+  "apiVersion": 3,
+  "id": "planning_center",
+  "definitionVersion": 1,
+  "name": "Planning Center",
+  "description": "Show your church's events and service times from Planning Center Calendar and Services.",
+  "category": "Display",
+  "icon": "church",
+  "maintainers": ["@gbyo"],
+  "instanceNoun": {
+    "singular": "list",
+    "plural": "lists"
+  },
+  "requirements": [
+    {
+      "kind": "network",
+      "label": "Planning Center access",
+      "description": "The Tilecast server reaches Planning Center over HTTPS, and TILECAST_PUBLIC_URL is an https address for the Planning Center sign-in."
+    }
+  ],
+  "uses": [
+    "Planning Center Calendar and Services (read only)",
+    "Feeds",
+    "Durable timers"
+  ],
+  "server": {
+    "entrypoint": "./plugin.go"
+  },
+  "api": {
+    "basePaths": ["/plugins/planning-center"]
+  },
+  "studio": {
+    "route": "/plugins/planning-center",
+    "entrypoint": "./studio/index.tsx"
+  },
+  "services": [
+    "http.fetch@1",
+    "timers.schedule@1",
+    "timers.cancel@1",
+    "feeds.publish@1",
+    "instances.read@1"
+  ],
+  "connections": [
+    {
+      "id": "planning_center",
+      "title": "Planning Center",
+      "description": "Reads calendar events and service plans. Tilecast never changes them.",
+      "type": "oauth2",
+      "origins": ["https://api.planningcenteronline.com"],
+      "maxResponseBytes": 4194304,
+      "oauth": {
+        "authorizationEndpoint": "https://api.planningcenteronline.com/oauth/authorize",
+        "tokenEndpoint": "https://api.planningcenteronline.com/oauth/token",
+        "revocationEndpoint": "https://api.planningcenteronline.com/oauth/revoke",
+        "scopes": ["calendar", "services"],
+        "tokenEndpointAuthMethod": "client_secret_post"
+      }
+    }
+  ],
+  "instances": [
+    {
+      "kind": "calendar",
+      "noun": {
+        "singular": "event list",
+        "plural": "event lists"
+      },
+      "path": "calendars",
+      "operations": {
+        "singular": "PlanningCenterCalendar",
+        "plural": "PlanningCenterCalendars"
+      },
+      "targeting": "none",
+      "schedule": "none",
+      "fields": [
+        {
+          "key": "connection",
+          "label": "Planning Center connection",
+          "description": "The Planning Center account that can see these events and plans.",
+          "control": "connection",
+          "connections": ["planning_center"],
+          "ui": {
+            "section": "content",
+            "order": 1
+          }
+        },
+        {
+          "key": "tags",
+          "label": "Only these tags",
+          "description": "Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.",
+          "control": "string_list",
+          "maximumItems": 20,
+          "maxLength": 80,
+          "ui": {
+            "section": "content",
+            "order": 2
+          }
+        },
+        {
+          "key": "daysAhead",
+          "label": "Look ahead",
+          "description": "How many days of events to publish.",
+          "control": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "default": 30,
+          "ui": {
+            "section": "content",
+            "order": 3
+          }
+        },
+        {
+          "key": "publicOnly",
+          "label": "Only events published on Church Center",
+          "description": "Keeps staff meetings and other internal events off your screens.",
+          "control": "boolean",
+          "default": true,
+          "ui": {
+            "section": "content",
+            "order": 4
+          }
+        },
+        {
+          "key": "sample",
+          "label": "Show sample events",
+          "description": "Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.",
+          "control": "boolean",
+          "default": false,
+          "ui": {
+            "section": "behavior",
+            "order": 5
+          }
+        }
+      ]
+    },
+    {
+      "kind": "services",
+      "noun": {
+        "singular": "service list",
+        "plural": "service lists"
+      },
+      "path": "services",
+      "operations": {
+        "singular": "PlanningCenterServiceList",
+        "plural": "PlanningCenterServiceLists"
+      },
+      "targeting": "none",
+      "schedule": "none",
+      "fields": [
+        {
+          "key": "connection",
+          "label": "Planning Center connection",
+          "description": "The Planning Center account that can see these events and plans.",
+          "control": "connection",
+          "connections": ["planning_center"],
+          "ui": {
+            "section": "content",
+            "order": 1
+          }
+        },
+        {
+          "key": "serviceTypes",
+          "label": "Only these service types",
+          "description": "Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.",
+          "control": "string_list",
+          "maximumItems": 20,
+          "maxLength": 80,
+          "ui": {
+            "section": "content",
+            "order": 2
+          }
+        },
+        {
+          "key": "daysAhead",
+          "label": "Look ahead",
+          "description": "How many days of services to publish.",
+          "control": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "default": 14,
+          "ui": {
+            "section": "content",
+            "order": 3
+          }
+        },
+        {
+          "key": "sample",
+          "label": "Show sample services",
+          "description": "Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.",
+          "control": "boolean",
+          "default": false,
+          "ui": {
+            "section": "behavior",
+            "order": 4
+          }
+        }
+      ]
+    }
+  ],
+  "feeds": [
+    {
+      "id": "events",
+      "version": 1,
+      "title": "Church events",
+      "description": "One record for each event from now until the look-ahead ends.",
+      "dataset": "instance",
+      "instanceKind": "calendar",
+      "expectedRefreshSeconds": 900,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "control": "text",
+          "maxLength": 200,
+          "required": true,
+          "override": "local_until_changed"
+        },
+        {
+          "key": "start",
+          "label": "Start",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "end",
+          "label": "End",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "allDay",
+          "label": "All day",
+          "control": "boolean"
+        },
+        {
+          "key": "location",
+          "label": "Location",
+          "control": "text",
+          "maxLength": 200
+        },
+        {
+          "key": "description",
+          "label": "Description",
+          "control": "multiline_text",
+          "maxLength": 500,
+          "override": "local_until_changed"
+        },
+        {
+          "key": "category",
+          "label": "Tag",
+          "control": "text",
+          "maxLength": 80
+        },
+        {
+          "key": "link",
+          "label": "Church Center link",
+          "control": "url"
+        }
+      ]
+    },
+    {
+      "id": "services",
+      "version": 1,
+      "title": "Service times",
+      "description": "One record for each service time from now until the look-ahead ends.",
+      "dataset": "instance",
+      "instanceKind": "services",
+      "expectedRefreshSeconds": 900,
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "control": "text",
+          "maxLength": 200,
+          "required": true,
+          "override": "local_until_changed"
+        },
+        {
+          "key": "start",
+          "label": "Start",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "end",
+          "label": "End",
+          "control": "datetime",
+          "required": true
+        },
+        {
+          "key": "serviceType",
+          "label": "Service type",
+          "control": "text",
+          "maxLength": 120
+        },
+        {
+          "key": "series",
+          "label": "Series",
+          "control": "text",
+          "maxLength": 200
+        },
+        {
+          "key": "name",
+          "label": "Time name",
+          "control": "text",
+          "maxLength": 120
+        }
+      ]
+    }
+  ],
+  "docs": {
+    "reference": "docs/plugins.md#planning-center",
+    "pages": [
+      {
+        "source": "./docs/index.mdx",
+        "slug": "operations/plugins/planning-center"
+      }
+    ]
+  }
+}

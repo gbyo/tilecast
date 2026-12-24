@@ -701,7 +701,7 @@
       },
       "fonts": {
         "title": "Polices",
-        "description": "Polices de caractères que votre organisation peut choisir pour le texte de mise en page. Les joueurs téléchargent une police uniquement lorsque le contenu publié l'utilise."
+        "description": "Polices que votre organisation peut choisir pour les textes des mises en page et les widgets. Les lecteurs téléchargent une police seulement quand un contenu publié l'utilise."
       },
       "users": {
         "title": "Utilisateurs",
@@ -2114,16 +2114,14 @@
     "upload": "Télécharger des fichiers de polices",
     "loading": "Chargement des polices…",
     "empty": "Aucune police d'organisation pour l'instant",
-    "emptyHint": "Ajoutez une famille à partir de Google Fonts ou téléchargez vos propres fichiers TTF ou OTF. Le texte de mise en page peut alors l'utiliser.",
+    "emptyHint": "Ajoutez une famille de Google Fonts ou importez vos fichiers TTF ou OTF. Les textes des mises en page et les widgets pourront l'utiliser.",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "Téléchargé",
     "sample": "Le renard brun rapide saute par-dessus le chien paresseux 0123456789",
     "licenseAttested": "Droits confirmés lors du téléchargement",
-    "files_one": "Fichier {{count}}",
-    "files_other": "Fichiers {{count}}",
     "deleteFamily": "Supprimer {{family}}",
     "deleteTitle": "Supprimer {{family}} ?",
-    "deleteDescription": "Les mises en page qui utilisent cette police doivent d’abord en choisir une autre. Les écrans conservent leur copie jusqu'à leur prochaine mise à jour.",
+    "deleteDescription": "Les mises en page et les widgets qui utilisent cette police doivent d'abord en choisir une autre. Les écrans gardent leur copie jusqu'à leur prochaine mise à jour.",
     "deleted": "{{family}} supprimé",
     "added": "{{family}} ajouté",
     "offlineNote": "Tilecast stocke chaque police sur ce serveur. Les joueurs téléchargent une police avec le contenu qui l'utilise et la conservent pour une lecture hors ligne. Ni Players ni Studio ne contactent Google.",
@@ -2176,7 +2174,10 @@
       "uploading": "Téléchargement…",
       "stored": "Ajouté à {{family}}.",
       "restricted": "Ajouté à {{family}}. Les propres indicateurs de licence de la police indiquent qu'elle ne peut pas être intégrée ; confirmez que votre licence autorise l'utilisation de l'affichage.",
-      "submit_many": "Téléchargez des fichiers {{count}}"
+      "submit_many": "Téléchargez des fichiers {{count}}",
+      "drop": "Déposez des fichiers TTF ou OTF ici",
+      "choose": "Choisir des fichiers",
+      "removeFile": "Retirer {{name}}"
     },
     "picker": {
       "libraryGroup": "Polices d'organisation",
@@ -2186,7 +2187,22 @@
       "missing": "Police supprimée (utilise la solution de secours)",
       "loadingFont": "Chargement de la police…"
     },
-    "files_many": "Fichiers {{count}}"
+    "weightNames": {
+      "100": "Fin",
+      "200": "Extra-léger",
+      "300": "Léger",
+      "400": "Normal",
+      "500": "Moyen",
+      "600": "Semi-gras",
+      "700": "Gras",
+      "800": "Extra-gras",
+      "900": "Noir"
+    },
+    "weightRange": "Graisses {{min}}–{{max}}",
+    "subsetExtended": "{{name}}, étendu",
+    "sampleLabel": "Texte d'aperçu",
+    "samplePlaceholder": "Saisissez votre propre texte",
+    "noBold": "Cette police n'a pas de style gras. Le texte en gras y paraît normal."
   },
   "mosaic": {
     "title": "Mosaic",

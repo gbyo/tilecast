@@ -1,0 +1,19 @@
+{
+  "name": "Quote",
+  "description": "The built-in quote for one day.",
+  "configuration": {
+    "collection": "quotes",
+    "dataSourceId": "",
+    "textField": "",
+    "authorField": "",
+    "change": "day",
+    "heading": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready"
+}

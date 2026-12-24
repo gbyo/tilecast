@@ -65,3 +65,26 @@ func TestLegacyTypedRecordDataKeepsTheNearestMaximum(t *testing.T) {
 		t.Fatalf("plain projection changed: err=%v", err)
 	}
 }
+
+func TestSeriesReachTheDocumentButNotTheV12Projection(t *testing.T) {
+	raw := json.RawMessage(`{"fields":[{"key":"kind","label":"Kind","type":"text"}],"records":[{"id":"current","values":{"kind":"current"}}],"series":[{"id":"hourly","kind":"time_series","timezone":"UTC","units":{"temperature":"C"},"fields":[{"key":"temperature","label":"Temperature","type":"number"}],"points":[{"at":"2026-12-15T21:00:00Z","values":{"temperature":"21"}}]}]}`)
+	document, err := projectDataDocument(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(document.Datasets) != 2 || document.Datasets[0].Kind != "records" || document.Datasets[1].ID != "hourly" || len(document.Datasets[1].Points) != 1 {
+		t.Fatalf("unexpected datasets: %+v", document.Datasets)
+	}
+
+	legacy, err := legacyTypedRecordData(raw, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var keys map[string]json.RawMessage
+	if err := json.Unmarshal(legacy, &keys); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := keys["series"]; ok || len(keys["records"]) == 0 {
+		t.Fatalf("unexpected v12 projection: %s", legacy)
+	}
+}

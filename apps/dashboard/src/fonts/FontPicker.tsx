@@ -14,7 +14,7 @@ import {
 } from "../components/ui/select";
 import { useStudioSession } from "../plugin-host/session";
 import { GoogleFontDialog } from "../settings/fonts/GoogleFontDialog";
-import { useLibraryFonts } from "./libraryFonts";
+import { libraryFamilyName, useLibraryFonts } from "./libraryFonts";
 
 /**
  * What a person picked: an organization library family, or one of the
@@ -83,10 +83,15 @@ export function FontPicker({
   const library = useLibraryFonts();
   const [adding, setAdding] = useState(false);
   const selected = toValue(value);
-  const libraryOptions = library.families.map((family) => ({
-    value: LIBRARY_PREFIX + family.id,
-    label: family.family,
-  }));
+  const libraryOptions: { value: string; label: string; font?: string }[] =
+    library.families.map((family) => ({
+      value: LIBRARY_PREFIX + family.id,
+      label: family.family,
+      // Icon fonts have no letters to write their own name with.
+      ...(family.category === "icons"
+        ? {}
+        : { font: libraryFamilyName(family.id) }),
+    }));
   if (
     value.kind === "library" &&
     !libraryOptions.some((option) => option.value === selected)
@@ -102,6 +107,11 @@ export function FontPicker({
     value: BUILT_IN_PREFIX + option.value,
     label: option.label,
   }));
+  const fontStyle = (font: string | undefined) =>
+    font ? { fontFamily: `"${font}", var(--font-sans)` } : undefined;
+  const selectedFont = libraryOptions.find(
+    (option) => option.value === selected,
+  )?.font;
   const canManage = session.can("settings.manage");
   return (
     <Field>
@@ -117,14 +127,18 @@ export function FontPicker({
           aria-label={label}
           aria-describedby={describedBy}
         >
-          <SelectValue />
+          <SelectValue style={fontStyle(selectedFont)} />
         </SelectTrigger>
         <SelectContent>
           {libraryOptions.length > 0 && (
             <SelectGroup>
               <SelectLabel>{t("fonts.picker.libraryGroup")}</SelectLabel>
               {libraryOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  style={fontStyle(option.font)}
+                >
                   {option.label}
                 </SelectItem>
               ))}

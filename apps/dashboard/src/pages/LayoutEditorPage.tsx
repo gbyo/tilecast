@@ -121,8 +121,10 @@ import { LayoutPlacementView as PlacementView } from "../components/layout-edito
 import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
 import {
   copyLayers,
+  layerReferences,
   pastedLayers,
   useLayoutClipboard,
+  type LayerReference,
 } from "../components/layout-editor/layoutClipboard";
 import {
   playEntrances,
@@ -252,6 +254,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLibraryFonts } from "../fonts/libraryFonts";
+import { fontQueries } from "../data/fonts";
 import {
   presentationPath,
   useNativePresentationAvailable,
@@ -354,6 +357,17 @@ export async function flushLatestLayoutDraft(
     const saved = await persist(snapshot.revision, clone(snapshot.document));
     applied(snapshot.changeVersion, saved.draftRevision);
   }
+}
+/** The draft with the text that is still being typed on the canvas. */
+function withTypedText(
+  document: LayoutDocument,
+  edit: { id: string; text: string } | null,
+): LayoutDocument {
+  if (!edit) return document;
+  const next = clone(document);
+  const target = next.placements.find((item) => item.id === edit.id);
+  if (target?.primitive) target.primitive.text = edit.text;
+  return next;
 }
 const selectedPlacements = (document: LayoutDocument, selection: Set<string>) =>
   document.placements.filter((item) => selection.has(item.id));
@@ -1380,6 +1394,14 @@ function LayoutEditor({ id }: { id: string }) {
     },
     [changeTextEdit],
   );
+  /** Typing is unsaved work before it becomes a step in the history. */
+  const typeText = useCallback(
+    (placementId: string, text: string) => {
+      changeTextEdit({ id: placementId, text });
+      markUnsaved();
+    },
+    [changeTextEdit, markUnsaved],
+  );
   /** A menu that starts typing must not take the focus back when it closes. */
   const focusAfterMenu = useCallback(() => textEditRef.current === null, []);
   /** Stores the typed text as one step in the history. */
@@ -1436,7 +1458,7 @@ function LayoutEditor({ id }: { id: string }) {
           changeVersion: changeVersionRef.current,
           savedChangeVersion: savedChangeVersionRef.current,
           revision: revisionRef.current,
-          document: documentRef.current!,
+          document: withTypedText(documentRef.current!, textEditRef.current),
         }),
         (revision, snapshot) =>
           api.saveLayoutDraft(id, revision, snapshot, csrf),
@@ -1456,7 +1478,9 @@ function LayoutEditor({ id }: { id: string }) {
       const previewRevision = revisionRef.current;
       const previewDocument = clone(documentRef.current);
       const zones = captureZoneIds(previewDocument);
-      const canvas = canvasRef.current;
+      // The canvas does not show the text that is being typed, so wait with
+      // the thumbnail until the save after it.
+      const canvas = textEditRef.current ? null : canvasRef.current;
       if (canvas) {
         void (async () => {
           // Settle first: an edit saved while a Widget is still loading must
@@ -1505,7 +1529,7 @@ function LayoutEditor({ id }: { id: string }) {
     if (saveState !== "unsaved") return;
     const timer = window.setTimeout(() => void save(), 900);
     return () => window.clearTimeout(timer);
-  }, [document, save, saveState]);
+  }, [document, save, saveState, textEdit]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (
@@ -2001,32 +2025,50 @@ function LayoutEditor({ id }: { id: string }) {
   };
   const pasteClipboard = async () => {
     if (!clipboard) return;
-    // Layers from another Layout can show content that is not loaded here.
+    // Copied layers can name things that are not loaded here, or that were
+    // deleted or changed after the copy, so the loaded lists are not proof.
+    // Only what the saved draft already uses needs no check.
     const known = new Set(
-      [
-        ...(contentQuery.data?.items ?? []),
-        ...pickedAssets,
-        ...(playlistsQuery.data?.items ?? []),
-        ...pickedPlaylists,
-      ].map((item) => item.id),
+      (documentRef.current?.placements.flatMap(layerReferences) ?? []).map(
+        (reference) => reference.id,
+      ),
     );
-    const contentId = (item: LayoutPlacement) =>
-      item.assetId ?? item.widgetId ?? item.playlistId;
     const missing = new Map(
-      clipboard.items.flatMap((item) => {
-        const wanted = contentId(item);
-        return wanted && !known.has(wanted) ? [[wanted, item.type]] : [];
-      }),
+      clipboard.items
+        .flatMap(layerReferences)
+        .filter((reference) => !known.has(reference.id))
+        .map((reference) => [reference.id, reference.kind]),
     );
     const refused = new Set<string>();
     const assets: Asset[] = [];
     const playlists: Playlist[] = [];
+    const checks: Record<
+      LayerReference["kind"],
+      (wanted: string) => Promise<unknown>
+    > = {
+      asset: async (wanted) => {
+        const asset = await api.asset(wanted);
+        // The Server accepts only ready assets and Widgets in a draft.
+        if (asset.processingStatus !== "ready")
+          throw new Error("asset is not ready");
+        assets.push(asset);
+      },
+      playlist: async (wanted) => playlists.push(await api.playlist(wanted)),
+      layout: (wanted) => api.layout(wanted),
+      dataSource: (wanted) => api.getDataSource(wanted),
+      font: async (wanted) => {
+        const families = await queryClient.fetchQuery({
+          ...fontQueries.library(),
+          staleTime: 0,
+        });
+        if (!families.some((family) => family.id === wanted))
+          throw new Error("font is not in the library");
+      },
+    };
     await Promise.all(
-      [...missing].map(async ([wanted, type]) => {
+      [...missing].map(async ([wanted, kind]) => {
         try {
-          if (type === "playlistZone")
-            playlists.push(await api.playlist(wanted));
-          else assets.push(await api.asset(wanted));
+          await checks[kind](wanted);
         } catch {
           refused.add(wanted);
         }
@@ -2040,7 +2082,10 @@ function LayoutEditor({ id }: { id: string }) {
       {
         ...clipboard,
         items: clipboard.items.filter(
-          (item) => !refused.has(contentId(item) ?? ""),
+          (item) =>
+            !layerReferences(item).some((reference) =>
+              refused.has(reference.id),
+            ),
         ),
       },
       current,
@@ -4239,9 +4284,7 @@ function LayoutEditor({ id }: { id: string }) {
                   key={textEditItem.id}
                   item={textEditItem}
                   text={textEdit.text}
-                  onChange={(text) =>
-                    changeTextEdit({ id: textEditItem.id, text })
-                  }
+                  onChange={(text) => typeText(textEditItem.id, text)}
                   onDone={finishTextEdit}
                 />
               )}

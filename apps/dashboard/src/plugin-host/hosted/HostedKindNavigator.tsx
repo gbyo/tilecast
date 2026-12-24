@@ -45,7 +45,9 @@ export function HostedKindNavigator({
               value={item.path}
               render={<Link to={kindRoute(manifest, item)} />}
             >
-              {item.noun.plural}
+              <span className="inline-block first-letter:uppercase">
+                {item.noun.plural}
+              </span>
             </TabsTrigger>
           ))}
         </TabsList>

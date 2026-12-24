@@ -137,7 +137,14 @@ func (s *Service) compileWidgetComponentForABI(provider string, raw json.RawMess
 		return nil, nil
 	}
 	spec := *definition.Component
-	required := map[string]int{spec.Capability(): spec.Version}
+	configuration := map[string]any{}
+	if len(raw) > 0 && string(raw) != "null" {
+		if err := json.Unmarshal(raw, &configuration); err != nil {
+			return nil, err
+		}
+	}
+	version := spec.RequiredVersion(configuration)
+	required := map[string]int{spec.Capability(): version}
 	var external *ExternalPackageRef
 	if isExternal {
 		// External components need schema 3: the package block has no
@@ -173,12 +180,6 @@ func (s *Service) compileWidgetComponentForABI(provider string, raw json.RawMess
 			}
 			required = map[string]int{contentdefs.ExternalRuntimeCapability: contentdefs.ExternalRuntimeVersion}
 			external = ref
-		}
-	}
-	configuration := map[string]any{}
-	if len(raw) > 0 && string(raw) != "null" {
-		if err := json.Unmarshal(raw, &configuration); err != nil {
-			return nil, err
 		}
 	}
 	// Schema 2 cannot carry the component empty policy. Preserve an opted-in
@@ -221,7 +222,7 @@ func (s *Service) compileWidgetComponentForABI(provider string, raw json.RawMess
 		Kind:                 "component",
 		RequiredCapabilities: required,
 		Component: &ComponentPresentation{
-			Type: spec.Type, Version: spec.Version, Config: config,
+			Type: spec.Type, Version: version, Config: config,
 			DataSources: dataSources, Media: componentMedia(definition, configuration),
 			Empty:   componentEmptyPolicy(spec, schemaVersion),
 			Package: external,

@@ -94,6 +94,10 @@ The inspector renders each field from its `control`:
 | `string_list`       | List of short text entries                                                               |
 | `font`              | Organization font library choice with **Add fonts**, and the Widget's own face           |
 
+The Server trims a `text` value. Set `preserveWhitespace: true` on a `text` field
+to keep the spaces around the value. The Wi-Fi Widget uses it for the network
+name and the password.
+
 `string_list` stores an array of strings. It must declare `maximumItems` from 1
 to 100. `maxLength` and `minLength` apply to each entry. The Server trims each
 entry and removes empty entries. Website `allowedHosts` uses this control.
@@ -118,7 +122,7 @@ A field may declare a `ui` object. The vocabulary is closed:
 | `advanced`     | The field shows in the section's **Advanced** group.                                                                                                           |
 | `semanticRole` | The source field role that automatic mapping prefers.                                                                                                          |
 | `datasetOf`    | On a `text` control that names a dataset: the key of the `data_source` control. See [Sources with several datasets](#sources-with-several-datasets).           |
-| `legacyKeys`   | Source field keys that automatic mapping tries after the role.                                                                                                 |
+| `legacyKeys`   | Source field keys that automatic mapping tries after the role. The role's own name is always tried last.                                                       |
 | `typeFallback` | `false` stops automatic mapping from guessing the field by compatible type.                                                                                    |
 | `needs`        | On a `data_source` control: the slots or field roles the source must provide. See [Choosing a Widget for a Data Source](#choosing-a-widget-for-a-data-source). |
 
@@ -234,7 +238,9 @@ provider. A Widget fits a source when these conditions are true:
 2. Each slot named in the control's `ui.needs` can be filled from the fields of
    the source. A slot is a `data_source_field` control that reads the source. A
    name in `ui.needs` is a slot key. When no slot has that key, it is a field
-   key or a semantic role of the source. Without `ui.needs`, the first slot is
+   key or a semantic role of the source. The comparison of field keys ignores
+   case, spaces, and punctuation. `|` separates names that serve equally well,
+   for example `"headsign|destination"`. Without `ui.needs`, the first slot is
    the one needed.
 3. Each required slot can be filled from the fields of the source, by role,
    `legacyKeys`, or compatible type.
@@ -250,7 +256,9 @@ fields of the source only.
 
 An author who chooses a Widget there opens `/widgets/new/:provider?dataSource=<id>`.
 The editor connects the source and maps the fields as the inspector does when
-the author connects the source. The draft is the saved baseline, so the editor
+the author connects the source. When a `visibleWhen` rule with `equals` hides
+the `data_source` control, the editor also sets the field that the rule names to
+that value. The draft is the saved baseline, so the editor
 does not report unsaved changes. Nothing is created until the author saves.
 
 The author can also turn on **Preview with this data**. The Explorer then
@@ -309,7 +317,8 @@ editing session. For each `data_source_field` that reads the source:
 
 1. A current value that the new source still has stays.
 2. An empty or stale value receives the suggestion. The suggestion comes from
-   the declared role, then `legacyKeys`, then a compatible type. A field with
+   the declared role, then `legacyKeys`, then a field named after the role, then
+   a compatible type. A field with
    `typeFallback: false` skips the compatible-type step and stays empty.
 3. A stale value without a suggestion is cleared.
 4. An empty `repeating_group` gets one item when a source field declares the

@@ -32,19 +32,17 @@ import type {
   Playlist,
 } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
+import { EntranceFields, GradientFields, ShadowFields } from "./EffectFields";
 import {
   canEnter,
   entranceLabelKeys,
-  EntranceFields,
-  GradientFields,
-  ShadowFields,
-} from "./EffectFields";
+  translatedOptions,
+} from "./inspectorOptions";
 import {
   ColorField,
   InspectorSection,
   InspectorSelect,
   NumberField,
-  translatedOptions,
 } from "./InspectorFields";
 import { GroupVisibilityFields, TextContentFields } from "./LiveDataFields";
 import { canRotate } from "./placementGeometry";

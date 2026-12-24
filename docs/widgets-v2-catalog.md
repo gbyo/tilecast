@@ -73,6 +73,13 @@ The fates are:
 
 ### 3.2 Information
 
+Calendar (`calendar-grid`), Celebrations (`celebrations`), Daily Quote
+(`daily-quote`), Departures (`departures`), Opening Hours (`opening-hours`), and
+Directory (`directory`) are V2-only Widgets in Information. Wi-Fi (`wifi`) and
+Word Clock (`word-clock`) are V2-only Widgets in Essentials. Each component type is
+`tilecast.<provider>`. They have no legacy fallback. See
+[Widgets V2](widgets-v2.md#calendar) for their rules.
+
 Event Scroller (`event-scroller`, `tilecast.event-scroller`) is a V2-only
 Widget for a continuous event board. The gallery shows it in Information.
 It reads prepared records through mapped title, start, end, location, and
@@ -205,8 +212,9 @@ publishes the same typed object fields with semantic roles. Saved
 
 The Widget Explorer shows these groups:
 
-- **Essentials**: Text, Clock, Countdown, QR Code.
-- **Information**: News, Weather, Status, Agenda, Event Scroller.
+- **Essentials**: Text, Clock, Word Clock, Countdown, QR Code, Wi-Fi.
+- **Information**: News, Weather, Status, Agenda, Calendar, Event Scroller,
+  Celebrations, Daily Quote, Departures, Opening Hours, Directory.
 - **Data display**: List, Table, Cards, Menu Board, Ticker, Metrics,
   Progress, Spotlight, Chart, Timeline.
 - **Integrations**: the Web Integrations in §3.4.

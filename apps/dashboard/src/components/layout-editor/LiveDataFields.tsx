@@ -27,7 +27,8 @@ import {
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 import { BoundText } from "./BoundText";
-import { InspectorSelect, translatedOptions } from "./InspectorFields";
+import { InspectorSelect } from "./InspectorFields";
+import { translatedOptions } from "./inspectorOptions";
 import { formatsFor } from "./liveValues";
 import { useLiveValuePicker, useLiveValues } from "./useLiveValuePicker";
 

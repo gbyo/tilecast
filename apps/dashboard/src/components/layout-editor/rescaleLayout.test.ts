@@ -43,6 +43,26 @@ const layout = (): LayoutDocument => ({
 });
 
 describe("rescaleLayout", () => {
+  it("scales the sizes that a screen draws when none are stored", () => {
+    const document = layout();
+    document.placements = [
+      place("title", [0, 0, 800, 200], {
+        kind: "text",
+        text: "Welcome",
+        autoFit: true,
+      }),
+      place("rule", [0, 400, 800, 20], { kind: "line" }),
+      place("box", [0, 600, 200, 200], { kind: "rectangle" }),
+    ];
+    rescaleLayout(document, 3840, 2160);
+    expect(document.placements[0]!.primitive).toMatchObject({
+      fontSize: 96,
+      minimumFontSize: 16,
+    });
+    expect(document.placements[1]!.primitive).toMatchObject({ strokeWidth: 2 });
+    expect(document.placements[2]!.primitive).toEqual({ kind: "rectangle" });
+  });
+
   it("scales everything alike when the shape stays the same", () => {
     const document = layout();
     rescaleLayout(document, 3840, 2160);

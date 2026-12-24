@@ -20,16 +20,6 @@ import {
   SelectValue,
 } from "../ui/select";
 
-export function translatedOptions<const T extends string>(
-  options: readonly { value: string; labelKey: T }[],
-  t: (key: T) => string,
-): { value: string; label: string }[] {
-  return options.map((option) => ({
-    value: option.value,
-    label: t(option.labelKey),
-  }));
-}
-
 export function NumberField({
   label,
   value,

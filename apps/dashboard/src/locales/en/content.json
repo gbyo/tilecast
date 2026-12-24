@@ -1704,7 +1704,9 @@
       "extraFields": "Extra fields",
       "extraFieldsHint": "Other columns a Widget can use. Start and end times need the Date & time type.",
       "addField": "Add a field",
-      "filters": "Filters"
+      "filters": "Filters",
+      "storePictures": "Store pictures on the Server",
+      "storePicturesHint": "Widgets can then show the pictures of the first 16 items, offline too. Check that the publisher's terms allow it."
     },
     "weather": {
       "contact": "Contact email or HTTPS URL",

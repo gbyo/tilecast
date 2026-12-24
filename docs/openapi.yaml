@@ -13287,6 +13287,222 @@ paths:
         "403": { description: Missing capability or scope }
         "404":
           description: "Unknown deployment, or a deployment that reaches no screen in the caller's scope"
+  /api/v1/plugins/bell-schedule/overview:
+    get:
+      operationId: getBellScheduleOverview
+      summary: Every bell schedule with its next seven days
+      responses:
+        "200":
+          description: Bell schedules
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - total
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BellScheduleOverview"
+                      total:
+                        type: integer
+                        minimum: 0
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+  /api/v1/plugins/bell-schedule/schools/{id}/days/{date}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: date
+        in: path
+        required: true
+        description: A local date of the school, from today to 60 days ahead.
+        schema:
+          type: string
+          format: date
+    put:
+      operationId: changeBellScheduleDay
+      summary: Give one day another day type, or close school for it
+      description: Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                closed:
+                  type: boolean
+                  description: True for no school. Then dayType stays empty.
+                dayType:
+                  type: string
+                  maxLength: 40
+                label:
+                  type: string
+                  maxLength: 60
+                  description: The name of the day on screens, for example Snow day.
+      responses:
+        "200":
+          $ref: "#/components/responses/BellScheduleDayChanged"
+        "400":
+          description: The day or the change is not valid
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope)
+        "404":
+          description: Schedule not found
+        "409":
+          description: Another change won the race. Try again
+    delete:
+      operationId: restoreBellScheduleDay
+      summary: Remove the change of one day
+      responses:
+        "200":
+          $ref: "#/components/responses/BellScheduleDayChanged"
+        "400":
+          description: The day or the change is not valid
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope)
+        "404":
+          description: Schedule not found
+        "409":
+          description: Another change won the race. Try again
+  /api/v1/plugins/bell-schedule/schools:
+    get:
+      operationId: listBellSchedules
+      description: List schedules, strongest priority first.
+      responses:
+        "200":
+          description: schedules
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/BellSchedule"
+                      total:
+                        type: integer
+    post:
+      operationId: createBellSchedule
+      description: Create a schedule. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BellScheduleInput"
+      responses:
+        "201":
+          description: schedule created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/BellSchedule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/bell-schedule/schools/{id}:
+    get:
+      operationId: getBellSchedule
+      description: Get one schedule with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: schedule
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/BellSchedule"
+        "404":
+          description: Not found
+    put:
+      operationId: updateBellSchedule
+      description: Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BellScheduleUpdate"
+      responses:
+        "200":
+          description: schedule replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/BellSchedule"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deleteBellSchedule
+      description: Delete a schedule and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: schedule deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
   /api/v1/plugins/countdown-bar/instances:
     get:
       operationId: listCountdownBarInstances
@@ -14433,6 +14649,503 @@ paths:
           description: Capability or screen access missing
         "404":
           description: Not found
+  /api/v1/plugins/now-serving/overview:
+    get:
+      operationId: getNowServingOverview
+      summary: Every queue, its next number, and its latest calls
+      responses:
+        "200":
+          description: Queues
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - total
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NowServingOverview"
+                      total:
+                        type: integer
+                        minimum: 0
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+  /api/v1/plugins/now-serving/queues/{id}/calls:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+    post:
+      operationId: callNowServingNumber
+      summary: Call the next number, or a number staff typed
+      description: Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                counter:
+                  type: string
+                  description: One of the counters of the queue. Empty for a queue without counters.
+                ticket:
+                  type: string
+                  maxLength: 12
+                  description: A number to call in place of the next one.
+      responses:
+        "200":
+          $ref: "#/components/responses/NowServingChanged"
+        "400":
+          description: The counter or the number is not valid
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+        "404":
+          description: Queue not found
+        "409":
+          description: The queue is off or too busy
+  /api/v1/plugins/now-serving/queues/{id}/calls/{call}:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+      - $ref: "#/components/parameters/NowServingCallId"
+    delete:
+      operationId: undoNowServingCall
+      summary: Take a call back
+      description: Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+      responses:
+        "200":
+          $ref: "#/components/responses/NowServingChanged"
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+        "404":
+          description: Queue or call not found
+        "409":
+          description: The queue is off or too busy
+  /api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+      - $ref: "#/components/parameters/NowServingCallId"
+    post:
+      operationId: repeatNowServingCall
+      summary: Call a number again at the same counter
+      responses:
+        "200":
+          $ref: "#/components/responses/NowServingChanged"
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+        "404":
+          description: Queue or call not found
+        "409":
+          description: The queue is off or too busy
+  /api/v1/plugins/now-serving/queues/{id}/next:
+    parameters:
+      - $ref: "#/components/parameters/NowServingQueueId"
+    put:
+      operationId: setNowServingNext
+      summary: Set the number a queue calls next
+      description: Needs the capability plugin.now_serving.reset.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - number
+              properties:
+                number:
+                  type: integer
+                  minimum: 0
+                  maximum: 9999
+                clear:
+                  type: boolean
+                  description: True to remove the earlier calls from screens.
+      responses:
+        "200":
+          $ref: "#/components/responses/NowServingChanged"
+        "400":
+          description: The number is outside the queue's range
+        "401":
+          description: Not signed in
+        "403":
+          description: The role does not allow this
+        "404":
+          description: Queue not found
+        "409":
+          description: The queue is off or too busy
+  /api/v1/plugins/now-serving/queues:
+    get:
+      operationId: listNowServingQueues
+      description: List queues, strongest priority first.
+      responses:
+        "200":
+          description: queues
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/NowServingQueue"
+                      total:
+                        type: integer
+    post:
+      operationId: createNowServingQueue
+      description: Create a queue. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NowServingQueueInput"
+      responses:
+        "201":
+          description: queue created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NowServingQueue"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/now-serving/queues/{id}:
+    get:
+      operationId: getNowServingQueue
+      description: Get one queue with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: queue
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NowServingQueue"
+        "404":
+          description: Not found
+    put:
+      operationId: updateNowServingQueue
+      description: Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NowServingQueueUpdate"
+      responses:
+        "200":
+          description: queue replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NowServingQueue"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deleteNowServingQueue
+      description: Delete a queue and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: queue deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+  /api/v1/plugins/planning-center/calendars:
+    get:
+      operationId: listPlanningCenterCalendars
+      description: List event lists, strongest priority first.
+      responses:
+        "200":
+          description: event lists
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/PlanningCenterCalendar"
+                      total:
+                        type: integer
+    post:
+      operationId: createPlanningCenterCalendar
+      description: Create a event list. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanningCenterCalendarInput"
+      responses:
+        "201":
+          description: event list created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterCalendar"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/planning-center/calendars/{id}:
+    get:
+      operationId: getPlanningCenterCalendar
+      description: Get one event list with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: event list
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterCalendar"
+        "404":
+          description: Not found
+    put:
+      operationId: updatePlanningCenterCalendar
+      description: Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanningCenterCalendarUpdate"
+      responses:
+        "200":
+          description: event list replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterCalendar"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deletePlanningCenterCalendar
+      description: Delete a event list and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: event list deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+  /api/v1/plugins/planning-center/services:
+    get:
+      operationId: listPlanningCenterServiceLists
+      description: List service lists, strongest priority first.
+      responses:
+        "200":
+          description: service lists
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/PlanningCenterServiceList"
+                      total:
+                        type: integer
+    post:
+      operationId: createPlanningCenterServiceList
+      description: Create a service list. Requires plugins.manage and screen access to its targets.
+      parameters:
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanningCenterServiceListInput"
+      responses:
+        "201":
+          description: service list created
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterServiceList"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "409":
+          description: The plugin is not installed
+  /api/v1/plugins/planning-center/services/{id}:
+    get:
+      operationId: getPlanningCenterServiceList
+      description: Get one service list with its current revision, to send back as expectedRevision when updating it.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+      responses:
+        "200":
+          description: service list
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterServiceList"
+        "404":
+          description: Not found
+    put:
+      operationId: updatePlanningCenterServiceList
+      description: Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanningCenterServiceListUpdate"
+      responses:
+        "200":
+          description: service list replaced
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanningCenterServiceList"
+        "400":
+          description: Configuration or targets are invalid
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
+        "409":
+          description: Stale revision; nothing changed
+        "428":
+          description: expectedRevision is missing
+    delete:
+      operationId: deletePlanningCenterServiceList
+      description: Delete a service list and remove it from its screens.
+      parameters:
+        - $ref: "#/components/parameters/ResourceID"
+        - $ref: "#/components/parameters/CSRFToken"
+      responses:
+        "204":
+          description: service list deleted
+        "403":
+          description: Capability or screen access missing
+        "404":
+          description: Not found
   /api/v1/plugins/room-sign/rooms:
     get:
       operationId: listRoomSigns
@@ -14618,6 +15331,20 @@ components:
       required: false
       schema: { type: string }
       description: Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it.
+    NowServingQueueId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    NowServingCallId:
+      name: call
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   securitySchemes:
     browserPlayerSession:
       type: apiKey
@@ -21075,6 +21802,9 @@ components:
         requiredFields:
           type: object
           additionalProperties: { type: string }
+        preserveWhitespace:
+          type: boolean
+          description: The Server keeps the spaces around a text value. It trims every other value.
         dataSourceFieldTypes: { type: array, items: { type: string } }
         mediaTypes: { type: array, items: { type: string } }
         maximumItems: { type: integer, minimum: 0 }
@@ -25030,6 +25760,10 @@ components:
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         dateField: { type: string }
         attribution: { type: string }
+        series:
+          type: array
+          description: Further named datasets beside the records, such as an hourly forecast.
+          items: { $ref: "#/components/schemas/TypedPreviewDataset" }
     TypedPreviewDataset:
       type: object
       additionalProperties: false
@@ -25091,6 +25825,10 @@ components:
         description: { type: string }
         source: { type: string }
         imageUrl: { type: string }
+        imageAssetId:
+          type: string
+          format: uuid
+          description: The stored picture of a saved feed source, once processing accepted it.
         link: { type: string }
         values:
           type: object
@@ -27515,6 +28253,670 @@ components:
             type: string,
             description: "For incidents: opened, acknowledged, or recovered. Otherwise the record's state.",
           }
+    BellScheduleOverview:
+      type: object
+      required:
+        - id
+        - name
+        - enabled
+        - timezone
+        - dayTypes
+        - days
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        timezone:
+          type: string
+        dayTypes:
+          type: array
+          items:
+            type: string
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/BellScheduleDay"
+    BellScheduleDay:
+      type: object
+      required:
+        - date
+        - dayType
+        - label
+        - closed
+        - source
+        - periods
+      properties:
+        date:
+          type: string
+          format: date
+        dayType:
+          type: string
+        label:
+          type: string
+        closed:
+          type: boolean
+        source:
+          type: string
+          description: What decided the day.
+          enum:
+            - change
+            - calendar
+            - rotation
+            - weekday
+            - none
+        periods:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - kind
+              - start
+              - end
+            properties:
+              name:
+                type: string
+              kind:
+                type: string
+                enum:
+                  - class
+                  - lunch
+                  - break
+                  - activity
+              start:
+                type: string
+                format: date-time
+              end:
+                type: string
+                format: date-time
+    BellScheduleInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        timezone:
+          description: Bell times are local times in this zone.
+          type: string
+        closedLabel:
+          description: Shown on a day without classes when the calendar gives no other name.
+          type: string
+          maxLength: 60
+          default: No school
+        dayTypes:
+          description: The kinds of school day, for example Regular, Early release, and 2-hour delay.
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              name:
+                description: Name
+                type: string
+                maxLength: 40
+              weekdays:
+                description: The days that normally use this day type.
+                type: array
+                uniqueItems: true
+                items:
+                  type: integer
+                  minimum: 0
+                  maximum: 6
+        periods:
+          description: Periods
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              dayType:
+                description: Day type
+                type: string
+                maxLength: 40
+              name:
+                description: Name
+                type: string
+                maxLength: 60
+              kind:
+                description: Kind
+                enum:
+                  - class
+                  - lunch
+                  - break
+                  - activity
+                default: class
+              start:
+                description: Start
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+              end:
+                description: End
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        rotation:
+          description: Day types that take turns on school days, in order, for example A day and B day.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        rotationStart:
+          description: A school day that uses the first rotating day type.
+          type: string
+          format: date
+        rotationDays:
+          description: Rotation weekdays
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: &a1
+            - 1
+            - 2
+            - 3
+            - 4
+            - 5
+        calendar:
+          description: Holidays and days that use another day type.
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              start:
+                description: First day
+                type: string
+                format: date
+              end:
+                description: Empty for one day.
+                type: string
+                format: date
+              dayType:
+                description: Empty for no school.
+                type: string
+                maxLength: 40
+              label:
+                description: For example Winter break.
+                type: string
+                maxLength: 60
+        barEnabled:
+          description: Show a countdown bar on the selected screens
+          type: boolean
+          default: false
+        barWhen:
+          description: When to show the bar
+          enum:
+            - always
+            - ending
+          default: always
+        barMinutes:
+          description: Minutes before a bell
+          type: integer
+          minimum: 1
+          maximum: 120
+          default: 10
+        barWarnMinutes:
+          description: 0 keeps one color.
+          type: integer
+          minimum: 0
+          maximum: 60
+          default: 2
+        barNext:
+          description: Show the next period
+          type: boolean
+          default: true
+        barMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        barHeight:
+          description: Bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
+        barEndsText:
+          description: Words before the time left
+          type: string
+          maxLength: 40
+          default: ends in
+        barStartsText:
+          description: Words before the time to the next period
+          type: string
+          maxLength: 40
+          default: starts in
+        barNextText:
+          description: Word before the next period
+          type: string
+          maxLength: 40
+          default: Next
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+    BellScheduleUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - expectedRevision
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        timezone:
+          description: Bell times are local times in this zone.
+          type: string
+        closedLabel:
+          description: Shown on a day without classes when the calendar gives no other name.
+          type: string
+          maxLength: 60
+          default: No school
+        dayTypes:
+          description: The kinds of school day, for example Regular, Early release, and 2-hour delay.
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              name:
+                description: Name
+                type: string
+                maxLength: 40
+              weekdays:
+                description: The days that normally use this day type.
+                type: array
+                uniqueItems: true
+                items:
+                  type: integer
+                  minimum: 0
+                  maximum: 6
+        periods:
+          description: Periods
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              dayType:
+                description: Day type
+                type: string
+                maxLength: 40
+              name:
+                description: Name
+                type: string
+                maxLength: 60
+              kind:
+                description: Kind
+                enum:
+                  - class
+                  - lunch
+                  - break
+                  - activity
+                default: class
+              start:
+                description: Start
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+              end:
+                description: End
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        rotation:
+          description: Day types that take turns on school days, in order, for example A day and B day.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        rotationStart:
+          description: A school day that uses the first rotating day type.
+          type: string
+          format: date
+        rotationDays:
+          description: Rotation weekdays
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: *a1
+        calendar:
+          description: Holidays and days that use another day type.
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              start:
+                description: First day
+                type: string
+                format: date
+              end:
+                description: Empty for one day.
+                type: string
+                format: date
+              dayType:
+                description: Empty for no school.
+                type: string
+                maxLength: 40
+              label:
+                description: For example Winter break.
+                type: string
+                maxLength: 60
+        barEnabled:
+          description: Show a countdown bar on the selected screens
+          type: boolean
+          default: false
+        barWhen:
+          description: When to show the bar
+          enum:
+            - always
+            - ending
+          default: always
+        barMinutes:
+          description: Minutes before a bell
+          type: integer
+          minimum: 1
+          maximum: 120
+          default: 10
+        barWarnMinutes:
+          description: 0 keeps one color.
+          type: integer
+          minimum: 0
+          maximum: 60
+          default: 2
+        barNext:
+          description: Show the next period
+          type: boolean
+          default: true
+        barMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        barHeight:
+          description: Bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
+        barEndsText:
+          description: Words before the time left
+          type: string
+          maxLength: 40
+          default: ends in
+        barStartsText:
+          description: Words before the time to the next period
+          type: string
+          maxLength: 40
+          default: starts in
+        barNextText:
+          description: Word before the next period
+          type: string
+          maxLength: 40
+          default: Next
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    BellSchedule:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - targetScope
+        - targetIds
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        timezone:
+          description: Bell times are local times in this zone.
+          type: string
+        closedLabel:
+          description: Shown on a day without classes when the calendar gives no other name.
+          type: string
+          maxLength: 60
+          default: No school
+        dayTypes:
+          description: The kinds of school day, for example Regular, Early release, and 2-hour delay.
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              name:
+                description: Name
+                type: string
+                maxLength: 40
+              weekdays:
+                description: The days that normally use this day type.
+                type: array
+                uniqueItems: true
+                items:
+                  type: integer
+                  minimum: 0
+                  maximum: 6
+        periods:
+          description: Periods
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              dayType:
+                description: Day type
+                type: string
+                maxLength: 40
+              name:
+                description: Name
+                type: string
+                maxLength: 60
+              kind:
+                description: Kind
+                enum:
+                  - class
+                  - lunch
+                  - break
+                  - activity
+                default: class
+              start:
+                description: Start
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+              end:
+                description: End
+                type: string
+                pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        rotation:
+          description: Day types that take turns on school days, in order, for example A day and B day.
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        rotationStart:
+          description: A school day that uses the first rotating day type.
+          type: string
+          format: date
+        rotationDays:
+          description: Rotation weekdays
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+            minimum: 0
+            maximum: 6
+          default: *a1
+        calendar:
+          description: Holidays and days that use another day type.
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              start:
+                description: First day
+                type: string
+                format: date
+              end:
+                description: Empty for one day.
+                type: string
+                format: date
+              dayType:
+                description: Empty for no school.
+                type: string
+                maxLength: 40
+              label:
+                description: For example Winter break.
+                type: string
+                maxLength: 60
+        barEnabled:
+          description: Show a countdown bar on the selected screens
+          type: boolean
+          default: false
+        barWhen:
+          description: When to show the bar
+          enum:
+            - always
+            - ending
+          default: always
+        barMinutes:
+          description: Minutes before a bell
+          type: integer
+          minimum: 1
+          maximum: 120
+          default: 10
+        barWarnMinutes:
+          description: 0 keeps one color.
+          type: integer
+          minimum: 0
+          maximum: 60
+          default: 2
+        barNext:
+          description: Show the next period
+          type: boolean
+          default: true
+        barMode:
+          description: Mode
+          enum:
+            - overlay
+            - push
+          default: overlay
+        barHeight:
+          description: Bar height (px)
+          type: integer
+          minimum: 40
+          maximum: 320
+          default: 72
+        barEndsText:
+          description: Words before the time left
+          type: string
+          maxLength: 40
+          default: ends in
+        barStartsText:
+          description: Words before the time to the next period
+          type: string
+          maxLength: 40
+          default: starts in
+        barNextText:
+          description: Word before the next period
+          type: string
+          maxLength: 40
+          default: Next
+        targetScope:
+          enum:
+            - all
+            - screens
+            - sync_groups
+            - locations
+        targetIds:
+          type: array
+          uniqueItems: true
+          maxItems: 250
+          items:
+            type: string
+            format: uuid
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: school
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     CountdownBarInstanceInput:
       type: object
       additionalProperties: false
@@ -28388,7 +29790,240 @@ components:
         updatedAt:
           type: string
           format: date-time
-    RoomSignInput:
+    NowServingOverview:
+      type: object
+      required:
+        - id
+        - name
+        - enabled
+        - counters
+        - next
+        - nextNumber
+        - firstNumber
+        - lastNumber
+        - calls
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        enabled:
+          type: boolean
+        counters:
+          type: array
+          items:
+            type: string
+        next:
+          type: string
+          description: The next number as people see it, for example A048.
+        nextNumber:
+          type: integer
+        firstNumber:
+          type: integer
+        lastNumber:
+          type: integer
+        calls:
+          type: array
+          description: The newest call first.
+          items:
+            $ref: "#/components/schemas/NowServingCall"
+    NowServingCall:
+      type: object
+      required:
+        - id
+        - ticket
+        - counter
+        - calledAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        ticket:
+          type: string
+        counter:
+          type: string
+        calledAt:
+          type: string
+          format: date-time
+        number:
+          type: integer
+          description: The place in the queue. Absent for a typed number.
+    NowServingQueueInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        prefix:
+          description: For example A, for tickets like A047. Leave empty for plain numbers.
+          type: string
+          maxLength: 4
+          default: ""
+        digits:
+          description: Short numbers get zeros in front, so 7 shows as 007 with three digits.
+          type: integer
+          minimum: 1
+          maximum: 4
+          default: 2
+        firstNumber:
+          description: First number
+          type: integer
+          minimum: 0
+          maximum: 9999
+          default: 1
+        lastNumber:
+          description: After this number the queue starts again at the first one. Match your ticket roll.
+          type: integer
+          minimum: 1
+          maximum: 9999
+          default: 99
+        counters:
+          description: Where people go when their number is called, for example Window 1. Leave empty for one counter.
+          type: array
+          maxItems: 30
+          items:
+            type: string
+        resetDaily:
+          description: At midnight the queue goes back to its first number and screens clear.
+          type: boolean
+          default: true
+        timezone:
+          description: Decides when the day ends.
+          type: string
+    NowServingQueueUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - expectedRevision
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        prefix:
+          description: For example A, for tickets like A047. Leave empty for plain numbers.
+          type: string
+          maxLength: 4
+          default: ""
+        digits:
+          description: Short numbers get zeros in front, so 7 shows as 007 with three digits.
+          type: integer
+          minimum: 1
+          maximum: 4
+          default: 2
+        firstNumber:
+          description: First number
+          type: integer
+          minimum: 0
+          maximum: 9999
+          default: 1
+        lastNumber:
+          description: After this number the queue starts again at the first one. Match your ticket roll.
+          type: integer
+          minimum: 1
+          maximum: 9999
+          default: 99
+        counters:
+          description: Where people go when their number is called, for example Window 1. Leave empty for one counter.
+          type: array
+          maxItems: 30
+          items:
+            type: string
+        resetDaily:
+          description: At midnight the queue goes back to its first number and screens clear.
+          type: boolean
+          default: true
+        timezone:
+          description: Decides when the day ends.
+          type: string
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    NowServingQueue:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+        - timezone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        prefix:
+          description: For example A, for tickets like A047. Leave empty for plain numbers.
+          type: string
+          maxLength: 4
+          default: ""
+        digits:
+          description: Short numbers get zeros in front, so 7 shows as 007 with three digits.
+          type: integer
+          minimum: 1
+          maximum: 4
+          default: 2
+        firstNumber:
+          description: First number
+          type: integer
+          minimum: 0
+          maximum: 9999
+          default: 1
+        lastNumber:
+          description: After this number the queue starts again at the first one. Match your ticket roll.
+          type: integer
+          minimum: 1
+          maximum: 9999
+          default: 99
+        counters:
+          description: Where people go when their number is called, for example Window 1. Leave empty for one counter.
+          type: array
+          maxItems: 30
+          items:
+            type: string
+        resetDaily:
+          description: At midnight the queue goes back to its first number and screens clear.
+          type: boolean
+          default: true
+        timezone:
+          description: Decides when the day ends.
+          type: string
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: queue
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PlanningCenterCalendarInput:
       type: object
       additionalProperties: false
       required:
@@ -28402,13 +30037,284 @@ components:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
         connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        tags:
+          description: Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of events to publish.
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+        publicOnly:
+          description: Keeps staff meetings and other internal events off your screens.
+          type: boolean
+          default: true
+        sample:
+          description: Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+    PlanningCenterCalendarUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        tags:
+          description: Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of events to publish.
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+        publicOnly:
+          description: Keeps staff meetings and other internal events off your screens.
+          type: boolean
+          default: true
+        sample:
+          description: Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    PlanningCenterCalendar:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        tags:
+          description: Tag names from Planning Center Calendar, for example Youth. Leave empty for every event.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of events to publish.
+          type: integer
+          minimum: 1
+          maximum: 90
+          default: 30
+        publicOnly:
+          description: Keeps staff meetings and other internal events off your screens.
+          type: boolean
+          default: true
+        sample:
+          description: Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: calendar
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PlanningCenterServiceListInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        serviceTypes:
+          description: Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of services to publish.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 14
+        sample:
+          description: Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+    PlanningCenterServiceListUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - expectedRevision
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        serviceTypes:
+          description: Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of services to publish.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 14
+        sample:
+          description: Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+        expectedRevision:
+          type: integer
+          minimum: 1
+          description: The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.
+    PlanningCenterServiceList:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - id
+        - kind
+        - enabled
+        - revision
+        - createdAt
+        - updatedAt
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+        connection:
+          description: The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+          type: string
+          format: uuid
+        serviceTypes:
+          description: Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type.
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        daysAhead:
+          description: How many days of services to publish.
+          type: integer
+          minimum: 1
+          maximum: 60
+          default: 14
+        sample:
+          description: Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+          type: boolean
+          default: false
+        id:
+          type: string
+          format: uuid
+        kind:
+          const: services
+        revision:
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RoomSignInput:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 180
+        enabled:
+          type: boolean
+          description: Defaults to true on create and keeps its value on update.
+        provider:
+          description: Calendar service
+          enum:
+            - google
+            - microsoft
+          default: google
+        connection:
           description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
           type: string
           format: uuid
+        microsoftConnection:
+          description: The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+          type: string
+          format: uuid
         calendarId:
-          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          description: The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
           type: string
           maxLength: 254
+        timezone:
+          description: The room's time zone. It decides when an all-day meeting starts and ends.
+          type: string
         lookAheadDays:
           description: How many days of meetings to publish.
           type: integer
@@ -28420,7 +30326,7 @@ components:
           type: boolean
           default: true
         sample:
-          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          description: Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
           type: boolean
           default: false
     RoomSignUpdate:
@@ -28437,14 +30343,27 @@ components:
         enabled:
           type: boolean
           description: Defaults to true on create and keeps its value on update.
+        provider:
+          description: Calendar service
+          enum:
+            - google
+            - microsoft
+          default: google
         connection:
           description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
           type: string
           format: uuid
+        microsoftConnection:
+          description: The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+          type: string
+          format: uuid
         calendarId:
-          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          description: The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
           type: string
           maxLength: 254
+        timezone:
+          description: The room's time zone. It decides when an all-day meeting starts and ends.
+          type: string
         lookAheadDays:
           description: How many days of meetings to publish.
           type: integer
@@ -28456,7 +30375,7 @@ components:
           type: boolean
           default: true
         sample:
-          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          description: Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
           type: boolean
           default: false
         expectedRevision:
@@ -28481,14 +30400,27 @@ components:
           maxLength: 180
         enabled:
           type: boolean
+        provider:
+          description: Calendar service
+          enum:
+            - google
+            - microsoft
+          default: google
         connection:
           description: The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
           type: string
           format: uuid
+        microsoftConnection:
+          description: The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+          type: string
+          format: uuid
         calendarId:
-          description: The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar.
+          description: The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar.
           type: string
           maxLength: 254
+        timezone:
+          description: The room's time zone. It decides when an all-day meeting starts and ends.
+          type: string
         lookAheadDays:
           description: How many days of meetings to publish.
           type: integer
@@ -28500,7 +30432,7 @@ components:
           type: boolean
           default: true
         sample:
-          description: Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+          description: Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
           type: boolean
           default: false
         id:
@@ -28517,3 +30449,26 @@ components:
         updatedAt:
           type: string
           format: date-time
+  responses:
+    BellScheduleDayChanged:
+      description: The schedule with its next seven days
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                $ref: "#/components/schemas/BellScheduleOverview"
+    NowServingChanged:
+      description: Where the queue stands now
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+            properties:
+              data:
+                $ref: "#/components/schemas/NowServingOverview"

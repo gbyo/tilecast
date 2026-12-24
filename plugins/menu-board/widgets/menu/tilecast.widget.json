@@ -309,7 +309,17 @@
       }
     },
     "dataSourceFields": ["dataSourceId"],
-    "empty": "render"
+    "empty": "render",
+    "interaction": {
+      "input": ["select", "scroll"],
+      "events": [
+        {
+          "name": "select",
+          "label": "An item is selected",
+          "recordSource": "dataSourceId"
+        }
+      ]
+    }
   },
   "compatibility": {
     "fallback": "none"

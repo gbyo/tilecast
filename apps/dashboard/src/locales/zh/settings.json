@@ -701,7 +701,7 @@
       },
       "fonts": {
         "title": "字体",
-        "description": "您的组织可以为布局文本选择的字体。仅当发布的内容使用某种字体时，玩家才会下载该字体。"
+        "description": "您的组织可为布局文字和小部件选择的字体。只有已发布的内容使用某个字体时，播放器才会下载它。"
       },
       "users": {
         "title": "用户",
@@ -2080,15 +2080,14 @@
     "upload": "上传字体文件",
     "loading": "正在加载字体...",
     "empty": "还没有组织字体",
-    "emptyHint": "从 Google Fonts 添加系列或上传您自己的 TTF 或 OTF 文件。然后布局文本就可以使用它。",
+    "emptyHint": "从 Google Fonts 添加字体系列，或上传您自己的 TTF 或 OTF 文件。之后布局文字和小部件就可以使用它。",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "已上传",
     "sample": "敏捷的棕色狐狸跳过了懒狗 0123456789",
     "licenseAttested": "上传时确认的权利",
-    "files_other": "{{count}} 文件",
     "deleteFamily": "删除{{family}}",
     "deleteTitle": "删除{{family}}？",
-    "deleteDescription": "使用此字体的布局必须首先选择另一种字体。屏幕会保留其副本直到下次更新。",
+    "deleteDescription": "使用此字体的布局和小部件必须先选择其他字体。屏幕会保留其副本，直到下次更新。",
     "deleted": "{{family}} 已移除",
     "added": "添加 {{family}}",
     "offlineNote": "Tilecast 在此服务器上存储每种字体。玩家下载字体以及使用该字体的内容并将其保留以供离线播放。玩家和 Studio 都不会联系 Google。",
@@ -2135,7 +2134,10 @@
       "submit_other": "上传{{count}}文件",
       "uploading": "正在上传...",
       "stored": "添加到{{family}}。",
-      "restricted": "添加到{{family}}。该字体自己的许可标志表明它可能无法嵌入；确认您的许可证允许显示使用。"
+      "restricted": "添加到{{family}}。该字体自己的许可标志表明它可能无法嵌入；确认您的许可证允许显示使用。",
+      "drop": "将 TTF 或 OTF 文件拖放到此处",
+      "choose": "选择文件",
+      "removeFile": "移除 {{name}}"
     },
     "picker": {
       "libraryGroup": "组织字体",
@@ -2144,7 +2146,23 @@
       "manage": "添加或删除组织字体",
       "missing": "删除字体（使用后备）",
       "loadingFont": "正在加载字体..."
-    }
+    },
+    "weightNames": {
+      "100": "极细",
+      "200": "特细",
+      "300": "细",
+      "400": "常规",
+      "500": "中等",
+      "600": "半粗",
+      "700": "粗",
+      "800": "特粗",
+      "900": "黑"
+    },
+    "weightRange": "字重 {{min}}–{{max}}",
+    "subsetExtended": "{{name}}（扩展）",
+    "sampleLabel": "预览文字",
+    "samplePlaceholder": "输入您自己的文字",
+    "noBold": "此字体没有粗体。粗体文字会显示为常规样式。"
   },
   "mosaic": {
     "title": "Mosaic",

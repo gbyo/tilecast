@@ -5,11 +5,18 @@ import {
   fixtureResources,
   mountForTest,
 } from "@tilecast/widget-sdk/testing";
+import { renderFixture } from "@tilecast/widget-sdk/fixtures";
+import {
+  widgetFixtureSchema,
+  widgetManifestSchema,
+} from "@tilecast/widget-sdk/manifest";
+import manifest from "../tilecast.widget.json";
 import fixture from "../fixtures/default.json";
+import touchMenu from "../fixtures/touch.json";
 import emptyMenu from "../fixtures/empty.json";
 import stale from "../fixtures/stale.json";
 import widget from "./index.ts";
-import { formatPrice, parseMenuConfig } from "./menu.ts";
+import { formatPrice, menuPhotos, parseMenuConfig } from "./menu.ts";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -57,7 +64,9 @@ describe("menu", () => {
     expect(root.querySelector("li.unavailable")?.textContent).toContain(
       "Sold out",
     );
-    expect(root.querySelectorAll("img")).toHaveLength(1);
+    expect(
+      [...root.querySelectorAll("figcaption")].map((node) => node.textContent),
+    ).toEqual(["Latte"]);
     expect(text).not.toContain("out of date");
     expect(test.states.at(-1)).toEqual({ state: "ready" });
     test.dispose();
@@ -91,6 +100,25 @@ describe("menu", () => {
     expect(text()).toContain("Prices may be out of date.");
     test.dispose();
   });
+  it("pictures three items, one of each section first, and none sold out", () => {
+    const item = (name: string, image: string | null, available = true) => ({
+      id: name,
+      name,
+      description: "",
+      price: 1,
+      currency: "USD",
+      available,
+      image,
+    });
+    const photos = menuPhotos([
+      { title: "A", items: [item("a1", "1"), item("a2", "2")] },
+      { title: "B", items: [item("b1", "3", false), item("b2", "4")] },
+      { title: "C", items: [item("c1", null)] },
+      { title: "D", items: [item("d1", "5")] },
+    ]);
+    expect(photos.map(({ caption }) => caption)).toEqual(["a1", "b2", "d1"]);
+  });
+
   it("reports an empty menu", async () => {
     const test = mount(emptyMenu);
     await settled(test);
@@ -102,5 +130,42 @@ describe("menu", () => {
     expect(formatPrice(3.5, "", "en-US")).toBe("3.50");
     const parsed = parseMenuConfig({ maximumItems: 900 });
     expect(parsed.ok && parsed.config.maximumItems).toBe(100);
+  });
+
+  it("keeps the open item and the category for a visitor who comes back", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const element = async (view?: Record<string, unknown>) => {
+      const { mount: mounted } = renderFixture({
+        definition: widget,
+        manifest: widgetManifestSchema.parse(manifest),
+        fixture: widgetFixtureSchema.parse({
+          ...touchMenu,
+          context: { interaction: { events: [], view } },
+        }),
+        container,
+      });
+      const found = mounted.element as HTMLElement & {
+        updateComplete: Promise<unknown>;
+      };
+      await found.updateComplete;
+      return found;
+    };
+    const first = await element();
+    let view: unknown;
+    first.addEventListener("tilecast-widget-view", (event) => {
+      view = (event as CustomEvent).detail;
+    });
+    first.shadowRoot!.querySelectorAll<HTMLElement>(".item")[1]!.click();
+    await first.updateComplete;
+    expect(first.shadowRoot!.querySelector(".details-title")?.textContent).toBe(
+      "Pepperoni",
+    );
+    expect(view).toMatchObject({ item: "t2" });
+    container.replaceChildren();
+    const again = await element(view as Record<string, unknown>);
+    expect(again.shadowRoot!.querySelector(".details-title")?.textContent).toBe(
+      "Pepperoni",
+    );
   });
 });

@@ -821,5 +821,44 @@
         ]
       }
     ]
+  },
+  {
+    "name": "widget text preserves whitespace",
+    "profile": "widget",
+    "valid": true,
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network",
+        "control": "text",
+        "preserveWhitespace": true
+      }
+    ]
+  },
+  {
+    "name": "widget number refuses preserveWhitespace",
+    "profile": "widget",
+    "valid": false,
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network",
+        "control": "number",
+        "preserveWhitespace": true
+      }
+    ]
+  },
+  {
+    "name": "plugin refuses preserveWhitespace",
+    "profile": "plugin",
+    "valid": false,
+    "fields": [
+      {
+        "key": "network",
+        "label": "Network",
+        "control": "text",
+        "preserveWhitespace": true
+      }
+    ]
   }
 ]

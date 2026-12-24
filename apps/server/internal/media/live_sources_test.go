@@ -17,7 +17,7 @@ func TestParseGTFSStaticAndNormalizeDepartures(t *testing.T) {
 	writer := zip.NewWriter(&buffer)
 	files := map[string]string{
 		"stops.txt":      "stop_id,stop_name,platform_code\nSTOP1,Central,2\n",
-		"routes.txt":     "route_id,route_short_name,route_long_name\nR1,10,Downtown\n",
+		"routes.txt":     "route_id,route_short_name,route_long_name,route_color\nR1,10,Downtown,c8102e\n",
 		"trips.txt":      "route_id,trip_id,trip_headsign\nR1,T1,Library\n",
 		"stop_times.txt": "trip_id,departure_time,stop_id,stop_sequence\nT1,12:00:00,STOP1,1\n",
 	}
@@ -55,8 +55,24 @@ func TestParseGTFSStaticAndNormalizeDepartures(t *testing.T) {
 	if len(records) != 1 || records[0].Values["route"] != "10" || records[0].Values["platform"] != "2" || records[0].Values["headsign"] != "Library" {
 		t.Fatalf("departure=%+v", records)
 	}
+	if records[0].Values["routeColor"] != "#C8102E" || records[0].Values["status"] != "on_time" {
+		t.Fatalf("departure=%+v", records[0].Values)
+	}
+	cancelled := gtfs.TripDescriptor_CANCELED
+	feed.Entity[0].TripUpdate.Trip.ScheduleRelationship = &cancelled
+	if got := normalizeTransitDepartures(feed.Entity, static, TransitSourceConfig{StopIDs: []string{stopID}, Timezone: "UTC", MaximumDepartures: 10}, now); got[0].Values["status"] != "cancelled" {
+		t.Fatalf("cancelled trip=%+v", got[0].Values)
+	}
 	if got := transitPreviewForDate(records, "2099-01-01", "UTC"); len(got) != 0 {
 		t.Fatalf("departures outside the selected preview date = %+v", got)
+	}
+}
+
+func TestGTFSColorAcceptsOnlySixHexadecimalDigits(t *testing.T) {
+	for value, want := range map[string]string{" 0b6e4f ": "#0B6E4F", "": "", "FFF": "", "red;}--": "", "GGGGGG": ""} {
+		if got := gtfsColor(value); got != want {
+			t.Errorf("gtfsColor(%q)=%q, want %q", value, got, want)
+		}
 	}
 }
 

@@ -8,11 +8,11 @@ implemented.
 
 ## Supported generations
 
-| Generation                        | `apiVersion` | Used by                                                                           |
-| --------------------------------- | ------------ | --------------------------------------------------------------------------------- |
-| Plugin API v1                     | 1            | Retired. A v1 manifest is refused.                                                |
-| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin                                                                 |
-| Plugin Manifest API 3             | 3            | Countdown Bar, Emergency Alerts, Forms, Room Sign, Square Menu Board, new plugins |
+| Generation                        | `apiVersion` | Used by                                                                                                                        |
+| --------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Plugin API v1                     | 1            | Retired. A v1 manifest is refused.                                                                                             |
+| [Plugin API v2](plugin-api-v2.md) | 2            | No bundled plugin                                                                                                              |
+| Plugin Manifest API 3             | 3            | Bell Schedule, Countdown Bar, Emergency Alerts, Forms, Now Serving, Planning Center, Room Sign, Square Menu Board, new plugins |
 
 Both supported generations load from `plugins/<name>/` and use the same Server
 contribution interfaces, Studio host, migrations, and generated files.

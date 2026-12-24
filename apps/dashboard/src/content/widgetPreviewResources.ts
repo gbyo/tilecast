@@ -237,6 +237,49 @@ const calendarDay = (start: string, timeZone: string) =>
     ? ""
     : new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date(start));
 
+/** Named datasets as the Player receives them; null for an unknown kind. */
+function typedDatasets(
+  sources: TypedDatasetPayload["datasets"],
+): WidgetDataset[] | null {
+  const datasets: WidgetDataset[] = [];
+  for (const dataset of sources) {
+    if (
+      dataset.kind !== "scalar" &&
+      dataset.kind !== "records" &&
+      dataset.kind !== "time_series" &&
+      dataset.kind !== "list" &&
+      dataset.kind !== "object"
+    ) {
+      return null;
+    }
+    datasets.push({
+      id: dataset.id,
+      kind: dataset.kind,
+      fields: widgetFields(dataset.fields),
+      records: dataset.records?.map((record) => ({
+        id: record.id,
+        values: recordValues(record.values, dataset.fields),
+      })),
+      points: dataset.points?.map((point) => ({
+        at: point.at,
+        values: recordValues(point.values, dataset.fields),
+      })),
+      value:
+        dataset.values !== undefined
+          ? {
+              kind: "object",
+              object: recordValues(dataset.values, dataset.fields),
+            }
+          : null,
+      cache: widgetCache(dataset),
+      attribution: dataset.attribution,
+      timezone: dataset.timezone,
+      units: dataset.units,
+    });
+  }
+  return datasets;
+}
+
 /**
  * Project one saved-source preview into a Data Document. Unknown shapes
  * yield null so the Widget sees an empty grant rather than guessed data.
@@ -246,43 +289,8 @@ export function previewToDataDocument(
 ): WidgetDataDocument | null {
   if (!preview || typeof preview !== "object") return null;
   if (isTypedDatasetPayload(preview)) {
-    const datasets: WidgetDataset[] = [];
-    for (const dataset of preview.datasets) {
-      if (
-        dataset.kind !== "scalar" &&
-        dataset.kind !== "records" &&
-        dataset.kind !== "time_series" &&
-        dataset.kind !== "list" &&
-        dataset.kind !== "object"
-      ) {
-        return null;
-      }
-      datasets.push({
-        id: dataset.id,
-        kind: dataset.kind,
-        fields: widgetFields(dataset.fields),
-        records: dataset.records?.map((record) => ({
-          id: record.id,
-          values: recordValues(record.values, dataset.fields),
-        })),
-        points: dataset.points?.map((point) => ({
-          at: point.at,
-          values: recordValues(point.values, dataset.fields),
-        })),
-        value:
-          dataset.values !== undefined
-            ? {
-                kind: "object",
-                object: recordValues(dataset.values, dataset.fields),
-              }
-            : null,
-        cache: widgetCache(dataset),
-        attribution: dataset.attribution,
-        timezone: dataset.timezone,
-        units: dataset.units,
-      });
-    }
-    return { schemaVersion: 1, datasets };
+    const datasets = typedDatasets(preview.datasets);
+    return datasets && { schemaVersion: 1, datasets };
   }
   if (isTypedRecordData(preview)) {
     const records: WidgetRecord[] = preview.records.map((record) => ({
@@ -308,6 +316,7 @@ export function previewToDataDocument(
               ? { timezone: preview.dateSelection.timezone }
               : null),
         },
+        ...(typedDatasets(preview.series ?? []) ?? []),
       ],
     };
   }
@@ -394,6 +403,7 @@ export function previewToDataDocument(
               : null),
             ...(record.source ? { source: record.source } : null),
             ...(record.imageUrl ? { imageUrl: record.imageUrl } : null),
+            ...(record.imageAssetId ? { picture: record.imageAssetId } : null),
             ...(record.link ? { link: record.link } : null),
             ...(record.values ?? {}),
           };

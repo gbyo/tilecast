@@ -1,0 +1,23 @@
+{
+  "name": "No Data Source",
+  "description": "Nothing connected yet.",
+  "configuration": {
+    "dataSourceId": "",
+    "nameField": "title",
+    "detailField": "detail",
+    "locationField": "location",
+    "contactField": "contact",
+    "groupField": "group",
+    "heading": "Building directory",
+    "sort": "source",
+    "pageSeconds": 12,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "empty"
+}

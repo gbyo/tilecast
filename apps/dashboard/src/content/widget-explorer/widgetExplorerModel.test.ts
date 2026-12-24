@@ -5,7 +5,12 @@ import {
   repositoryCatalog,
 } from "@/components/content/widget-editor/testing";
 import { galleryPreview } from "./galleryPreviews";
-import { widgetDataFit, widgetsForSource } from "./widgetDataFit";
+import { widgetAuthoring } from "@/components/content/widget-editor/widgetAuthoring";
+import {
+  connectedConfiguration,
+  widgetDataFit,
+  widgetsForSource,
+} from "./widgetDataFit";
 import { explorerWidgets } from "./widgetExplorerModel";
 
 const catalog = repositoryCatalog();
@@ -85,8 +90,45 @@ describe("widgetDataFit", () => {
     ).toBeNull();
   });
 
+  it.each([
+    ["destination", "Scheduled time"],
+    ["to", "departs"],
+    ["line", "expected_time"],
+  ])("offers Departures for a timetable with %s and %s", (place, time) => {
+    const timetable = (...keys: string[]) =>
+      sourceShape(
+        "manual",
+        keys.map((key) => ({ key, label: key, type: "text" })),
+      );
+    expect(ids(timetable(place, time))).toContain("departures");
+    expect(ids(timetable(place))).not.toContain("departures");
+    expect(ids(timetable(time))).not.toContain("departures");
+  });
+
   it("puts the Widgets made for the source first", () => {
     const fits = ids(events);
     expect(fits.indexOf("agenda")).toBeLessThan(fits.indexOf("table"));
+  });
+});
+
+describe("connectedConfiguration", () => {
+  it("makes Daily Quote read the source instead of its built-in quotes", () => {
+    const definition = definitionFrom(catalog, "daily-quote");
+    const sayings = sourceShape("manual", [
+      { key: "quote", label: "Quote", type: "text" },
+      { key: "author", label: "Author", type: "text" },
+    ]);
+    expect(
+      connectedConfiguration(definition, widgetAuthoring(definition, catalog), {
+        id: "sayings",
+        name: "Sayings",
+        ...sayings,
+      }),
+    ).toMatchObject({
+      collection: "source",
+      dataSourceId: "sayings",
+      textField: "quote",
+      authorField: "author",
+    });
   });
 });

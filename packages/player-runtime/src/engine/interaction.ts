@@ -750,7 +750,9 @@ export class VisitorInteraction {
       this.wayBack =
         depth > 1 && !authored
           ? {
-              back: depth > 2,
+              // From the second page, Home does the same, unless a Widget on
+              // the first page keeps a search or a scroll position.
+              back: depth > 2 || Boolean(this.widgetViews[0]?.views.size),
               corner: resolveWayBackCorner(
                 layout?.interaction?.wayBack,
                 this.startCorner,

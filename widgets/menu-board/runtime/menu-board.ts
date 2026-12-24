@@ -7,11 +7,11 @@
  * and the responsive column layout; any records source with mappable
  * fields can feed it, never only one blessed source.
  *
- * Layout is container queries only: one section column by default, two on
- * wide frames, compact rows in short strips. Prices align on a tabular
- * baseline and format from their typed metadata in the screen locale.
+ * The shared price list of widget-kit owns the layout: it picks the columns
+ * for the box and the largest type at which the whole menu fits. Prices
+ * format from their typed metadata in the screen locale.
  */
-import { css, html, nothing, type TemplateResult } from "lit";
+import { html, type TemplateResult } from "lit";
 import {
   empty,
   failure,
@@ -27,7 +27,13 @@ import {
 } from "@tilecast/widget-sdk";
 import {
   boundText,
+  FitController,
+  GeometryController,
   formatWidgetValue,
+  priceList,
+  priceListAccent,
+  priceListStyles,
+  PriceListVisit,
   TilecastWidgetElement,
   emptyState,
   fieldRef,
@@ -50,6 +56,7 @@ export interface MenuBoardConfig {
   readonly showDividers: boolean;
   readonly background: string | null;
   readonly foreground: string | null;
+  readonly accent: string | null;
 }
 
 export interface MenuBoardItem {
@@ -123,6 +130,7 @@ export function parseMenuBoardConfig(
       // Author colors are optional; an invalid one is ignored, not fatal.
       background: parseHexColor(raw["background"]),
       foreground: parseHexColor(raw["foreground"]),
+      accent: parseHexColor(raw["accent"]),
     },
   };
 }
@@ -197,120 +205,35 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
 > {
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
-    css`
-      .menu {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        min-height: 0;
-        overflow: hidden;
-        padding: var(--tc-gutter);
-      }
-      .heading {
-        font-size: clamp(14px, min(7cqh, 4.6cqw), 120px);
-        font-weight: 650;
-        letter-spacing: -0.01em;
-        line-height: 1.2;
-        margin-bottom: min(2.4cqh, 2.4cqw);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .sections {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: min(3.2cqh, 3.2cqw);
-        min-height: 0;
-        overflow: hidden;
-      }
-      .section-name {
-        font-size: clamp(11px, min(4.6cqh, 3.2cqw), 84px);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--tc-color-fg-subtle);
-        margin-bottom: min(1.2cqh, 1.2cqw);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .item {
-        display: flex;
-        align-items: baseline;
-        gap: min(2cqh, 2cqw);
-        min-width: 0;
-        padding: min(1.4cqh, 1.4cqw) 0;
-      }
-      .menu[data-dividers] .item + .item {
-        border-top: var(--tc-stroke) solid var(--tc-color-separator);
-      }
-      .dish {
-        flex: 1 1 auto;
-        min-width: 0;
-      }
-      .title {
-        font-size: clamp(12px, min(5.6cqh, 3.8cqw), 96px);
-        font-weight: 600;
-        line-height: 1.25;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .description {
-        font-size: clamp(10px, min(4.2cqh, 2.9cqw), 68px);
-        font-weight: 500;
-        color: var(--tc-color-fg-muted);
-        line-height: 1.35;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .price {
-        flex: none;
-        font-size: clamp(12px, min(5.2cqh, 3.4cqw), 88px);
-        font-weight: 650;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-      .menu[data-density="compact"] .item {
-        padding: min(0.7cqh, 0.7cqw) 0;
-      }
-      .menu[data-density="compact"] .description {
-        display: none;
-      }
-
-      /* Wide frame: sections flow into two columns. */
-      @container tc-widget (min-width: 900px) {
-        .sections {
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          column-gap: 5cqw;
-          align-items: start;
-        }
-      }
-
-      :host([data-interactive]) .heading {
-        flex: none;
-      }
-
-      /* Small Layout zone: titles and prices only, first items. */
-      @container tc-widget (max-height: 150px) or (max-width: 200px) {
-        .description,
-        .section-name {
-          display: none;
-        }
-        :host(:not([data-interactive])) .item:nth-child(n + 5) {
-          display: none;
-        }
-        .item {
-          padding: min(1cqh, 1cqw) 0;
-        }
-      }
-    `,
+    priceListStyles,
   ];
 
+  private readonly visit = new PriceListVisit(this);
+
+  protected override visitorView(): Record<string, unknown> {
+    return this.visit.view();
+  }
+
+  protected override resumeView(view: Record<string, unknown>): void {
+    this.visit.resume(view);
+  }
+
+  private readonly geometry = new GeometryController(this);
+  private readonly fitting = new FitController(this, {
+    target: () =>
+      this.renderRoot.querySelector<HTMLElement>(
+        ".price-list:not([data-scrolls])",
+      ),
+    minimum: 0.15,
+  });
+
   protected override themeOverrides(config: MenuBoardConfig) {
-    return { background: config.background, foreground: config.foreground };
+    return {
+      background: config.background,
+      foreground: config.foreground,
+      accent:
+        config.accent ?? priceListAccent(this.context.theme, config.background),
+    };
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -329,51 +252,39 @@ export class TilecastMenuBoardWidget extends TilecastWidgetElement<
         locale,
       });
     };
-    const sections = groupMenuSections(
-      data.items,
-      data.fields,
-      this.config.categoryField,
-      locale,
+    const { config } = this;
+    void this.fitting;
+    return priceList(
+      {
+        heading: config.heading,
+        compact: config.density === "compact",
+        leaders: config.showDividers,
+        ...(this.interactive
+          ? {
+              browse: this.visit.browse(!this.offers("select"), () =>
+                this.resetPosition(),
+              ),
+            }
+          : {}),
+        sections: groupMenuSections(
+          data.items,
+          data.fields,
+          config.categoryField,
+          locale,
+        ).map((section) => ({
+          title: section.category,
+          items: section.items
+            .map((item) => ({
+              id: item.id,
+              title: cell(item, config.titleField),
+              description: cell(item, config.descriptionField),
+              about: cell(item, config.descriptionField),
+              price: cell(item, config.priceField),
+            }))
+            .filter((item) => item.title || item.description || item.price),
+        })),
+      },
+      this.geometry.size,
     );
-    return html`<div
-      class="menu"
-      data-density=${this.config.density}
-      ?data-dividers=${this.config.showDividers}
-    >
-      ${
-        this.config.heading
-          ? html`<div class="heading">${this.config.heading}</div>`
-          : nothing
-      }
-      <div class="sections" data-tc-scroller data-tc-rows>
-        ${sections.map(
-          (section) =>
-            html`<section>
-              ${
-                section.category
-                  ? html`<div class="section-name">${section.category}</div>`
-                  : nothing
-              }
-              ${section.items.map((item) => {
-                const title = cell(item, this.config.titleField);
-                const description = cell(item, this.config.descriptionField);
-                const price = cell(item, this.config.priceField);
-                if (!title && !description && !price) return nothing;
-                return html`<div class="item" data-tc-item=${item.id}>
-                  <div class="dish">
-                    ${title ? html`<div class="title">${title}</div>` : nothing}
-                    ${
-                      description
-                        ? html`<div class="description">${description}</div>`
-                        : nothing
-                    }
-                  </div>
-                  ${price ? html`<div class="price">${price}</div>` : nothing}
-                </div>`;
-              })}
-            </section>`,
-        )}
-      </div>
-    </div>`;
   }
 }

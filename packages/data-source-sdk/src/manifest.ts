@@ -151,6 +151,10 @@ export const dataSourceManifestSchema = z
     adapterId: z.enum(ADAPTER_IDS),
     fetch: fetchSchema.optional(),
     refreshBehavior: z.enum(["manual", "interval"]).optional(),
+    // How a manual_records list is ordered for Players. "next_yearly" puts
+    // the row whose date comes round next first and reorders each day, so
+    // the first rows, and their images, are always the nearest ones.
+    recordOrder: z.enum(["next_yearly"]).optional(),
     // Compatibility metadata the release already attaches to definitions
     // (every current manual_*/http_records definition requires manifest
     // v13); a migrated module keeps its flag so behavior never changes.

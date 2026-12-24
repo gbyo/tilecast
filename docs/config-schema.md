@@ -42,6 +42,10 @@ A field has a `key`, a `label`, and a `control`. These members are optional:
 (`acceptedDataSourceKinds`, `requiredFields`, `dataSourceFieldTypes`,
 `dataSourceKey`) belong to Widgets.
 
+`preserveWhitespace` also belongs to Widgets, and only to a `text` control. The
+normalizer then keeps the spaces around the value and counts them in the length.
+Use it for a value that must stay exact, such as a network name or a password.
+
 ### Controls
 
 `text`, `multiline_text`, `number`, `integer`, `boolean`, `select`, `color`,
@@ -96,7 +100,8 @@ enforces.
 ## Value normalization
 
 `Normalize` (Go) and `normalizeConfigValues` (TypeScript) check a configuration
-document against a field list. They apply defaults, trim text, lowercase IDs,
+document against a field list. They apply defaults, trim text (unless the field
+sets `preserveWhitespace`), lowercase IDs,
 write datetimes in UTC, sort weekdays, and refuse unknown keys. They refuse a
 value for a `secret` field. A `connection` value must be a record ID.
 

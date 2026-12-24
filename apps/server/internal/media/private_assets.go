@@ -211,9 +211,16 @@ func (s *Service) SoftDeletePrivateAsset(ctx context.Context, pluginID string, a
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := s.softDeletePrivateAssetTx(ctx, tx, pluginID, assetID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+func (s *Service) softDeletePrivateAssetTx(ctx context.Context, tx pgx.Tx, pluginID string, assetID uuid.UUID) error {
 	var origin string
 	var owner *string
-	err = tx.QueryRow(ctx, `SELECT origin,owning_plugin FROM assets WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, assetID).Scan(&origin, &owner)
+	err := tx.QueryRow(ctx, `SELECT origin,owning_plugin FROM assets WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, assetID).Scan(&origin, &owner)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -226,10 +233,8 @@ func (s *Service) SoftDeletePrivateAsset(ctx context.Context, pluginID string, a
 	if _, err := tx.Exec(ctx, `UPDATE assets SET processing_status='deleting',deleted_at=now(),updated_at=now() WHERE id=$1`, assetID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO media_jobs(id,asset_id,kind,status) VALUES($1,$2,'delete_asset_files','queued') ON CONFLICT DO NOTHING`, uuid.New(), assetID); err != nil {
-		return err
-	}
-	return tx.Commit(ctx)
+	_, err = tx.Exec(ctx, `INSERT INTO media_jobs(id,asset_id,kind,status) VALUES($1,$2,'delete_asset_files','queued') ON CONFLICT DO NOTHING`, uuid.New(), assetID)
+	return err
 }
 
 // Private plugin-managed attachments live here because core owns bytes,

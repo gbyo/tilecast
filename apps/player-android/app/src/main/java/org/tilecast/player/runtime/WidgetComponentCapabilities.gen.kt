@@ -15,20 +15,28 @@ object WidgetComponentCapabilities {
     val COMPONENT_PRESENTATION_SCHEMAS: List<Int> = listOf(2, 3)
 
     val WIDGET_COMPONENT_CAPABILITIES: Map<String, Int> = mapOf(
+        "widget.bellschedule.bell-schedule" to 1,
         "widget.menuboard.menu" to 1,
+        "widget.nowserving.now-serving" to 1,
         "widget.roomsign.room-sign" to 1,
         "widget.tilecast.agenda" to 1,
         "widget.tilecast.alert-banner" to 1,
+        "widget.tilecast.calendar-grid" to 1,
         "widget.tilecast.cards" to 1,
+        "widget.tilecast.celebrations" to 1,
         "widget.tilecast.chart" to 1,
         "widget.tilecast.clock" to 2,
         "widget.tilecast.countdown" to 1,
+        "widget.tilecast.daily-quote" to 1,
+        "widget.tilecast.departures" to 1,
+        "widget.tilecast.directory" to 1,
         "widget.tilecast.event-scroller" to 1,
         "widget.tilecast.image-notice" to 1,
         "widget.tilecast.list" to 1,
         "widget.tilecast.menu-board" to 1,
         "widget.tilecast.metrics" to 1,
-        "widget.tilecast.news" to 1,
+        "widget.tilecast.news" to 2,
+        "widget.tilecast.opening-hours" to 1,
         "widget.tilecast.progress" to 1,
         "widget.tilecast.qr-code" to 1,
         "widget.tilecast.spotlight" to 1,
@@ -38,5 +46,7 @@ object WidgetComponentCapabilities {
         "widget.tilecast.ticker" to 1,
         "widget.tilecast.timeline" to 1,
         "widget.tilecast.weather" to 2,
+        "widget.tilecast.wifi" to 1,
+        "widget.tilecast.word-clock" to 1,
     )
 }

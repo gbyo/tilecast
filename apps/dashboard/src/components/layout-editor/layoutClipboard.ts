@@ -86,6 +86,35 @@ export function useLayoutClipboard(userId?: string): LayoutClipboard | null {
   return useMemo(() => parse(value, userId), [value, userId]);
 }
 
+export interface LayerReference {
+  kind: "asset" | "playlist" | "layout" | "dataSource" | "font";
+  id: string;
+}
+
+/**
+ * Everything that a layer shows or opens. The Server refuses to save a draft
+ * that names something which does not exist.
+ */
+export function layerReferences(item: LayoutPlacement): LayerReference[] {
+  const actions = [
+    item.interaction?.on.activate,
+    ...Object.values(item.widgetInput?.on ?? {}),
+  ];
+  const references: [LayerReference["kind"], string | undefined][] = [
+    ["asset", item.assetId ?? item.widgetId],
+    ["playlist", item.playlistId],
+    ["dataSource", item.primitive?.binding?.dataSourceId],
+    ["font", item.primitive?.fontId],
+    ...actions.flatMap(
+      (action): [LayerReference["kind"], string | undefined][] => [
+        ["layout", action?.layoutId],
+        ["playlist", action?.playlistId],
+      ],
+    ),
+  ];
+  return references.flatMap(([kind, id]) => (id ? [{ kind, id }] : []));
+}
+
 const NUDGE = 20;
 
 /** The layers as new ones for `document`, in the proportions of its canvas. */

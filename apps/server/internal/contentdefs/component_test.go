@@ -362,3 +362,28 @@ func TestAlertBannerAndStatusKeepDistinctPurposes(t *testing.T) {
 		t.Errorf("status must stay a panel without a strip frame: %+v", status.Authoring.Preview.RecommendedFrame)
 	}
 }
+
+func TestComponentConfigVersionsValidation(t *testing.T) {
+	definitions := MustLoad()
+	news, ok := definitions.Widget("news")
+	if !ok || news.Component == nil || news.Component.ConfigVersions == nil {
+		t.Fatal("news component has no configVersions")
+	}
+	for name, mutate := range map[string]func(*ComponentConfigVersions){
+		"base at version":    func(v *ComponentConfigVersions) { v.Base = 2 },
+		"unknown key":        func(v *ComponentConfigVersions) { v.Rules[0].Key = "nope" },
+		"rule above version": func(v *ComponentConfigVersions) { v.Rules[0].Version = 3 },
+		"no values":          func(v *ComponentConfigVersions) { v.Rules[0].Equals = nil },
+	} {
+		definition := news
+		spec := *news.Component
+		versions := *spec.ConfigVersions
+		versions.Rules = append([]ComponentVersionRule(nil), versions.Rules...)
+		mutate(&versions)
+		spec.ConfigVersions = &versions
+		definition.Component = &spec
+		if err := validateComponent(definition); err == nil {
+			t.Fatalf("%s was accepted", name)
+		}
+	}
+}

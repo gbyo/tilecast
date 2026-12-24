@@ -1,0 +1,310 @@
+{
+  "$schema": "../../../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "bell_schedule_bell-schedule",
+  "version": 1,
+  "name": "Bell Schedule",
+  "description": "Show the class period, the time left, and the rest of the school day.",
+  "category": "Information",
+  "icon": "bell",
+  "keywords": ["school", "class", "period", "timetable", "countdown"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Bell schedule",
+        "description": "The Bell Schedule feed of one school.",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["startField", "endField"]
+        }
+      },
+      {
+        "key": "nameField",
+        "label": "Period name field",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "name",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "semanticRole": "title"
+        }
+      },
+      {
+        "key": "startField",
+        "label": "Start field",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["datetime"],
+        "default": "start",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "semanticRole": "start"
+        }
+      },
+      {
+        "key": "endField",
+        "label": "End field",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["datetime"],
+        "default": "end",
+        "ui": {
+          "section": "data",
+          "order": 4,
+          "semanticRole": "end"
+        }
+      },
+      {
+        "key": "kindField",
+        "label": "Kind field",
+        "description": "A record of the kind \"closed\" marks a day without classes.",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "kind",
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "semanticRole": "category"
+        }
+      },
+      {
+        "key": "dayTypeField",
+        "label": "Day type field",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "dayType",
+        "ui": {
+          "section": "data",
+          "order": 6
+        }
+      },
+      {
+        "key": "timeZoneField",
+        "label": "Time zone field",
+        "description": "Times and days are read in the school's zone. Without one, they are read in the organization's zone.",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "timezone",
+        "ui": {
+          "section": "data",
+          "order": 7
+        }
+      },
+      {
+        "key": "countdown",
+        "label": "Time left",
+        "control": "select",
+        "options": [
+          {
+            "value": "seconds",
+            "label": "Minutes and seconds"
+          },
+          {
+            "value": "minutes",
+            "label": "Minutes"
+          }
+        ],
+        "default": "seconds",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "showDay",
+        "label": "Show the whole day",
+        "description": "List the day's periods where there is room.",
+        "control": "boolean",
+        "default": true,
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "passingLabel",
+        "label": "Between classes",
+        "control": "text",
+        "maxLength": 40,
+        "default": "Passing period",
+        "ui": {
+          "section": "content",
+          "order": 3
+        }
+      },
+      {
+        "key": "beforeLabel",
+        "label": "Before school",
+        "control": "text",
+        "maxLength": 40,
+        "default": "Before school",
+        "ui": {
+          "section": "content",
+          "order": 4
+        }
+      },
+      {
+        "key": "afterLabel",
+        "label": "After school",
+        "control": "text",
+        "maxLength": 40,
+        "default": "School is out",
+        "ui": {
+          "section": "content",
+          "order": 5
+        }
+      },
+      {
+        "key": "nextLabel",
+        "label": "Next",
+        "control": "text",
+        "maxLength": 40,
+        "default": "Next",
+        "ui": {
+          "section": "content",
+          "order": 6
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 1
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 2
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 3
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "nameField": "name",
+    "startField": "start",
+    "endField": "end",
+    "kindField": "kind",
+    "dayTypeField": "dayType",
+    "timeZoneField": "timezone",
+    "countdown": "seconds",
+    "showDay": true,
+    "passingLabel": "Passing period",
+    "beforeLabel": "Before school",
+    "afterLabel": "School is out",
+    "nextLabel": "Next",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "layout.surface": 1,
+    "layout.column": 1,
+    "content.text": 1,
+    "binding.core": 2
+  },
+  "emptyStateBehavior": "text",
+  "deprecation": {},
+  "component": {
+    "type": "bellschedule.bell-schedule",
+    "version": 1,
+    "tagName": "tc-widget-bellschedule-bell-schedule",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "nameField": {
+        "$config": "nameField",
+        "default": "name"
+      },
+      "startField": {
+        "$config": "startField",
+        "default": "start"
+      },
+      "endField": {
+        "$config": "endField",
+        "default": "end"
+      },
+      "kindField": {
+        "$config": "kindField",
+        "default": "kind"
+      },
+      "dayTypeField": {
+        "$config": "dayTypeField",
+        "default": "dayType"
+      },
+      "timeZoneField": {
+        "$config": "timeZoneField",
+        "default": "timezone"
+      },
+      "countdown": {
+        "$config": "countdown",
+        "default": "seconds"
+      },
+      "showDay": {
+        "$config": "showDay",
+        "default": true
+      },
+      "passingLabel": {
+        "$config": "passingLabel",
+        "default": "Passing period"
+      },
+      "beforeLabel": {
+        "$config": "beforeLabel",
+        "default": "Before school"
+      },
+      "afterLabel": {
+        "$config": "afterLabel",
+        "default": "School is out"
+      },
+      "nextLabel": {
+        "$config": "nextLabel",
+        "default": "Next"
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "render"
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

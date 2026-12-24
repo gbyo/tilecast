@@ -24,6 +24,9 @@ Choose by what you want people to see. The **Works with** column says what kind 
 | Widget             | Use it to show                                                                             | Works with                                                         |
 | ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
 | **Clock**          | The current time, in a **Standard**, **Minimal**, or **Analog** style.                     | No Data Source.                                                    |
+| **Word Clock**     | The time spelled out in a grid of letters, in English, Spanish, or French.                 | No Data Source.                                                    |
+| **Wi-Fi**          | A network name, its password, and a code that joins the network.                           | No Data Source.                                                    |
+| **Daily Quote**    | One quote or fact each day or each hour.                                                   | No Data Source, or a list with one quote in each row.              |
 | **QR Code**        | A scannable link or text, with an optional heading and instruction.                        | No Data Source.                                                    |
 | **List**           | Short rows, each with main and secondary text, such as announcements or a staff directory. | Any records source.                                                |
 | **Table**          | Rows and columns that people compare, such as a bus schedule or game results.              | Any records source. You choose the columns.                        |
@@ -34,14 +37,19 @@ Choose by what you want people to see. The **Works with** column says what kind 
 | **Status**         | A current status, severity, message, and optional effective or expiry time.                | An object source, such as Status Message.                          |
 | **Alert Banner**   | One urgent message in a shallow horizontal strip, such as a closure or severe alert.       | An object source with a message field. Severity is optional.       |
 | **Agenda**         | Events shown as an agenda, a current and next view, or a schedule board.                   | A Calendar, Events, or another source with a start date or time.   |
+| **Calendar**       | A month, the next five weeks, a week, or a day.                                            | A Calendar, Events, or another source with dates. Works empty too. |
+| **Celebrations**   | Birthdays, work anniversaries, and new people.                                             | Celebrations, or another list with a name and a date.              |
+| **Departures**     | The next buses, trains, or trams from a stop.                                              | Transit, or a timetable with a destination and a departure time.   |
+| **Opening Hours**  | Whether you are open now, and the hours of the week.                                       | Opening Hours, or a list with days and times.                      |
+| **Directory**      | People, rooms, or tenants, grouped by floor or department.                                 | Directory, or another list with a name in each row.                |
 | **Event Scroller** | A scrolling event board with a fixed heading, or a horizontal rail in a short, wide zone.  | Any records source with event titles and start dates or times.     |
-| **Weather**        | Current conditions and a forecast of several days.                                         | A Weather Data Source.                                             |
+| **Weather**        | Current conditions, the next hours, and a forecast of several days.                        | A Weather Data Source.                                             |
 
 A **records source** is any Data Source that provides rows of fields, such as a feed, a CSV file, a Google Sheet, a Manual Table, or a plugin source like Forms. See [Connect a Data Source](../../data-sources/).
 
 Cards can show a managed image when **Image field** uses an asset field and the Player can use the image. Extra or unavailable images stay hidden. The [Widgets V2 contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md#6-manifest-v16-and-v17-component-presentations) defines the image grant limit.
 
-News shows text only. It doesn't show article images.
+News shows text only unless you choose the **Pictures** style. See [Show news with pictures](#show-news-with-pictures).
 
 Status is a panel. **Alert Banner** is the Widget for shallow horizontal Layout bands. It needs only a message; a severity badge and a label appear when your source has them. When you place it in a Layout, Studio keeps its wide, shallow shape and sizes it to the canvas. Agenda has **Agenda**, **Now and next**, and **Schedule board** styles. A **web App** shows a page or a document as it appears online; see [Website Apps](../../website-content/). The [content definition reference](../../reference/content-definitions/) lists everything your Tilecast version includes. For the exact saved-provider mappings, see the [Widgets V2 catalog contract](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2-catalog.md).
 
@@ -58,6 +66,60 @@ Studio no longer offers feed-specific Widgets, such as **Custom RSS**, **Atom Fe
 If you already have the data, open **By Data Source** at the top of **Create Widget** and choose the Data Source. Studio lists only the Widgets that can show it, with the closest matches first. Select **Preview with this data** to see each Widget with your own data.
 
 The Widget you choose opens with that Data Source already connected and its fields mapped. The Widget isn't saved until you select **Save Widget**.
+
+### Show a calendar
+
+Choose **Calendar** and pick a **View**: **Month**, **Next five weeks**, **Week**, or **Day**. The Widget changes its arrangement to fit the space, so a month in a narrow zone becomes a small calendar with a list of what's next.
+
+A connected iCalendar feed provides events from yesterday through the next 90 days. Earlier days in the month stay empty. For a full month of past events, use an **Events** source or a table you keep in Studio.
+
+### Celebrate birthdays and anniversaries
+
+1. Create a **Celebrations** Data Source and add a row for each person. It holds up to 100 rows; for a longer list, use a CSV file or a Google Sheet with a name, a date, and an occasion column.
+2. For a birthday, any year works. For a work anniversary or a new person, enter the start date.
+3. Create a **Celebrations** Widget and choose that Data Source.
+
+Names and dates go to every screen that uses the list. Leave out birth years: the Widget never shows an age. A new person shows for their first seven days. When nobody is in range, turn on skipping in the Playlist, or set an **Empty message**.
+
+To show photos, add a **Photo** to each person's row. Screens receive the photos of the 16 people whose dates are nearest. Everyone else gets the icon of the occasion.
+
+### Show the next departures
+
+1. Create a **Transit** Data Source for your stop.
+2. Create a **Departures** Widget and choose that Data Source.
+3. Set **Walking time** to the minutes it takes to reach the stop. Departures that leave sooner stay hidden.
+
+A screen that loses its connection keeps counting down to the departures it already has. It can't learn about new delays until it reconnects.
+
+### Show opening hours
+
+1. Create an **Opening Hours** Data Source and add a row for each day. A row can also cover all weekdays or the whole weekend. For a lunch break, add two rows for the same day.
+2. For a holiday, add a row with a **Date**. It replaces the usual hours of that day. Leave the times empty if you are closed.
+3. Create an **Opening Hours** Widget and choose that Data Source.
+
+The Widget uses the screen's time zone to say whether you are open. **Special days ahead** sets how early it lists dates with other hours.
+
+### Show a directory
+
+Choose **Directory** and connect a **Directory** source, a Google Sheet, or a CSV file. Set **Group field** to put rows under a floor or a department. A list that doesn't fit turns pages by itself; **Seconds per page** sets how long each page stays.
+
+### Show news with pictures
+
+1. Open the **RSS / Atom Feed** Data Source and turn on **Store pictures on the Server**. Check first that the publisher's terms allow you to copy and show its pictures.
+2. Open the **News** Widget and set **Style** to **Pictures**.
+3. Under **Picture field**, choose **Picture**.
+
+The Widget shows up to five stories. A story without a picture shows its headline and details. A feed has pictures only if the publisher includes them.
+
+### Share guest Wi-Fi
+
+Choose **Wi-Fi** and enter the network name and password exactly as they are set on your network. Anyone who can see the screen can join, so use a guest network. Turning off **Show the password** hides the text, but the code still contains it.
+
+### Show hourly weather
+
+In a **Weather** Widget, set **Hourly forecast** to the number of hours to show, up to 12. The first hour is the current one.
+
+You can also show colored icons, sunrise and sunset, and the chance of rain for each day. The forecast gives a chance of rain only in the Nordic countries. Elsewhere, the days show the expected amount instead.
 
 ### Show a scrolling event board
 
@@ -106,7 +168,20 @@ for the exact time and movement rules.
 
 There is no one pixel breakpoint shared by every Widget. Each Widget adapts to its own bounds and may hide secondary fields or change arrangement at different sizes. Use **Wide strip**, **Tall sidebar**, **Small zone**, or **Custom size** in the live preview at the dimensions you plan to use instead of designing around a universal breakpoint.
 
-Tilecast's built-in Widgets use the bundled Tilecast typeface and the styles exposed by that Widget. They do not load an arbitrary uploaded font or Google Font. Layout text has its own small built-in font list; see [Build a Layout](../../layouts/#plan-for-canvas-size-and-tv-edges).
+Built-in Widgets use the Tilecast typeface. Calendar, Celebrations, Countdown, Daily Quote, Departures, Directory, News, Opening Hours, Weather, Wi-Fi, and Word Clock also have a **Font** setting for a family from your organization's [font library](../../administration/fonts/).
+
+### Show a menu with prices
+
+**Menu Board** groups items under their category and joins each name to its
+price. It chooses the number of columns and the type size for you: a short menu
+fills the screen, and a long one still shows every item. In a small zone it
+leaves out the descriptions, and in a strip it also leaves out the heading. For
+a menu that must be read from across a counter, split a long list between two
+screens or two Layout zones.
+
+Under **Style**, **Section color** changes the category names and **Price dots**
+turns off the dots between names and prices. **Compact** density leaves out the
+descriptions and closes up the rows.
 
 ### Save your Widget
 
@@ -244,7 +319,7 @@ Current Linux Players and Tilecast Edge show the Widgets in the table above the 
 
 Android Players, and Linux Players that haven't been updated, show a compatibility version instead. It shows the same information, but it can look different from the preview. For example, the Clock shows the time on its own, without the chosen style. To see the current design, [update the Player](../../players/update-a-player/).
 
-**News**, **QR Code**, and **Event Scroller** have no compatibility version. Tilecast won't assign them to a screen whose Player can't show them. Use a current Linux Player or Tilecast Edge for these Widgets. For the technical rules, see [Widgets V2](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md).
+**News**, **QR Code**, **Event Scroller**, **Calendar**, **Celebrations**, **Daily Quote**, **Wi-Fi**, **Word Clock**, **Departures**, **Opening Hours**, and **Directory** have no compatibility version. Tilecast won't assign them to a screen whose Player can't show them. Use a current Linux Player or Tilecast Edge for these Widgets. For the technical rules, see [Widgets V2](https://github.com/gbyo/tilecast/blob/main/docs/widgets-v2.md).
 
 ## Reuse a Widget
 

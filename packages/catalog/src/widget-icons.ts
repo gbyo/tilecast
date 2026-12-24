@@ -1,6 +1,8 @@
 import {
   AppWindow,
   Blocks,
+  Building2,
+  Bus,
   CalendarDays,
   ChartColumn,
   Clock,
@@ -15,13 +17,16 @@ import {
   Palette,
   Presentation,
   QrCode,
+  Quote,
   Sheet,
   SquarePlay,
   Table,
   Timer,
   TriangleAlert,
   Type,
+  Users,
   Utensils,
+  Wifi,
   type LucideIcon,
 } from "lucide-react";
 
@@ -29,6 +34,8 @@ import {
 const icons: Record<string, LucideIcon> = {
   airtable: Table,
   alert: TriangleAlert,
+  building: Building2,
+  bus: Bus,
   calendar: CalendarDays,
   "calendar-clock": CalendarDays,
   canva: Palette,
@@ -48,12 +55,15 @@ const icons: Record<string, LucideIcon> = {
   notion: FileText,
   "power-bi": ChartColumn,
   qr_code: QrCode,
+  quote: Quote,
   smartsheet: Sheet,
   table: Table,
   tableau: ChartColumn,
   text: Type,
   timer: Timer,
+  users: Users,
   utensils: Utensils,
+  wifi: Wifi,
   youtube: SquarePlay,
 };
 

@@ -1,0 +1,104 @@
+/* Bell Schedule's countdown bar. The host places the strip container and
+   sets its height; the bar fills it and slides in from below. */
+.tc-bell-schedule {
+  --tc-bell-bg: rgba(12, 20, 32, 0.97);
+  --tc-bell-accent: #8ab8ff;
+  --tc-bell-fill: rgba(138, 184, 255, 0.16);
+  position: absolute;
+  display: flex;
+  visibility: hidden;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3%;
+  overflow: hidden;
+  background: var(--tc-bell-bg);
+  color: #fff;
+  font-family: var(--tc-font-ui, sans-serif);
+  font-size: var(--tc-bell-schedule-size, 30px);
+  font-weight: 500;
+  letter-spacing: 0.002em;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateY(100%);
+  transition:
+    transform 240ms ease,
+    background-color 400ms ease;
+}
+.tc-bell-schedule--visible {
+  visibility: visible;
+  transform: translateY(0);
+}
+.tc-bell-schedule--single {
+  justify-content: center;
+}
+.tc-bell-schedule--warning {
+  --tc-bell-bg: rgba(48, 28, 4, 0.97);
+  --tc-bell-accent: #fbbf24;
+  --tc-bell-fill: rgba(251, 191, 36, 0.2);
+}
+.tc-bell-schedule__now,
+.tc-bell-schedule__next {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tc-bell-schedule__now {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.tc-bell-schedule__next {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: 1.5em;
+  font-size: 0.78em;
+}
+.tc-bell-schedule--single .tc-bell-schedule__next {
+  display: none;
+}
+.tc-bell-schedule__name {
+  font-weight: 700;
+}
+.tc-bell-schedule__words {
+  color: rgba(255, 255, 255, 0.76);
+}
+.tc-bell-schedule__value {
+  font-size: 1.12em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+/* The fill empties toward the left as the bell comes closer. Its top edge is
+   brighter, so progress reads from across a hallway. */
+.tc-bell-schedule__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  z-index: 0;
+  box-sizing: border-box;
+  border-top: 3px solid var(--tc-bell-accent);
+  background: var(--tc-bell-fill);
+  transition: width 960ms linear;
+}
+/* A portrait screen has room for the time left, not for the next period. */
+@media (max-aspect-ratio: 1/1) {
+  .tc-bell-schedule {
+    justify-content: center;
+  }
+  .tc-bell-schedule__next {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-bell-schedule,
+  .tc-bell-schedule__fill {
+    transition: none;
+  }
+}

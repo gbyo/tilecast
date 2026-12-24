@@ -170,8 +170,8 @@ type Gradient struct {
 	Type  string `json:"type"`
 	Color string `json:"color"`
 	// Angle is the direction of a linear gradient, in degrees clockwise from
-	// upward.
-	Angle float64 `json:"angle,omitempty"`
+	// upward. An absent angle points downward, so zero must be stored.
+	Angle *float64 `json:"angle,omitempty"`
 }
 
 // Shadow is drawn under a placement. Lengths are in canvas units.

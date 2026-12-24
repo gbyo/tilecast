@@ -17,6 +17,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/database"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/extensions/services"
 	"github.com/tilecast/tilecast/apps/server/internal/fonts"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/media"
@@ -110,6 +111,11 @@ func newTestServices(t *testing.T, pool *pgxpool.Pool) Services {
 	playlistService.SetScheduling(schedulingService)
 	settingsService := settings.NewService(pool, deviceService, settings.HardLimits{MaxUploadBytes: 10737418240, MaxTakeoverMinutes: 24 * 60, MaxWebsiteTimeout: 120, MaxPrefetchDays: 14})
 	schedulingService.SetOrganizationSettingsProvider(settingsService)
+	pluginService.SetServiceCaller(services.NewDispatcher(services.Dependencies{
+		DB: pool, Devices: deviceService, Playlists: playlistService, Layouts: layoutService,
+		Media: mediaService, Scheduling: schedulingService, Settings: settingsService,
+		Shared: pluginService.Shared(), Plugins: pluginService,
+	}))
 	campaignService := campaigns.NewService(pool, deviceService)
 	campaignService.SetPresentationChecker(playlistService)
 	campaignService.SetScheduler(schedulingService)
@@ -208,7 +214,7 @@ func TestSeedScenariosAreDeterministicAndRerunnable(t *testing.T) {
 		t.Fatalf("open intervals on simulated screens = %d, want 0 (err %v)", openOnSimulated, err)
 	}
 	assertCount(t, pool, `SELECT count(*) FROM screen_state_intervals WHERE started_at>now()`, 0)
-	want := map[string]int{"users": 4, "locations": 4, "screens": 13, "screen_groups": 4, "screen_group_memberships": 10, "playlists": 5, "layouts": 2, "schedules": 3, "campaigns": 1, "content_tags": 4, "assets": 10, "plugin_installations": 3}
+	want := map[string]int{"users": 4, "locations": 4, "screens": 13, "screen_groups": 4, "screen_group_memberships": 10, "playlists": 5, "layouts": 2, "schedules": 3, "campaigns": 1, "content_tags": 4, "assets": 10, "plugin_installations": 6}
 	for table, count := range want {
 		if before[table] != count {
 			t.Errorf("%s = %d, want %d", table, before[table], count)

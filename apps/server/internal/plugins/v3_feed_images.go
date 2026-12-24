@@ -1,11 +1,9 @@
 package plugins
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"errors"
-	"image"
 	"net/http"
 	"net/url"
 	"strings"
@@ -30,9 +28,7 @@ import (
 
 // Feed image bounds and timings.
 const (
-	feedImageMaxBytes  = 8 << 20
-	feedImageMaxSide   = 8192
-	feedImageMaxPixels = 40_000_000
+	feedImageMaxBytes  = media.RemoteImageMaxBytes
 	feedImageTimeout   = 30 * time.Second
 	feedImageLease     = 2 * time.Minute
 	feedImageBatch     = 10
@@ -280,27 +276,12 @@ func (s *Service) fetchFeedImage(ctx context.Context, job imageJob) ([]byte, str
 // checkFeedImage sniffs the bytes, never the Content-Type, and reads only
 // the image header to bound the dimensions before anything decodes pixels.
 func checkFeedImage(data []byte) (string, bool) {
-	if len(data) == 0 {
-		return ImageInvalid, false
-	}
-	header := data
-	if len(header) > 512 {
-		header = header[:512]
-	}
-	detected, err := media.DetectType(header)
-	if err != nil || detected.AssetType != "image" {
-		return ImageInvalid, false
-	}
-	config, _, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return ImageInvalid, false
-	}
-	if config.Width > feedImageMaxSide || config.Height > feedImageMaxSide || config.Width*config.Height > feedImageMaxPixels {
+	switch err := media.CheckRemoteImage(data); {
+	case errors.Is(err, media.ErrRemoteImageTooLarge):
 		return ImageTooLarge, false
+	case err != nil:
+		return ImageInvalid, false
 	}
-	// The header is all the host reads. media.InspectImage decodes every
-	// frame of a GIF, and a few compressed kilobytes can stand for gigabytes
-	// of frames, so the feed boundary never calls it.
 	return "", false
 }
 

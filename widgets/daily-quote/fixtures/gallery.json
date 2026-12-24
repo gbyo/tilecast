@@ -1,0 +1,23 @@
+{
+  "name": "Gallery",
+  "description": "A short quote on a warm background.",
+  "configuration": {
+    "collection": "quotes",
+    "dataSourceId": "",
+    "textField": "",
+    "authorField": "",
+    "change": "day",
+    "heading": "",
+    "backgroundColor": "#F6EFE3",
+    "foregroundColor": "#2B2118",
+    "accentColor": "#B4532A"
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready",
+  "frame": {
+    "width": 480,
+    "height": 270
+  }
+}

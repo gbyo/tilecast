@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Opslaan",
+    "cancel": "Annuleren"
+  },
+  "page": {
+    "new": "Nieuwe wachtrij",
+    "emptyTitle": "Voeg je eerste wachtrij toe",
+    "emptyBody": "Stem de wachtrij af op je nummerrol en roep nummers op vanaf elke computer, tablet of telefoon.",
+    "off": "Uit",
+    "oneCounter": "Eén balie",
+    "now": "Nu aan de beurt",
+    "next": "Volgende",
+    "before": "Eerdere oproepen",
+    "noneBefore": "Vandaag geen eerdere oproepen.",
+    "noneToday": "Vandaag nog geen oproepen.",
+    "openCounter": "Baliepagina openen",
+    "addWidget": "Aan een scherm toevoegen",
+    "edit": "Bewerken",
+    "editNamed": "{{name}} bewerken"
+  },
+  "next": {
+    "open": "Volgend nummer wijzigen",
+    "body": "{{name}} gaat verder vanaf dit nummer.",
+    "number": "Volgend nummer",
+    "range": "Van {{first}} tot {{last}}, zonder de letters.",
+    "clear": "Eerdere oproepen van schermen verwijderen",
+    "saved": "{{number}} is de volgende."
+  },
+  "counter": {
+    "title": "Nu aan de beurt",
+    "queue": "Wachtrij",
+    "counter": "Balie",
+    "choose": "Kies je balie",
+    "chooseFirst": "Kies bovenaan je balie om te beginnen.",
+    "studio": "Terug naar Studio",
+    "serving": "Nu aan de beurt",
+    "servingAt": "Nu aan de beurt bij {{counter}}",
+    "callNext": "{{number}} oproepen",
+    "again": "Opnieuw oproepen",
+    "againNamed": "{{number}} opnieuw oproepen",
+    "undo": "Oproep ongedaan maken",
+    "other": "Een ander nummer oproepen",
+    "call": "Oproepen",
+    "recent": "Laatste oproepen",
+    "noneTitle": "Er staat geen wachtrij aan",
+    "noneBody": "Vraag iemand die Tilecast beheert om een wachtrij toe te voegen of aan te zetten."
+  }
+}

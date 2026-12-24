@@ -122,7 +122,7 @@ function fieldProblem(
     }
   }
   if (typeof value === "string") {
-    const length = value.trim().length;
+    const length = (field.preserveWhitespace ? value : value.trim()).length;
     if (field.minLength && length < field.minLength)
       return t("widgets.editor.validation.tooShort", {
         count: field.minLength,

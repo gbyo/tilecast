@@ -146,7 +146,9 @@
         "label": "Presentación automática",
         "description": "Abre el diseño en el modo de presentación de Canva. Canva aún puede requerir que se inicie la reproducción."
       },
-      "refreshIntervalSeconds": { "label": "Intervalo de recarga" }
+      "refreshIntervalSeconds": {
+        "label": "Intervalo de recarga"
+      }
     }
   },
   "website": {
@@ -278,6 +280,471 @@
       },
       "fallbackImageAssetId": {
         "label": "Imagen alternativa"
+      }
+    }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Conecta un calendario u otra fuente de registros. Déjalo vacío para mostrar un calendario sin eventos."
+      },
+      "titleField": {
+        "label": "Campo de título"
+      },
+      "startField": {
+        "label": "Campo de inicio"
+      },
+      "endField": {
+        "label": "Campo de fin"
+      },
+      "locationField": {
+        "label": "Campo de ubicación"
+      },
+      "view": {
+        "label": "Vista",
+        "options": {
+          "month": "Mes",
+          "weeks": "Próximas cinco semanas",
+          "week": "Semana",
+          "day": "Día"
+        }
+      },
+      "heading": {
+        "label": "Encabezado",
+        "description": "Déjalo vacío para usar el mes o las fechas como encabezado."
+      },
+      "weekStart": {
+        "label": "La semana empieza el",
+        "options": {
+          "locale": "Según la región",
+          "sunday": "Domingo",
+          "monday": "Lunes",
+          "saturday": "Sábado"
+        }
+      },
+      "showWeekends": {
+        "label": "Mostrar fines de semana"
+      },
+      "firstHour": {
+        "label": "Primera hora",
+        "description": "Hora a la que empieza el día, de 0 a 23. Los eventos anteriores amplían el día."
+      },
+      "lastHour": {
+        "label": "Última hora",
+        "description": "Hora a la que termina el día, de 1 a 24. Los eventos posteriores amplían el día."
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Conecta una fuente de Celebraciones u otra lista con un nombre y una fecha."
+      },
+      "nameField": {
+        "label": "Campo de nombre"
+      },
+      "dateField": {
+        "label": "Campo de fecha"
+      },
+      "typeField": {
+        "label": "Campo de ocasión",
+        "description": "Texto como birthday, anniversary o welcome. Sin este campo, cada fila es un cumpleaños."
+      },
+      "noteField": {
+        "label": "Campo de nota"
+      },
+      "photoField": {
+        "label": "Campo de foto",
+        "description": "Una foto de la persona. Las pantallas reciben las fotos de las 16 fechas más próximas; las demás personas llevan el icono de la ocasión."
+      },
+      "heading": {
+        "label": "Encabezado"
+      },
+      "daysAhead": {
+        "label": "Días de antelación",
+        "description": "Con cuánta antelación se muestran las personas. Usa 0 para mostrar solo las de hoy."
+      },
+      "showYears": {
+        "label": "Mostrar años de servicio",
+        "description": "En los cumpleaños nunca se muestra la edad."
+      },
+      "emptyText": {
+        "label": "Mensaje vacío",
+        "description": "Se muestra cuando no hay nadie en el periodo. Las listas de reproducción pueden omitir el widget."
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "Colección",
+        "description": "Las citas y los datos incluidos están en inglés. Usa una fuente de datos para tu propia lista.",
+        "options": {
+          "quotes": "Citas",
+          "facts": "Datos curiosos",
+          "source": "De una fuente de datos"
+        }
+      },
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Una lista con una cita en cada fila."
+      },
+      "textField": {
+        "label": "Campo de texto"
+      },
+      "authorField": {
+        "label": "Campo de autor"
+      },
+      "change": {
+        "label": "Cambiar cada",
+        "options": {
+          "day": "Día",
+          "hour": "Hora"
+        }
+      },
+      "heading": {
+        "label": "Encabezado"
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "Nombre de la red",
+        "description": "El nombre exacto, con las mismas mayúsculas."
+      },
+      "security": {
+        "label": "Seguridad",
+        "options": {
+          "wpa": "WPA, WPA2 o WPA3",
+          "wep": "WEP",
+          "open": "Sin contraseña"
+        }
+      },
+      "password": {
+        "label": "Contraseña",
+        "description": "Cualquiera que vea la pantalla puede leerla. Usa una red de invitados."
+      },
+      "showPassword": {
+        "label": "Mostrar la contraseña",
+        "description": "El código sigue conteniendo la contraseña cuando esta opción está desactivada."
+      },
+      "hidden": {
+        "label": "Red oculta",
+        "description": "Actívalo si la red no difunde su nombre."
+      },
+      "heading": {
+        "label": "Encabezado",
+        "description": "Déjalo vacío para mostrar Wi-Fi."
+      },
+      "note": {
+        "label": "Nota"
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "Idioma",
+        "description": "Los demás idiomas regionales usan inglés.",
+        "options": {
+          "auto": "Idioma de la pantalla",
+          "en": "Inglés",
+          "es": "Español",
+          "fr": "Francés"
+        }
+      },
+      "timezone": {
+        "label": "Zona horaria",
+        "description": "Déjalo en blanco para usar la zona horaria de la organización."
+      },
+      "showMinutes": {
+        "label": "Mostrar puntos de los minutos",
+        "description": "Cuatro puntos cuentan los minutos entre pasos de cinco minutos."
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Conecta una fuente de Transporte público o un horario con un destino y una hora de salida."
+      },
+      "heading": {
+        "label": "Encabezado",
+        "description": "Déjalo vacío para mostrar el nombre de la parada."
+      },
+      "timeStyle": {
+        "label": "Hora",
+        "options": {
+          "minutes": "Minutos restantes",
+          "time": "Hora del reloj",
+          "both": "Ambos"
+        }
+      },
+      "format": {
+        "label": "Formato de hora",
+        "options": {
+          "locale": "Según la región",
+          "12": "12 horas",
+          "24": "24 horas"
+        }
+      },
+      "maximumDepartures": {
+        "label": "Salidas"
+      },
+      "minimumMinutes": {
+        "label": "Tiempo a pie",
+        "description": "Oculta las salidas a las que les quedan menos minutos que estos."
+      },
+      "showPlatform": {
+        "label": "Mostrar andén"
+      },
+      "showAlerts": {
+        "label": "Mostrar avisos del servicio",
+        "description": "Añade el primer aviso de la fuente de Transporte público debajo de las salidas."
+      },
+      "showClock": {
+        "label": "Mostrar la hora actual"
+      },
+      "emptyText": {
+        "label": "Mensaje vacío",
+        "description": "Se muestra cuando no hay salidas próximas. Las listas de reproducción pueden omitir el widget."
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Conecta una fuente de Horarios de apertura o una lista con un día, una hora de apertura y una de cierre."
+      },
+      "dayField": {
+        "label": "Campo de día",
+        "description": "Texto como Monday, Weekdays o Mon-Fri."
+      },
+      "dateField": {
+        "label": "Campo de fecha",
+        "description": "Una fecha sustituye al horario habitual de ese día."
+      },
+      "opensField": {
+        "label": "Campo de apertura",
+        "description": "Texto como 9:00 o 9 AM. Un día sin horas está cerrado."
+      },
+      "closesField": {
+        "label": "Campo de cierre"
+      },
+      "noteField": {
+        "label": "Campo de nota"
+      },
+      "heading": {
+        "label": "Encabezado"
+      },
+      "showStatus": {
+        "label": "Mostrar abierto o cerrado"
+      },
+      "specialDaysAhead": {
+        "label": "Días especiales por delante",
+        "description": "Con cuántos días de antelación se muestran las fechas con otro horario. Usa 0 para mostrar solo esta semana."
+      },
+      "format": {
+        "label": "Formato de hora",
+        "options": {
+          "locale": "Según la región",
+          "12": "12 horas",
+          "24": "24 horas"
+        }
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Fuente de datos",
+        "description": "Conecta una fuente de Directorio u otra lista con un nombre en cada fila."
+      },
+      "nameField": {
+        "label": "Campo de nombre"
+      },
+      "detailField": {
+        "label": "Campo de cargo"
+      },
+      "locationField": {
+        "label": "Campo de sala"
+      },
+      "contactField": {
+        "label": "Campo de contacto"
+      },
+      "groupField": {
+        "label": "Campo de grupo",
+        "description": "Agrupa las filas bajo un encabezado, como una planta o un departamento."
+      },
+      "heading": {
+        "label": "Encabezado"
+      },
+      "sort": {
+        "label": "Orden",
+        "options": {
+          "source": "Como en la fuente",
+          "name": "Por nombre"
+        }
+      },
+      "pageSeconds": {
+        "label": "Segundos por página",
+        "description": "Una lista que no cabe pasa las páginas sola."
+      },
+      "emptyText": {
+        "label": "Mensaje vacío"
+      },
+      "backgroundColor": {
+        "label": "Color de fondo"
+      },
+      "foregroundColor": {
+        "label": "Color del texto"
+      },
+      "accentColor": {
+        "label": "Color de acento"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "Estilo de los iconos",
+        "options": {
+          "color": "Color",
+          "line": "Línea"
+        }
+      },
+      "hourlyCount": {
+        "label": "Pronóstico por horas",
+        "description": "Cuántas de las próximas horas se muestran. Usa 0 para no mostrar el pronóstico por horas."
+      },
+      "showForecastRain": {
+        "label": "Mostrar la probabilidad de lluvia",
+        "description": "Fuera de la zona nórdica, el pronóstico no incluye la probabilidad de lluvia. En ese caso, los días muestran la cantidad prevista."
+      },
+      "showSunTimes": {
+        "label": "Mostrar amanecer y atardecer"
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "Campo de imagen",
+        "description": "La imagen de la noticia en el estilo Imágenes. Una fuente RSS o Atom tiene este campo cuando activas en ella Guardar las imágenes en el servidor."
+      },
+      "fontId": {
+        "label": "Fuente tipográfica",
+        "description": "Una fuente tipográfica de la biblioteca de la organización. Déjalo vacío para usar la de Tilecast."
+      },
+      "displayStyle": {
+        "description": "Imágenes muestra las cinco primeras noticias.",
+        "options": {
+          "pictures": "Imágenes"
+        }
       }
     }
   }
