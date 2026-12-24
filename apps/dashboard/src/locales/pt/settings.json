@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Aplica-se apenas ao processamento futuro"
   },
-  "fallback": {
-    "configureSetting": "Configure {{title}} para Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Seções de configurações",
     "sectionLabel": "Seção de configurações",
@@ -1047,7 +1044,7 @@
         "description": "O que Tilecast lhe diz quando você não está olhando para Studio."
       },
       "appearance": {
-        "title": "Aparência"
+        "title": "Densidade e movimento"
       },
       "dates": {
         "title": "Datas e tabelas"
@@ -1081,8 +1078,6 @@
     "loading": "Carregando configurações…",
     "loadError": "Não foi possível carregar as configurações.",
     "leaveWarning": "Sair das configurações com alterações não salvas?",
-    "leaveSectionTitle": "Esta seção contém alterações não salvas. Mantê-los e abrir outra seção de configurações?",
-    "leaveSectionAction": "Descartar alterações",
     "saved": "Configurações salvas.",
     "conflict": "Essas configurações foram alteradas em outro lugar. Recarregue as configurações mais recentes antes de salvar.",
     "reviewQueue": {
@@ -1217,7 +1212,6 @@
     "create": "Criar backup",
     "lastSuccessful": "Último backup bem-sucedido:",
     "nextScheduled": "· Próximo agendado: {{date}}",
-    "available": "Backups disponíveis",
     "availableHint": "Verifique um arquivo antes de confiar nele ou iniciar uma restauração.",
     "empty": "Sem backups",
     "emptyHint": "Nenhum backup foi criado ainda.",
@@ -1240,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "Somente o Proprietário pode gerenciar tokens de integração.",
-    "title": "Tokens de integração",
-    "description": "Conceda integrações selecionadas sem compartilhar uma senha Studio.",
     "secretNotice": "<strong>Copie este token agora.</strong> Exibido uma vez.",
     "copied": "eu copiei",
     "loading": "Carregando tokens…",
     "tokensLoadError": "Os dados do token não foram carregados.",
     "empty": "Sem fichas",
-    "emptyHint": "Não existem tokens de integração.",
     "revokeTitle": "Revogar \"{{name}}\"?",
     "revokeBody": "Qualquer coisa que o utilize para de funcionar imediatamente e um token revogado não pode ser reativado.",
     "revokeAction": "Revogar",
@@ -1292,7 +1283,10 @@
     "createAction": "Criar token",
     "created": "Token de integração criado.",
     "revoked": "Token de integração revogado.",
-    "limited_many": "Limitado às fontes de dados {{count}}"
+    "limited_many": "Limitado às fontes de dados {{count}}",
+    "count_one": "{{count}} token",
+    "count_other": "{{count}} tokens",
+    "count_many": "{{count}} de tokens"
   },
   "locations": {
     "searchLabel": "Locais de pesquisa",
@@ -1398,9 +1392,6 @@
       "deployments": "Implantações",
       "releases": "Lançamentos",
       "workspaceViews": "Visualizações de atualização Player",
-      "fleetCount": "Telas {{count}}",
-      "fleetCount_one": "Tela {{count}}",
-      "fleetCount_other": "Telas {{count}}",
       "targetCount": "Telas {{count}}",
       "targetCount_one": "Tela {{count}}",
       "targetCount_other": "Telas {{count}}",
@@ -1486,7 +1477,6 @@
       "releaseNotes": "Notas de lançamento",
       "noNotes": "Nenhuma nota de lançamento fornecida.",
       "trustedKeyMissing": "Configure a chave pública do manifesto de atualização confiável no servidor antes de importar versões.",
-      "fleetCount_many": "Telas {{count}}",
       "targetCount_many": "Telas {{count}}",
       "selectedCount_many": "Telas {{count}} selecionadas",
       "canarySummary_many": "Telas canário {{count}}",
@@ -1920,12 +1910,10 @@
     "deleted": "Rede de apresentação excluída.",
     "saveError": "A Rede de Apresentação não pôde ser salva.",
     "manageOnly": "O gerenciamento de redes de apresentação precisa do recurso Gerenciar redes de apresentação e do acesso a todas as telas.",
-    "title": "Wi-Fi temporário para apresentação local",
     "description": "As redes de apresentação permitem que jogadores Linux compatíveis conectem-se ao Wi-Fi apenas enquanto uma sessão AirPlay precisar. A Ethernet continua sendo o caminho normal para tráfego Tilecast, downloads e distribuição de vídeo em grupo.",
     "credentialsUnavailable": "As credenciais não estão disponíveis neste servidor.",
     "credentialsHint": "Configure a chave de criptografia da Presentation Network antes de salvar uma rede.",
     "loadError": "Não foi possível carregar redes de apresentação.",
-    "listTitle": "Redes de Apresentação",
     "listHint": "As credenciais são somente para gravação. Editar uma rede sem inserir uma nova credencial mantém a credencial salva.",
     "add": "Adicionar rede",
     "loading": "Carregando redes de apresentação…",
@@ -2116,7 +2104,9 @@
       "applyAction": "Aplicar configurações importadas",
       "imported": "Configurações importadas.",
       "noDocument": "Escolha um arquivo de configurações antes de validar.",
-      "invalidDocument": "Esse arquivo não é uma exportação de configurações Tilecast."
+      "invalidDocument": "Esse arquivo não é uma exportação de configurações Tilecast.",
+      "chooseFile": "Escolher arquivo",
+      "noFile": "Nenhum arquivo escolhido"
     }
   },
   "fonts": {

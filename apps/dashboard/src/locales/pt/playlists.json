@@ -2,15 +2,16 @@
   "count": {
     "items_one": "Item {{count}}",
     "items_other": "Itens {{count}}",
-    "items_many": "Itens {{count}}"
+    "items_many": "Itens {{count}}",
+    "playlists_one": "{{count}} lista de reprodução",
+    "playlists_other": "{{count}} listas de reprodução",
+    "playlists_many": "{{count}} listas de reprodução"
   },
   "units": {
     "secondsShort": "é"
   },
   "library": {
     "title": "Listas de reprodução",
-    "noDescription": "Sem descrição",
-    "subtitle": "Encontre, visualize e organize a reprodução em tela cheia de suas telas.",
     "loadError": "Não foi possível carregar as listas de reprodução.",
     "create": "Criar lista de reprodução",
     "searchLabel": "Pesquisar listas de reprodução",
@@ -27,13 +28,8 @@
     "noMatchTitle": "Nenhuma playlist correspondente",
     "noMatchDescription": "Tente uma pesquisa diferente ou limpe o filtro da playlist.",
     "clearFilters": "Limpar filtros",
-    "openPlaylist": "Abra {{name}}",
-    "tagDrivenBadge": "Playlist baseada em tags",
-    "revision": "Revisão {{revision}}",
     "status": {
-      "empty": "Vazio",
-      "tag": "Orientado por tags",
-      "standard": "Padrão"
+      "tag": "Orientado por tags"
     },
     "filters": {
       "all": "Todas as listas de reprodução",
@@ -66,7 +62,13 @@
       "open": "Abrir lista de reprodução",
       "duplicate": "Duplicar"
     },
-    "actionsFor": "Ações para {{name}}"
+    "actionsFor": "Ações para {{name}}",
+    "columns": {
+      "name": "Nome",
+      "items": "Itens",
+      "updated": "Atualizado",
+      "actions": "Ações"
+    }
   },
   "preview": {
     "preparingWidget": "Preparando Widget…",
@@ -370,7 +372,6 @@
     "emptyTagDescription": "Nenhuma mídia pronta corresponde atualmente às tags desta playlist.",
     "emptyManualDescription": "Adicione imagens, vídeos, Widgets ou layouts prontos para iniciar a reprodução.",
     "listLabel": "Linha do tempo do conteúdo da lista de reprodução",
-    "totalDuration": "Duração total da lista de reprodução",
     "overrideBadge": "Substituir",
     "audioOn": "Áudio ativado",
     "audioOff": "Áudio desligado",
@@ -400,7 +401,6 @@
     "noRevisionsHint": "As revisões aparecerão aqui depois que a lista de reprodução for salva.",
     "panelLabel": "Histórico de revisão da lista de reprodução",
     "revision": "Revisão {{revision}}",
-    "revisionCurrent": "Revisão {{revision}} (atual)",
     "revisionMeta": "{{date}} · {{items}}",
     "deletedSince_one": "{{count}} excluído desde",
     "deletedSince_other": "{{count}} excluído desde",

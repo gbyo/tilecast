@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { ActionMenuButton } from "@/components/studio/ActionMenu";
 import {
   Empty,
   EmptyContent,
@@ -139,13 +140,11 @@ export function HostedInstancesPage({
                   <ItemContent>
                     <ItemTitle>
                       <h2 className="text-sm font-medium">{instance.name}</h2>
-                      <Badge
-                        variant={instance.enabled ? "default" : "secondary"}
-                      >
-                        {instance.enabled
-                          ? t("shared.enabledBadge")
-                          : t("shared.disabledBadge")}
-                      </Badge>
+                      {!instance.enabled && (
+                        <Badge variant="secondary">
+                          {t("shared.disabledBadge")}
+                        </Badge>
+                      )}
                     </ItemTitle>
                     {(summary || instance.priority !== undefined) && (
                       <ItemDescription>
@@ -173,30 +172,37 @@ export function HostedInstancesPage({
                       {t("shared.manage")}
                     </Link>
                     {manageable && (
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="destructive"
-                        aria-label={t("shared.deleteAction", {
-                          name: instance.name,
-                        })}
-                        onClick={() => {
-                          void confirm({
-                            title: t("shared.deleteTitle", {
-                              name: instance.name,
-                            }),
-                            body: t("hosted.deleteBody", {
-                              noun: kind.noun.singular,
-                            }),
-                            action: t("common:actions.delete"),
-                            destructive: true,
-                          }).then((ok) => {
-                            if (ok) remove.mutate(instance.id);
-                          });
-                        }}
-                      >
-                        <Trash2 size={16} aria-hidden="true" />
-                      </Button>
+                      <ActionMenuButton
+                        label={t("shared.actionsFor", { name: instance.name })}
+                        variant="ghost"
+                        size="icon-sm"
+                        actions={[
+                          {
+                            actions: [
+                              {
+                                id: "delete",
+                                label: t("common:actions.delete"),
+                                icon: "delete",
+                                role: "destructive",
+                                onSelect: () => {
+                                  void confirm({
+                                    title: t("shared.deleteTitle", {
+                                      name: instance.name,
+                                    }),
+                                    body: t("hosted.deleteBody", {
+                                      noun: kind.noun.singular,
+                                    }),
+                                    action: t("common:actions.delete"),
+                                    destructive: true,
+                                  }).then((ok) => {
+                                    if (ok) remove.mutate(instance.id);
+                                  });
+                                },
+                              },
+                            ],
+                          },
+                        ]}
+                      />
                     )}
                   </ItemActions>
                 </Item>

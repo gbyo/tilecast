@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "Revisão de conteúdo",
-    "description": "Uma lista de reprodução ou layout deve ser aprovado em sua revisão atual antes de poder ser exibido na tela. A edição do conteúdo aprovado o envia de volta para cá.",
-    "openInbox": "Abrir caixa de entrada de envio",
     "notRequiredNotice": "A aprovação não é necessária nesta instalação, portanto nada aqui bloqueia a atribuição. Um proprietário ou administrador pode ativá-lo em <settingsLink>Configurações, Revisão de conteúdo</settingsLink>.",
     "filterLabel": "Rever estado",
     "filterAll": "Todos",
@@ -58,18 +56,22 @@
       "sentBack": "Conteúdo enviado de volta.",
       "decisionFailed": "Não foi possível registrar a decisão."
     },
-    "assignedScreens_many": "Já nas telas {{count}}"
+    "assignedScreens_many": "Já nas telas {{count}}",
+    "requiredHint": "Ao editar um conteúdo aprovado, ele volta para cá.",
+    "screenCount_one": "{{count}} tela",
+    "screenCount_other": "{{count}} telas",
+    "screenCount_many": "{{count}} de telas"
   },
   "submissions": {
-    "title": "Revisão de conteúdo",
-    "description": "Cada envio congela o rascunho exato que o revisor viu. A publicação cria uma nova revisão de tempo de execução imutável; as edições posteriores permanecem privadas até serem enviadas novamente.",
-    "openLegacyQueue": "Abrir fila de revisão herdada",
-    "policyNotice": "Política: <strong>{{policy}}</strong>. A autoaprovação é {{selfApproval}}; submissões aprovadas {{behavior}}.",
+    "title": "Envios",
     "policy": {
-      "selfApprovalAllowed": "permitido",
-      "selfApprovalDisabled": "desativado",
-      "behaviorAuto": "publicar automaticamente",
-      "behaviorManual": "aguarde uma ação explícita de publicação ou agendamento"
+      "selfApprovalAllowed": "Você pode aprovar o próprio trabalho.",
+      "selfApprovalDisabled": "Você não pode aprovar o próprio trabalho.",
+      "behaviorAuto": "Itens aprovados são publicados automaticamente.",
+      "behaviorManual": "Itens aprovados aguardam até alguém publicá-los.",
+      "off": "A aprovação não é obrigatória.",
+      "contributors": "O trabalho de colaboradores precisa de aprovação.",
+      "everyone": "Todas as alterações precisam de aprovação."
     },
     "filterLabel": "Estado de envio",
     "filters": {
@@ -94,17 +96,16 @@
     "table": {
       "submission": "Envio",
       "status": "Estado",
-      "impact": "Impacto",
-      "reviewAction": "Revisão"
+      "reviewAction": "Revisão",
+      "screens": "Telas"
     },
     "loading": "Carregando envios…",
     "loadErrorTitle": "Não foi possível carregar os envios",
     "loadErrorDescription": "Se o problema persistir, tente recarregar a página.",
     "emptyTitle": "Nenhum envio corresponde a esta visualização",
     "emptyDescription": "Os envios aparecem aqui assim que o conteúdo é enviado para revisão.",
-    "itemMeta": "Rascunho da revisão {{revision}} · enviado {{submittedAt}}",
-    "itemMetaWithSubmitter": "Rascunho da revisão {{revision}} · enviado {{submittedAt}} por {{submitter}}",
-    "itemImpact": "Revisão publicada {{published}} · Telas {{screens}} em locais {{locations}}",
+    "itemMeta": "{{type}} · rascunho revisão {{revision}} · enviado {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · rascunho revisão {{revision}} · enviado {{submittedAt}} por {{submitter}}",
     "detail": {
       "status": "Estado",
       "publishedRevision": "Revisão publicada",
@@ -114,7 +115,7 @@
       "coverage": "Telas {{screens}} em locais {{locations}}",
       "newerDraft": "Existe um rascunho privado mais recente.",
       "reviewNote": "Nota de revisão: {{note}}",
-      "viewSnapshot": "Ver instantâneo exato enviado",
+      "viewSnapshot": "Ver os dados enviados",
       "cancelSchedule": "Cancelar agendamento",
       "openContent": "Conteúdo aberto"
     },
@@ -150,6 +151,23 @@
       "publishFailed": "Não foi possível publicar.",
       "scheduleFailed": "Não foi possível agendar.",
       "cancelScheduleFailed": "Não foi possível cancelar o agendamento."
-    }
+    },
+    "contentType": {
+      "playlist": "Playlist",
+      "layout": "Layout",
+      "campaign": "Campanha"
+    },
+    "screenCount_one": "{{count}} tela",
+    "screenCount_other": "{{count}} telas",
+    "screenCount_many": "{{count}} de telas",
+    "locationCount_one": "{{count}} local",
+    "locationCount_other": "{{count}} locais",
+    "locationCount_many": "{{count}} de locais",
+    "coverageSummary": "{{screens}} em {{locations}}"
+  },
+  "views": {
+    "label": "Fila de revisão",
+    "content": "Playlists e layouts",
+    "submissions": "Envios"
   }
 }

@@ -121,15 +121,16 @@ describe("Media workspace anatomy", () => {
     renderPage();
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
 
-    const toggle = screen.getByRole("group", { name: "Library view" });
-    expect(toggle).toHaveAttribute("data-slot", "toggle-group");
-    expect(toggle).toHaveAttribute("data-variant", "outline");
-    expect(
-      within(toggle).getByRole("button", { name: "Library" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      within(toggle).getByRole("button", { name: "Archive" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    const tabs = screen.getByRole("tablist", { name: "Library view" });
+    expect(within(tabs).getByRole("tab", { name: "Library" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(tabs).getByRole("tab", { name: "Archive" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getByRole("tabpanel", { name: "Library" })).toBeVisible();
 
     const count = screen.getByText("3 assets");
     expect(count).not.toHaveAttribute("aria-live");
@@ -153,7 +154,7 @@ describe("Media workspace anatomy", () => {
     renderPage();
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "View" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Library view" })).toBeVisible();
+    expect(screen.getByRole("tablist", { name: "Library view" })).toBeVisible();
   });
 
   it("hides Upload assets from users who cannot manage content", async () => {
@@ -170,14 +171,14 @@ describe("Media workspace anatomy", () => {
     renderPage();
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     expect(screen.getByText(ARCHIVE_NOTE)).toBeInTheDocument();
     expect(screen.getByText("2 assets")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upload assets" })).toBeNull();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Library" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Library" }));
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
     expect(screen.queryByText(ARCHIVE_NOTE)).toBeNull();
     expect(
@@ -196,12 +197,31 @@ describe("Media workspace anatomy", () => {
     expect(screen.getByText("0 assets")).toBeInTheDocument();
   });
 
+  it("says a search matched nothing instead of calling the library empty", async () => {
+    const user = userEvent.setup();
+    mockLibrary({ active: 0 });
+    renderPage();
+    expect(await screen.findByText("No media yet")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Videos" }));
+    expect(await screen.findByText("No matching media")).toBeInTheDocument();
+    expect(screen.queryByText("No media yet")).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: "Clear search and filters" }),
+    );
+    expect(await screen.findByText("No media yet")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
   it("explains an empty archive once, without repeating the lifecycle note", async () => {
     mockLibrary({ archived: 0 });
     renderPage();
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Archive is empty")).toBeInTheDocument();
     expect(screen.queryByText(ARCHIVE_NOTE)).toBeNull();
   });
@@ -247,7 +267,7 @@ describe("Media workspace anatomy", () => {
     mockLibrary();
     renderPage();
     expect(await screen.findByText("Poster-1")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Archive" }));
     expect(await screen.findByText("Old-1")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Organize" })).toBeNull();
   });
@@ -274,9 +294,10 @@ describe("Media workspace anatomy", () => {
     expect(
       within(bar).getByRole("button", { name: "Archive" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Upload assets" }),
-    ).toBeInTheDocument();
+    // The bar takes the place of the page actions; the tabs stay put.
+    expect(screen.queryByRole("button", { name: "Upload assets" })).toBeNull();
+    expect(screen.queryByText("3 assets")).toBeNull();
+    expect(screen.getByRole("tab", { name: "Library" })).toBeVisible();
 
     fireEvent.click(within(bar).getByRole("button", { name: "Clear" }));
     expect(

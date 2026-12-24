@@ -408,7 +408,7 @@ Editor, and Data Source editor are composed from the generated components by the
 | Need                                        | Component                                                           |
 | ------------------------------------------- | ------------------------------------------------------------------- |
 | Ordered resource rows (timeline, list view) | `ItemGroup` and `Item`                                              |
-| Visual media in a picker grid               | `Card` with `AspectRatio` and one `Checkbox`                        |
+| Visual media in a grid                      | `Card` with `AspectRatio` and one `Checkbox`                        |
 | Related actions (Add, Undo/Redo)            | `ButtonGroup`                                                       |
 | Related state (Grid/List)                   | `ToggleGroup`                                                       |
 | Panels of one resource shown one at a time  | `Tabs` (picker Library/Upload, playlist details, Layout library)    |
@@ -431,12 +431,29 @@ Editor, and Data Source editor are composed from the generated components by the
   region, and the inspector pane exists only while an item is selected.
   Playlist details use General, Content source, and Usage tabs; History stays
   a separate surface.
+- **List pages.** The header breadcrumb names the page, thus the page shows no
+  second title and no introduction. The first row has the number of items and
+  the primary action. The second row has the search, the filters, the sort
+  order, and the view switch. On a phone, the primary action is beside the
+  search. A page for one resource shows its name as the `h1`, one line of
+  facts, and its actions.
+- **Playlist library.** The grid uses `Card`. The list uses `Table` at desktop width
+  and `Item` in a narrow workspace. A card shows the first item as the cover and
+  the next items in a strip below it. Each tile is 16:9 and shows its item whole,
+  thus items of different shapes do not change the card. A standard, published
+  playlist has no badge.
 - **Content Picker.** One `Dialog` holds Library and Upload tabs, so uploading
   never opens a second dialog. Each grid card or list row is a single checkbox
   whose label covers the entry, so clicking anywhere toggles it without
   nesting controls. The footer always shows the selection and the confirm
   action. Loading uses `Skeleton`, an empty result uses `Empty`, and a load
   failure uses `Alert` with a retry.
+- **Media library.** The grid uses `Card`. The list uses `Table` at desktop width
+  and `Item` in a narrow workspace. The title button covers the card. The
+  checkbox and the menu are above it, thus no controls nest. Ready media has no
+  badge. Only a state that is not normal has one. Portrait media is shown whole.
+  During a selection, a toolbar replaces the page actions in the same row, and
+  the library below does not move.
 - **Uploads.** `MediaUploadPanel` is the one upload surface, hosted by the
   picker's Upload tab and by the standalone Upload media dialog. Each row maps
   Tilecast state onto `Attachment`: waiting to idle, transferring to
@@ -645,6 +662,14 @@ content. It contains three stable regions:
   so the header can resolve the name. Pages never render their own
   breadcrumbs. Page headings remain `h1` elements. Breadcrumbs are navigation,
   not headings.
+- Below the `md` breakpoint, the header shows the current page and a Back link
+  to its parent. A page does not show a second link to the same parent at this
+  width. If the parent only redirects, set `breadcrumbRedirects` in its route
+  `handle`, and the header does not show the link.
+- An editor puts its Back control in the `back` slot of `EditorHeaderPortal`.
+  Below the `sm` breakpoint, an editor header shows Back, the title, and the
+  controls of the editor. It does not show navigation, search, or
+  notifications.
 - The center region opens global search with `Command+K` on Apple platforms or
   `Control+K` elsewhere. The implemented search providers cover Studio route
   destinations, settings sections, and screen names. Additional entity
@@ -769,6 +794,12 @@ List and filter toolbars follow the same rules everywhere:
 
 Settings translate bytes, durations, weekdays, enums, colors, and Android
 package lists at the UI boundary without changing stored values.
+
+When the window is 850 px wide or less, `/settings` is a list of the sections
+that the account can open. A wider window shows the section column and opens the
+first section. Studio keeps unsaved organization settings when the user moves
+to a different section, and shows an "Unsaved" badge on the changed section.
+Studio gives a warning before the user leaves Settings with unsaved changes.
 
 ### Status and feedback
 

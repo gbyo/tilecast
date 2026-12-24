@@ -11,6 +11,8 @@ import { FactList, FactListSkeleton, type Fact } from "./shared";
 /** Settings keys that Studio has a name for. */
 const keys = [
   "TILECAST_PUBLIC_URL",
+  "TILECAST_LOCAL_PLAYER_URL",
+  "TILECAST_MAINTENANCE_MODE",
   "TILECAST_HTTP_ADDR",
   "TILECAST_COOKIE_SECURE",
   "TILECAST_MDNS_ENABLED",

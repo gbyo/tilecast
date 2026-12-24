@@ -473,7 +473,6 @@
       "none": "Ce rôle n’apporte encore rien."
     },
     "page": {
-      "intro": "Un rôle est ce que quelqu'un peut faire. Les rôles intégrés sont fixes ; ajoutez le vôtre pour donner aux gens exactement l'accès dont ils ont besoin au travail.",
       "createAction": "Créer un rôle",
       "loading": "Chargement des rôles…",
       "builtin": "Intégré",
@@ -486,12 +485,15 @@
       "capabilityCount_other": "Capacités {{count}}",
       "viewAction": "Voir",
       "duplicateAction": "Dupliquer",
-      "duplicateLabel": "Dupliquer {{name}} en tant que nouveau rôle",
       "deleteTitle": "Supprimer le rôle {{name}} ?",
       "deleteBody": "Personne ne tient ce rôle. Sa suppression est irréversible.",
       "deleteInUse_one": "La personne {{count}} occupe toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
       "deleteInUse_many": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
-      "deleteInUse_other": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle."
+      "deleteInUse_other": "Les personnes de {{count}} occupent toujours ce rôle. Déplacez-les d'abord vers un autre rôle.",
+      "count_one": "{{count}} rôle",
+      "count_other": "{{count}} rôles",
+      "actionsFor": "Actions pour {{name}}",
+      "count_many": "{{count}} de rôles"
     },
     "toasts": {
       "created": "Rôle créé.",

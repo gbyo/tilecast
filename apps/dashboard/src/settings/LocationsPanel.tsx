@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogFooter,
   DialogHeader,
@@ -146,6 +147,7 @@ export function LocationsPanel({ canManage }: { canManage: boolean }) {
             onValueChange={setSearch}
             label={t("locations.searchLabel")}
             placeholder={t("locations.searchPlaceholder")}
+            className="max-w-none basis-44"
           />
           {canManage && (
             <Button variant="default" onClick={() => open("new")}>
@@ -182,13 +184,13 @@ export function LocationsPanel({ canManage }: { canManage: boolean }) {
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{location.name}</ItemTitle>
-                  <ItemDescription>
+                  <ItemDescription className="max-sm:line-clamp-none">
                     {formatLocationAddress(location) ||
                       t("locations.noAddress")}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions className="flex-wrap">
-                  <span className="text-sm text-muted-foreground tabular-nums">
+                <ItemActions className="flex-wrap max-sm:basis-full max-sm:justify-end max-sm:pl-10.5">
+                  <span className="text-sm text-muted-foreground tabular-nums max-sm:mr-auto">
                     {t("locations.screens", { count: location.screenCount })}
                   </span>
                   {canManage && (
@@ -265,7 +267,7 @@ export function LocationsPanel({ canManage }: { canManage: boolean }) {
             if (!open) setEditing(undefined);
           }}
         >
-          <DialogContent className="max-h-[calc(100dvh-2rem)] max-w-lg overflow-y-auto">
+          <DialogContent scrollable className="max-w-lg">
             <DialogHeader>
               <DialogTitle>
                 {editing === "new"
@@ -273,113 +275,121 @@ export function LocationsPanel({ canManage }: { canManage: boolean }) {
                   : t("locations.editTitle")}
               </DialogTitle>
             </DialogHeader>
-            <form
-              className="grid gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                save.mutate();
-              }}
-            >
-              <LocationField
-                id="location-name"
-                labelKey="locations.fields.name"
-                required
-                value={form.name}
-                onChange={(name) => setForm({ ...form, name })}
-              />
-              <LocationField
-                id="location-address-1"
-                labelKey="locations.fields.address1"
-                value={form.addressLine1}
-                onChange={(addressLine1) => setForm({ ...form, addressLine1 })}
-              />
-              <LocationField
-                id="location-address-2"
-                labelKey="locations.fields.address2"
-                value={form.addressLine2}
-                onChange={(addressLine2) => setForm({ ...form, addressLine2 })}
-              />
-              <div className="grid gap-4 sm:grid-cols-3">
+            <DialogBody>
+              <form
+                id="location-form"
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  save.mutate();
+                }}
+              >
                 <LocationField
-                  id="location-city"
-                  labelKey="locations.fields.city"
-                  value={form.city}
-                  onChange={(city) => setForm({ ...form, city })}
+                  id="location-name"
+                  labelKey="locations.fields.name"
+                  required
+                  value={form.name}
+                  onChange={(name) => setForm({ ...form, name })}
                 />
                 <LocationField
-                  id="location-state"
-                  labelKey="locations.fields.state"
-                  value={form.state}
-                  onChange={(state) => setForm({ ...form, state })}
-                />
-                <LocationField
-                  id="location-postal-code"
-                  labelKey="locations.fields.postal"
-                  value={form.postalCode}
-                  onChange={(postalCode) => setForm({ ...form, postalCode })}
-                />
-              </div>
-              <LocationField
-                id="location-country"
-                labelKey="locations.fields.country"
-                value={form.country}
-                onChange={(country) => setForm({ ...form, country })}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <LocationField
-                  id="location-latitude"
-                  labelKey="locations.fields.latitude"
-                  type="number"
-                  value={form.latitude ?? ""}
-                  onChange={(value) =>
-                    setForm({
-                      ...form,
-                      latitude: value === "" ? undefined : Number(value),
-                    })
+                  id="location-address-1"
+                  labelKey="locations.fields.address1"
+                  value={form.addressLine1}
+                  onChange={(addressLine1) =>
+                    setForm({ ...form, addressLine1 })
                   }
                 />
                 <LocationField
-                  id="location-longitude"
-                  labelKey="locations.fields.longitude"
-                  type="number"
-                  value={form.longitude ?? ""}
-                  onChange={(value) =>
-                    setForm({
-                      ...form,
-                      longitude: value === "" ? undefined : Number(value),
-                    })
+                  id="location-address-2"
+                  labelKey="locations.fields.address2"
+                  value={form.addressLine2}
+                  onChange={(addressLine2) =>
+                    setForm({ ...form, addressLine2 })
                   }
                 />
-              </div>
-              {save.error && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {locationErrorMessage(
-                      save.error,
-                      t("locations.saveFailed"),
-                    )}
-                  </AlertDescription>
-                </Alert>
-              )}
-              <DialogFooter>
-                <Button
-                  variant="ghost"
-                  type="button"
-                  onClick={() => setEditing(undefined)}
-                >
-                  {t("common:actions.cancel")}
-                </Button>
-                <Button
-                  variant="default"
-                  type="submit"
-                  disabled={!form.name.trim() || save.isPending}
-                >
-                  {save.isPending
-                    ? t("common:actions.saving")
-                    : t("locations.save")}
-                </Button>
-              </DialogFooter>
-            </form>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <LocationField
+                    id="location-city"
+                    labelKey="locations.fields.city"
+                    value={form.city}
+                    onChange={(city) => setForm({ ...form, city })}
+                  />
+                  <LocationField
+                    id="location-state"
+                    labelKey="locations.fields.state"
+                    value={form.state}
+                    onChange={(state) => setForm({ ...form, state })}
+                  />
+                  <LocationField
+                    id="location-postal-code"
+                    labelKey="locations.fields.postal"
+                    value={form.postalCode}
+                    onChange={(postalCode) => setForm({ ...form, postalCode })}
+                  />
+                </div>
+                <LocationField
+                  id="location-country"
+                  labelKey="locations.fields.country"
+                  value={form.country}
+                  onChange={(country) => setForm({ ...form, country })}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <LocationField
+                    id="location-latitude"
+                    labelKey="locations.fields.latitude"
+                    type="number"
+                    value={form.latitude ?? ""}
+                    onChange={(value) =>
+                      setForm({
+                        ...form,
+                        latitude: value === "" ? undefined : Number(value),
+                      })
+                    }
+                  />
+                  <LocationField
+                    id="location-longitude"
+                    labelKey="locations.fields.longitude"
+                    type="number"
+                    value={form.longitude ?? ""}
+                    onChange={(value) =>
+                      setForm({
+                        ...form,
+                        longitude: value === "" ? undefined : Number(value),
+                      })
+                    }
+                  />
+                </div>
+                {save.error && (
+                  <Alert variant="destructive">
+                    <AlertDescription>
+                      {locationErrorMessage(
+                        save.error,
+                        t("locations.saveFailed"),
+                      )}
+                    </AlertDescription>
+                  </Alert>
+                )}
+              </form>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => setEditing(undefined)}
+              >
+                {t("common:actions.cancel")}
+              </Button>
+              <Button
+                variant="default"
+                type="submit"
+                form="location-form"
+                disabled={!form.name.trim() || save.isPending}
+              >
+                {save.isPending
+                  ? t("common:actions.saving")
+                  : t("locations.save")}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </section>

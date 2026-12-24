@@ -77,7 +77,10 @@ export function SettingControl({
           disabled={disabled}
           onCheckedChange={(next) => onChange(next)}
         />
-        <span aria-hidden="true" className="text-sm text-muted-foreground">
+        <span
+          aria-hidden="true"
+          className="text-sm text-muted-foreground max-sm:hidden"
+        >
           {checked ? t("controls.bool.on") : t("controls.bool.off")}
         </span>
       </span>
@@ -223,12 +226,14 @@ function SettingSelect({
   disabled,
   onChange,
   options,
+  className = "max-sm:w-full",
 }: {
   label: string;
   value: string;
   disabled?: boolean;
   onChange: (value: string) => void;
   options: { value: string; label: string }[];
+  className?: string;
 }) {
   return (
     <Select
@@ -239,7 +244,7 @@ function SettingSelect({
         if (typeof next === "string") onChange(next);
       }}
     >
-      <SelectTrigger aria-label={label}>
+      <SelectTrigger aria-label={label} className={className}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -482,7 +487,7 @@ function ByteInput({
   );
   const [unit, setUnit] = useState<keyof typeof byteUnits>(initial);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2">
       <Input
         aria-label={title}
         type="number"
@@ -496,6 +501,7 @@ function ByteInput({
         }
       />
       <SettingSelect
+        className="shrink-0"
         label={t("controls.unitLabel", { title })}
         value={unit}
         disabled={disabled}
@@ -526,7 +532,7 @@ function UnitInput({
   const title = titleFor(definition);
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <InputGroup className="w-40">
+      <InputGroup className="w-full sm:w-40">
         <InputGroupInput
           aria-label={title}
           type="number"
@@ -566,7 +572,7 @@ function DurationInput({
   const [unit, setUnit] = useState<keyof typeof units>(initial);
   const multiplier = units[unit];
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center gap-2">
       <Input
         aria-label={title}
         type="number"
@@ -580,6 +586,7 @@ function DurationInput({
         }
       />
       <SettingSelect
+        className="shrink-0"
         label={t("controls.unitLabel", { title })}
         value={unit}
         disabled={disabled}

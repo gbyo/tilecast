@@ -56,5 +56,7 @@ jobs:
           name: website-quality-reports
           path: |
             apps/docs/lighthouse-reports/
+            apps/dashboard/.cache/browser-results/
             test-results/
+          include-hidden-files: true
           if-no-files-found: ignore

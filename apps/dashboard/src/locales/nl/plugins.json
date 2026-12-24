@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "Plug-ins",
-    "subtitle": "Voeg optionele Tilecast-functies en -integraties toe aan deze installatie.",
     "addAction": "Voeg plug-in toe",
     "browseAction": "Blader door plug-ins",
     "loadError": "Plug-ins konden niet worden geladen.",
@@ -44,7 +43,9 @@
     "emptyTitle": "Geen plug-ins geïnstalleerd",
     "emptyDescription": "Voeg alleen de optionele functies toe die deze Tilecast-installatie nodig heeft.",
     "openAction": "Openen",
-    "openLabel": "Open {{name}}"
+    "openLabel": "Open {{name}}",
+    "count_one": "{{count}} plug-in geïnstalleerd",
+    "count_other": "{{count}} plug-ins geïnstalleerd"
   },
   "status": {
     "attention": "Aandacht",
@@ -233,7 +234,8 @@
     "enabledLabel": "Ingeschakeld",
     "enabledBadge": "Ingeschakeld",
     "disabledBadge": "Uitgeschakeld",
-    "targetsSection": "Doelstellingen"
+    "targetsSection": "Doelstellingen",
+    "actionsFor": "Acties voor {{name}}"
   },
   "weekdays": {
     "sunday": {

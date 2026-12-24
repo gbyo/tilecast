@@ -43,7 +43,12 @@ export function ComponentPreviewStage({
     previewTime,
   });
   return (
-    <PreviewStage stageRef={view.stageRef} status={preview.status}>
+    <PreviewStage
+      stageRef={view.stageRef}
+      status={preview.status}
+      padding={view.stagePadding}
+      style={view.stageStyle}
+    >
       {preview.host && (
         <WidgetPreviewHost
           {...preview.host}
@@ -83,7 +88,12 @@ export function WebPreviewStage({
     urlField,
   });
   return (
-    <PreviewStage stageRef={view.stageRef} status={preview.status}>
+    <PreviewStage
+      stageRef={view.stageRef}
+      status={preview.status}
+      padding={view.stagePadding}
+      style={view.stageStyle}
+    >
       {preview.externalUrl && (
         <a
           href={preview.externalUrl}

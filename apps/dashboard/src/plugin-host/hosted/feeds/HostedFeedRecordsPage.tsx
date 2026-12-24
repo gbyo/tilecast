@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useFormatLocale } from "@/i18n";
+import { formatDateTime } from "@/lib/dateTime";
 import { PluginPage } from "../../PluginPage";
 import {
   feedRecordsKey,
@@ -26,7 +27,12 @@ import {
 import { FeedRecordDialog } from "./FeedRecordDialog";
 import { FeedStateNotice } from "./FeedState";
 import type { HostedFeedsProps } from "./HostedFeedsPage";
-import { cellText, feedRecordsPageSize, hasOverride } from "./model";
+import {
+  cellText,
+  feedRecordsPageSize,
+  hasOverride,
+  tableColumns,
+} from "./model";
 
 /**
  * The records of one dataset as Players show them, with the overrides an
@@ -117,13 +123,13 @@ function FeedRecordsSummary({ data }: { data: PluginFeedRecords }) {
         t("hosted.feeds.revision", { revision: data.dataset.revision }),
         data.dataset.publishedAt
           ? t("hosted.feeds.publishedAt", {
-              date: new Date(data.dataset.publishedAt).toLocaleString(locale),
+              date: formatDateTime(data.dataset.publishedAt, locale),
             })
           : t("hosted.feeds.neverPublished"),
         ...(data.dataset.validUntil
           ? [
               t("hosted.feeds.expiresAt", {
-                date: new Date(data.dataset.validUntil).toLocaleString(locale),
+                date: formatDateTime(data.dataset.validUntil, locale),
               }),
             ]
           : []),
@@ -150,16 +156,28 @@ function FeedRecordsTable({
       </p>
     );
   }
+  // Columns that only repeat the record ID, or are empty everywhere, stay in
+  // the record dialog so that the table fits.
+  const columns = tableColumns(records, fields);
+  const valueText = (record: PluginFeedRecord, field: PluginFeedField) => {
+    const value = cellText(record, field);
+    if (field.control !== "boolean" || value === "") return value;
+    return value === "true"
+      ? t("hosted.feeds.booleanTrue")
+      : t("hosted.feeds.booleanFalse");
+  };
   return (
-    <div className="overflow-x-auto">
+    <div>
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t("hosted.feeds.recordId")}</TableHead>
-            {fields.map((field) => (
+            {columns.length === 0 && (
+              <TableHead>{t("hosted.feeds.recordId")}</TableHead>
+            )}
+            {columns.map((field) => (
               <TableHead key={field.key}>{field.label}</TableHead>
             ))}
-            <TableHead>
+            <TableHead className="sticky right-0 bg-background">
               <span className="sr-only">{t("hosted.feeds.actions")}</span>
             </TableHead>
           </TableRow>
@@ -167,11 +185,13 @@ function FeedRecordsTable({
         <TableBody>
           {records.map((record) => (
             <TableRow key={record.id}>
-              <TableCell className="font-mono text-xs">{record.id}</TableCell>
-              {fields.map((field) => (
-                <TableCell key={field.key}>
+              {columns.length === 0 && (
+                <TableCell className="font-mono text-xs">{record.id}</TableCell>
+              )}
+              {columns.map((field) => (
+                <TableCell key={field.key} className="tabular-nums">
                   <span className="flex items-center gap-1">
-                    {cellText(record, field)}
+                    {valueText(record, field)}
                     {hasOverride(record, field.key) && (
                       <Badge variant="outline">
                         {t("hosted.feeds.overridden")}
@@ -180,7 +200,7 @@ function FeedRecordsTable({
                   </span>
                 </TableCell>
               ))}
-              <TableCell>
+              <TableCell className="sticky right-0 bg-background text-end">
                 <Button
                   type="button"
                   variant="outline"

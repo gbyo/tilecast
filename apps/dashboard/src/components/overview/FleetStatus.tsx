@@ -64,7 +64,9 @@ export function FleetStatus({
       <p id="fleet-status-scope" className="sr-only">
         {t("operations.fleet.scopeNote")}
       </p>
-      <div className="flex justify-end px-(--card-spacing) pt-2">
+      {/* On wide screens the link shares the last figure's label row, so it
+          does not take a row of its own. */}
+      <div className="flex justify-end px-(--card-spacing) pt-2 lg:absolute lg:end-0 lg:top-0 lg:z-10">
         <HeaderLink to="/screens" label={t("operations.allScreens")} />
       </div>
       <ul className="grid flex-1 grid-cols-3 grid-rows-[auto_auto_auto] divide-x divide-border">
@@ -118,7 +120,7 @@ function trendSeries(buckets: UptimeBucket[]) {
 
 /** One figure's box. The loading placeholder shares it, so the two match. */
 const metricCell =
-  "relative row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5 overflow-hidden px-(--card-spacing) pt-1 pb-3 max-sm:px-3";
+  "relative row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5 overflow-hidden px-(--card-spacing) pt-1 pb-3 max-sm:px-3 lg:pt-3";
 
 type Identity = "online" | "playing" | "attention";
 
@@ -272,7 +274,7 @@ export function FleetStatusSkeleton() {
   return (
     <div role="status" aria-label={t("operations.fleet.loading")}>
       <Card size="sm" className="gap-0 py-0">
-        <div className="flex justify-end px-(--card-spacing) pt-2">
+        <div className="flex justify-end px-(--card-spacing) pt-2 lg:absolute lg:end-0 lg:top-0">
           <Skeleton className="h-6 w-20 max-sm:h-10" />
         </div>
         <ul className="grid grid-cols-3 grid-rows-[auto_auto_auto] divide-x divide-border">

@@ -28,11 +28,6 @@
       "audit": "Registro de auditoría"
     },
     "filtersForTab": "Filtros de {{tab}}",
-    "moreFilters": "Más filtros",
-    "advancedFilters": "Filtros avanzados",
-    "advancedFiltersActive": "Filtros avanzados, {{active}} activos",
-    "advancedHint": "Filtra por el ID exacto del recurso.",
-    "clear": "Borrar",
     "resourceId": "ID de {{label}}",
     "filters": {
       "searchActivity": "Buscar actividad",
@@ -187,6 +182,7 @@
         "hint": "Aún sin suficiente evidencia para clasificar"
       }
     },
+    "uptimeTitle": "Disponibilidad de la flota",
     "uptimeDescription": "Conexión del reproductor y tiempo de reproducción en una ventana fija.",
     "metrics": {
       "confirmedPlayback": "Reproducción confirmada en pantalla",
@@ -445,13 +441,6 @@
       "endedUnexpectedly_other": "{{value}} terminaron inesperadamente"
     },
     "viewBreakdown": "Ver desglose de {{dimension}}",
-    "confirmedRecords_one": "{{count}} registro confirmado",
-    "confirmedRecords_many": "{{count}} de registros confirmados",
-    "confirmedRecords_other": "{{count}} registros confirmados",
-    "percentCompleted": "{{value}} % completado",
-    "failures_one": "{{count}} falla",
-    "failures_many": "{{count}} de fallas",
-    "failures_other": "{{count}} fallas",
     "tableTitle": "Registros de reproducción",
     "headers": {
       "started": "Inicio",

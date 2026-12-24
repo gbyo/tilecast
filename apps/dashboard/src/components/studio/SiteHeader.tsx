@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   Bell,
   CircleAlert,
   ChevronDown,
@@ -22,7 +23,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   Item,
@@ -55,7 +56,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export type StudioBreadcrumb = { label: string; to: string };
+export type StudioBreadcrumb = {
+  label: string;
+  to: string;
+  /** The path only forwards to a child, so Back does not offer it. */
+  redirects?: boolean;
+};
 
 const notificationGroups: {
   priority: NotificationPriority;
@@ -145,6 +151,11 @@ export function SiteHeader({
   const { t } = useTranslation(["navigation", "common"]);
   const slots = useEditorHeaderSlots();
   const { pathname } = useLocation();
+  // Narrow headers have no room for the trail. They show the current page and
+  // a Back link to its parent. An editor can supply its own Back control.
+  const parent = breadcrumbs.at(-2);
+  const showsParentLink =
+    parent !== undefined && !parent.redirects && !(editor && slots?.hasBack);
   return (
     <header
       className={cn(
@@ -159,7 +170,14 @@ export function SiteHeader({
       )}
     >
       {navigationTrigger && (
-        <div className="flex shrink-0 items-center">
+        // A phone editor is immersive: Back leaves it, and the pages outside
+        // it hold navigation, search, and notifications.
+        <div
+          className={cn(
+            "flex shrink-0 items-center",
+            editor && "max-sm:hidden",
+          )}
+        >
           <SidebarTrigger
             className="size-11 lg:size-8"
             aria-label={t("header.toggleNavigation")}
@@ -211,6 +229,20 @@ export function SiteHeader({
           className="h-4 max-sm:hidden data-vertical:self-center"
         />
       )}
+      {editor && <div ref={slots?.setBack} className="contents" />}
+      {showsParentLink && (
+        <Link
+          to={parent.to}
+          aria-label={t("header.backTo", { name: parent.label })}
+          className={cn(
+            buttonVariants({ variant: "ghost", size: "icon" }),
+            "-me-2 size-11 text-muted-foreground",
+            editor ? "sm:hidden" : "-ms-2 md:hidden",
+          )}
+        >
+          <ArrowLeft className="rtl:rotate-180" aria-hidden="true" />
+        </Link>
+      )}
       {breadcrumbs.length > 0 ? (
         <Breadcrumb
           className={cn(
@@ -218,8 +250,8 @@ export function SiteHeader({
             editor ? "max-sm:flex-1 sm:min-w-24" : "flex-1",
           )}
         >
-          {breadcrumbs.length > 1 && (
-            <div className={cn("shrink-0", editor ? "xl:hidden" : "md:hidden")}>
+          {editor && breadcrumbs.length > 1 && (
+            <div className="shrink-0 max-sm:hidden xl:hidden">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={<Button variant="ghost" size="icon-sm" />}
@@ -309,7 +341,7 @@ export function SiteHeader({
         </Tooltip>
       )}
       {editor && <div ref={slots?.setLeft} className="contents" />}
-      {editor && <div className="min-w-0 flex-1" />}
+      {editor && <div className="min-w-0 flex-1 max-sm:hidden" />}
 
       <Button
         type="button"
@@ -318,9 +350,10 @@ export function SiteHeader({
           nativeHost
             ? "size-11 text-muted-foreground"
             : "size-11 text-muted-foreground lg:size-8",
+          editor && "max-sm:hidden",
           !editor &&
             !nativeHost &&
-            "lg:w-56 lg:justify-start lg:gap-2 lg:px-2.5",
+            "max-lg:border-transparent max-lg:dark:border-transparent max-lg:bg-transparent max-lg:dark:bg-transparent lg:w-56 lg:justify-start lg:gap-2 lg:px-2.5",
         )}
         aria-haspopup="dialog"
         aria-label={editor ? t("header.search") : undefined}
@@ -350,7 +383,11 @@ export function SiteHeader({
             <Button
               variant="ghost"
               size="icon"
-              className={cn("relative size-11", !nativeHost && "lg:size-8")}
+              className={cn(
+                "relative size-11",
+                !nativeHost && "lg:size-8",
+                editor && "max-sm:hidden",
+              )}
               aria-label={
                 notifications.count
                   ? t("header.notificationsWithCount", {
@@ -369,7 +406,12 @@ export function SiteHeader({
                   ? "destructive"
                   : "secondary"
               }
-              className="absolute -top-1 -end-1 h-4 min-w-4 justify-center px-1 text-[10px]"
+              className={cn(
+                // The icon is centered in a larger touch target, so the count
+                // moves in with it.
+                "absolute top-1 end-1 h-4 min-w-4 justify-center px-1 text-[10px]",
+                !nativeHost && "lg:-top-1 lg:-end-1",
+              )}
               aria-hidden="true"
             >
               {/* i18n-ignore: badge overflow marker, not language text */}

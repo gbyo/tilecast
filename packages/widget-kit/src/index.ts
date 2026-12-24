@@ -7,6 +7,14 @@
  */
 export { TilecastWidgetElement } from "./base.ts";
 export {
+  authorColors,
+  boardArea,
+  boardHeading,
+  boardStyles,
+  planTiles,
+  type TilePlan,
+} from "./board.ts";
+export {
   addDays,
   dayKeyToUtc,
   firstWeekday,

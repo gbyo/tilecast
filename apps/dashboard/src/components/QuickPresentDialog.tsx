@@ -142,7 +142,7 @@ export function QuickPresentDialog({
               <span>{t("quickPresent.contentLabel")}</span>
               <ToggleGroup
                 aria-label={t("quickPresent.contentTypeAria")}
-                className="grid w-full grid-cols-1 gap-1 sm:grid-cols-3"
+                className="grid w-full grid-cols-3 gap-1"
                 value={[contentType]}
                 onValueChange={(values) => {
                   const value = values[0];
@@ -163,7 +163,7 @@ export function QuickPresentDialog({
                   <ToggleGroupItem
                     key={type.value}
                     value={type.value}
-                    className="min-w-0"
+                    className="min-w-0 whitespace-normal"
                   >
                     {t(type.labelKey)}
                   </ToggleGroupItem>

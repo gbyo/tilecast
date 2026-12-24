@@ -472,7 +472,6 @@
       "none": "Deze rol levert nog niets op."
     },
     "page": {
-      "intro": "Een rol is wat iemand kan doen. Ingebouwde rollen staan ​​vast; voeg uw eigen toe om mensen precies de toegang te geven die ze nodig hebben voor hun werk.",
       "createAction": "Rol creëren",
       "loading": "Rollen laden…",
       "builtin": "Ingebouwd",
@@ -483,11 +482,13 @@
       "capabilityCount_other": "{{count}}-mogelijkheden",
       "viewAction": "Bekijk",
       "duplicateAction": "Duplicaat",
-      "duplicateLabel": "Dupliceer {{name}} als een nieuwe rol",
       "deleteTitle": "De rol {{name}} verwijderen?",
       "deleteBody": "Niemand vervult deze rol. Het verwijderen ervan kan niet ongedaan worden gemaakt.",
       "deleteInUse_one": "De {{count}}-persoon bekleedt deze rol nog steeds. Verplaats ze eerst naar een andere rol.",
-      "deleteInUse_other": "{{count}}-mensen vervullen nog steeds deze rol. Verplaats ze eerst naar een andere rol."
+      "deleteInUse_other": "{{count}}-mensen vervullen nog steeds deze rol. Verplaats ze eerst naar een andere rol.",
+      "count_one": "{{count}} rol",
+      "count_other": "{{count}} rollen",
+      "actionsFor": "Acties voor {{name}}"
     },
     "toasts": {
       "created": "Rol gemaakt.",

@@ -1391,8 +1391,7 @@
     "snapshotsTitle": "Historial de capturas",
     "snapshotsBody": "Fotogramas capturados anteriormente e informados por este reproductor.",
     "noContent": "Todavía no hay contenido",
-    "unavailable": "Vista previa no disponible",
-    "openLayoutHint": "Abre el diseño para seguir editando."
+    "unavailable": "Vista previa no disponible"
   },
   "scope": {
     "ownerNote": "El acceso de propiedad se aplica a toda la flota.",

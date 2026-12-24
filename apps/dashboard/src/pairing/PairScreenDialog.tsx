@@ -88,7 +88,9 @@ export function PairScreenDialog({
               {t(guided ? "setup.title" : "pair.title")}
             </DrawerTitle>
           </DrawerHeader>
-          <div className="min-w-0 overflow-y-auto px-4 pb-4">{flow}</div>
+          <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-4">
+            {flow}
+          </div>
         </DrawerContent>
       </Drawer>
     );

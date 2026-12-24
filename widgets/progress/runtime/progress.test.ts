@@ -323,7 +323,9 @@ describe("Progress rendering", () => {
       recordsDocument([{ id: "r1", values }]),
     );
     expect(ring.root.querySelector("svg.ring-svg")).not.toBeNull();
-    expect(ring.text(".ring-center")).toBe("$48,250");
+    expect(ring.text(".ring-center")).toBe("48%");
+    expect(ring.text(".progress-main")).toBe("$48,250");
+    expect(ring.text(".progress-sub")).toBe("/ $100,000");
     ring.test.dispose();
     document.body.replaceChildren();
     const thermo = await render(

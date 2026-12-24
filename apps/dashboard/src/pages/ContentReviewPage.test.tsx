@@ -95,7 +95,7 @@ describe("Content review", () => {
     renderPage();
     const table = await desktop();
     expect(await table.findByText("Cafeteria Menu")).toBeTruthy();
-    expect(table.getByText(/Already on 3 screens/)).toBeTruthy();
+    expect(table.getByText(/3 screens/)).toBeTruthy();
     expect(table.getByText(/revision 7/)).toBeTruthy();
   });
 
@@ -249,6 +249,7 @@ describe("Content review", () => {
     renderPage();
     const expected = new Date(pending.updatedAt).toLocaleString(
       formatLocale("es"),
+      { dateStyle: "medium", timeStyle: "short" },
     );
     // The queue renders both cards and a table; either proves the locale.
     await screen.findAllByText("Cafeteria Menu");

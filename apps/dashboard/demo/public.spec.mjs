@@ -128,6 +128,27 @@ test("clientless navigation cannot fetch an unlisted demo path", async ({
   }
 });
 
+test("a page that is leaving cannot reach the server", async ({ page }) => {
+  // MSW posts CLIENT_CLOSE as a page unloads and then stops mocking for it,
+  // while the old document can still send requests.
+  const outcome = await page.evaluate(async () => {
+    const worker = navigator.serviceWorker;
+    const closed = new Promise((resolve) =>
+      worker.addEventListener("message", ({ data }) => {
+        if (data?.type === "CLIENT_CLOSED") resolve();
+      }),
+    );
+    worker.controller.postMessage("CLIENT_CLOSE");
+    await closed;
+    return fetch("/api/v1/visitor-private", {
+      method: "POST",
+      body: "visitor-private",
+    }).then((response) => response.status);
+  });
+  // The worker refuses it, and afterAll checks that Pages never saw it.
+  expect(outcome).toBe(503);
+});
+
 test("upload, publish, assign, interrupt, resume, reload and reset", async ({
   page,
   browser,

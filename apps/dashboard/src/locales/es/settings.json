@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Aplica solo al procesamiento futuro"
   },
-  "fallback": {
-    "configureSetting": "Configura {{title}} para Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Secciones de configuración",
     "sectionLabel": "Sección de configuración",
@@ -1047,7 +1044,7 @@
         "description": "Lo que Tilecast te cuenta cuando no estás mirando Studio."
       },
       "appearance": {
-        "title": "Apariencia"
+        "title": "Densidad y movimiento"
       },
       "dates": {
         "title": "Fechas y tablas"
@@ -1081,8 +1078,6 @@
     "loading": "Cargando configuración…",
     "loadError": "No se pudo cargar la configuración.",
     "leaveWarning": "¿Salir de Configuración con cambios sin guardar?",
-    "leaveSectionTitle": "Esta sección tiene cambios sin guardar. ¿Conservarlos y abrir otra sección de Configuración?",
-    "leaveSectionAction": "Descartar cambios",
     "saved": "Configuración guardada.",
     "conflict": "Esta configuración cambió en otro lugar. Recarga la configuración más reciente antes de guardar.",
     "reviewQueue": {
@@ -1217,7 +1212,6 @@
     "create": "Crear copia",
     "lastSuccessful": "Última copia correcta:",
     "nextScheduled": "· Próxima programada: {{date}}",
-    "available": "Copias disponibles",
     "availableHint": "Verifica un archivo antes de confiar en él o iniciar una restauración.",
     "empty": "Sin copias",
     "emptyHint": "Aún no se ha creado ninguna copia.",
@@ -1240,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "Solo el propietario puede gestionar los tokens de integración.",
-    "title": "Tokens de integración",
-    "description": "Otorga integraciones seleccionadas sin compartir una contraseña de Studio.",
     "secretNotice": "<strong>Copia este token ahora.</strong> Se muestra una vez.",
     "copied": "Ya lo he copiado",
     "loading": "Cargando tokens…",
     "tokensLoadError": "No se pudieron cargar los tokens.",
     "empty": "Sin tokens",
-    "emptyHint": "No existen tokens de integración.",
     "revokeTitle": "¿Revocar \"{{name}}\"?",
     "revokeBody": "Todo lo que lo usa deja de funcionar de inmediato, y un token revocado no se puede reactivar.",
     "revokeAction": "Revocar",
@@ -1292,7 +1283,10 @@
     "creating": "Creando…",
     "createAction": "Crear token",
     "created": "Token de integración creado.",
-    "revoked": "Token de integración revocado."
+    "revoked": "Token de integración revocado.",
+    "count_one": "{{count}} token",
+    "count_other": "{{count}} tokens",
+    "count_many": "{{count}} de tokens"
   },
   "locations": {
     "searchLabel": "Buscar ubicaciones",
@@ -1398,10 +1392,6 @@
       "deployments": "Despliegues",
       "releases": "Versiones",
       "workspaceViews": "Vistas de actualizaciones",
-      "fleetCount": "{{count}} pantallas",
-      "fleetCount_one": "{{count}} pantalla",
-      "fleetCount_other": "{{count}} pantallas",
-      "fleetCount_many": "{{count}} pantallas",
       "targetCount": "{{count}} pantallas",
       "targetCount_one": "{{count}} pantalla",
       "targetCount_other": "{{count}} pantallas",
@@ -1920,12 +1910,10 @@
     "deleted": "Red de presentación eliminada.",
     "saveError": "No se pudo guardar la red de presentación.",
     "manageOnly": "Para gestionar las redes de presentación se necesita la capacidad Administrar redes de presentación y acceso a todas las pantallas.",
-    "title": "Wi-Fi temporal para presentaciones locales",
     "description": "Las redes de presentación permiten que reproductores Linux compatibles se unan a Wi-Fi solo mientras una sesión de AirPlay lo necesita. Ethernet sigue siendo la vía normal para el tráfico de Tilecast, descargas y distribución de video en grupo.",
     "credentialsUnavailable": "Las credenciales no están disponibles en este servidor.",
     "credentialsHint": "Configura la clave de cifrado de redes de presentación antes de guardar una red.",
     "loadError": "No se pudieron cargar las redes de presentación.",
-    "listTitle": "Redes de presentación",
     "listHint": "Las credenciales son de solo escritura. Editar una red sin escribir una credencial nueva conserva la guardada.",
     "add": "Añadir red",
     "loading": "Cargando redes de presentación…",
@@ -2116,7 +2104,9 @@
       "applyAction": "Aplicar ajustes importados",
       "imported": "Ajustes importados.",
       "noDocument": "Elija un archivo de ajustes antes de validar.",
-      "invalidDocument": "Ese archivo no es una exportación de ajustes de Tilecast."
+      "invalidDocument": "Ese archivo no es una exportación de ajustes de Tilecast.",
+      "chooseFile": "Elegir archivo",
+      "noFile": "Ningún archivo seleccionado"
     }
   },
   "fonts": {

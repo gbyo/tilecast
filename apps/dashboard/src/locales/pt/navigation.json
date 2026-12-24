@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "Alternar navegação",
+    "backTo": "Voltar para {{name}}",
     "search": "Pesquisar no Tilecast",
     "notifications": "Notificações",
     "notificationsWithCount_one": "Notificações, {{count}} ativa",

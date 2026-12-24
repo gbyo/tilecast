@@ -204,7 +204,7 @@ function FacetRadios({
         aria-labelledby={legendId}
         value={value || ANY}
         onValueChange={(next) => onChange(next === ANY ? "" : String(next))}
-        className="gap-1.5"
+        className="gap-4 sm:gap-1.5"
       >
         {items.map((item) => {
           const itemId = `${idPrefix}-${item.value}`;

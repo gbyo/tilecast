@@ -84,7 +84,7 @@ export function WidgetEditorHeader({
   return (
     <>
       <EditorHeaderPortal
-        left={<WidgetHeaderNavigation session={session} />}
+        back={<WidgetHeaderNavigation session={session} />}
         right={
           <div className="flex shrink-0 items-center gap-2 max-[360px]:gap-1">
             {asset && !compact && (

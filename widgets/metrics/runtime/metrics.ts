@@ -11,9 +11,9 @@
  * Stat Grid behavior; an object source reads its single value object. No
  * aggregation is ever performed.
  *
- * Layout is container queries only. One KPI is a large focal value; two
- * to six form a responsive grid. Narrow strips and small Layout zones
- * drop details first, never clipping or scrolling.
+ * One KPI is a large focal value. More of them are equal tiles in the
+ * arrangement that gives them the largest type, and every value has the
+ * same size. Small Layout zones drop details first.
  */
 import { css, html, nothing, type TemplateResult } from "lit";
 import {
@@ -30,12 +30,18 @@ import {
   type WidgetValue,
 } from "@tilecast/widget-sdk";
 import {
+  authorColors,
+  boardArea,
   boundText,
+  cssProps,
   fieldRef,
   fieldsByKey,
   firstObjectValues,
+  FitController,
   formatDisplayNumber,
   formatWidgetValue,
+  GeometryController,
+  planTiles,
   TilecastWidgetElement,
   emptyState,
   toFiniteNumber,
@@ -232,93 +238,105 @@ export class TilecastMetricsWidget extends TilecastWidgetElement<
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
     css`
-      .metrics-wrap {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        min-height: 0;
-        min-width: 0;
-        padding: var(--tc-gutter);
-      }
       .metrics-grid {
+        position: absolute;
+        inset: var(--tc-gutter);
+        min-width: 0;
+        min-height: 0;
         display: grid;
-        gap: min(3cqh, 3cqw);
-        width: 100%;
-        margin: auto;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-      }
-      .metrics-grid[data-single] {
-        grid-template-columns: minmax(0, 1fr);
-        max-width: 900px;
+        grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        gap: var(--gap);
+        font-size: max(10px, calc(var(--tc-fit, 1) * var(--unit)));
       }
       .metric {
+        min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-width: 0;
-        min-height: 0;
-        text-align: center;
+        padding: 0.9em 1.15em;
         overflow: hidden;
+        background: var(--tc-color-surface);
+        border-radius: clamp(6px, 0.8em, 40px);
       }
       .metric-label {
-        font-size: clamp(11px, min(4.2cqh, 3.4cqw), 44px);
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
+        font-weight: 550;
+        line-height: 1.25;
         color: var(--tc-color-fg-muted);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .metric-value {
-        font-size: clamp(18px, min(11cqh, 9cqw), 200px);
+        margin-left: -0.03em;
+        width: max-content;
+        /* The tracking pulls the last digit past the box. */
+        padding-right: 0.05em;
+        font-size: 3em;
         font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.1;
-        font-variant-numeric: tabular-nums;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums lining-nums;
+        letter-spacing: -0.04em;
+        line-height: 1.12;
         white-space: nowrap;
       }
-      .metrics-grid[data-single] .metric-value {
-        font-size: clamp(28px, min(22cqh, 16cqw), 320px);
-      }
       .metric-detail {
-        font-size: clamp(10px, min(3.6cqh, 2.8cqw), 32px);
+        margin-top: 0.3em;
+        font-size: 0.86em;
+        font-weight: 500;
+        line-height: 1.25;
         color: var(--tc-color-fg-muted);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      /* Wide strip: metrics flow in one compact row, details drop first. */
-      @container tc-widget (max-height: 160px) {
-        .metric-detail {
-          display: none;
-        }
-        .metrics-grid {
-          grid-template-columns: repeat(
-            auto-fit,
-            minmax(min(100%, 160px), 1fr)
-          );
-        }
-        .metric-value {
-          font-size: clamp(16px, 12cqh, 96px);
-        }
+      /* The last tile closes the row. */
+      .metric:last-child {
+        grid-column: span var(--last);
       }
-      /* Small zone: the value carries the Widget; the label shortens. */
-      @container tc-widget (max-width: 220px) {
-        .metric-detail {
+      /* The values of a row line up when only some have a detail. */
+      .metrics-grid[data-details] .metric:not([data-detail])::after {
+        content: "";
+        flex: none;
+        height: 1.375em;
+      }
+      /* One value alone needs no tile. */
+      .metrics-grid[data-single] .metric {
+        align-items: center;
+        padding: 0;
+        background: none;
+        border-radius: 0;
+        text-align: center;
+      }
+      .metrics-grid[data-single] .metric-label,
+      .metrics-grid[data-single] .metric-detail {
+        max-width: 100%;
+      }
+      .metrics-grid[data-single] .metric-value {
+        margin-left: 0;
+        font-size: 5em;
+        line-height: 1.06;
+      }
+      @container tc-widget (max-height: 110px) or (max-width: 180px) {
+        .metric-detail,
+        .metrics-grid[data-details] .metric::after {
           display: none;
-        }
-        .metrics-grid {
-          grid-template-columns: minmax(0, 1fr);
         }
       }
     `,
   ];
 
+  private readonly geometry = new GeometryController(this);
+  private readonly fit = new FitController(this, {
+    target: () => this.renderRoot.querySelector<HTMLElement>(".metrics-grid"),
+    minimum: 0.3,
+    within: ".metric",
+    text: ".metric-label, .metric-detail",
+    textMinimum: 0.7,
+  });
+
   protected override themeOverrides(config: MetricsConfig) {
-    return { background: config.background, foreground: config.foreground };
+    return authorColors(config);
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -348,7 +366,7 @@ export class TilecastMetricsWidget extends TilecastWidgetElement<
           timeZone,
         }).trim()
       : "";
-    return html`<div class="metric">
+    return html`<div class="metric" ?data-detail=${detail !== ""}>
       <div class="metric-label">${label}</div>
       <div class="metric-value">
         ${formatMetricValue(entry.item, entry.raw, entry.field, locale)}
@@ -361,10 +379,30 @@ export class TilecastMetricsWidget extends TilecastWidgetElement<
     if (!data) return html``;
     const locale = this.context.locale;
     const timeZone = this.context.timeZone;
-    return html`<div class="metrics-wrap">
-      <div class="metrics-grid" ?data-single=${data.single}>
-        ${data.metrics.map((entry) => this.renderMetric(entry, locale, timeZone))}
-      </div>
+    const area = boardArea(this.geometry.size, false);
+    const short = Math.max(0, Math.min(area.width, area.height));
+    const gap = Math.min(36, Math.max(6, short * 0.035));
+    const details = data.metrics.some(({ detailValue }) => detailValue);
+    const plan = planTiles(
+      data.metrics.length,
+      area,
+      { width: 10, height: details ? 7.4 : 6.2 },
+      { gap, minimum: 0 },
+    );
+    const single = data.single;
+    return html`<div
+      class="metrics-grid"
+      ?data-single=${single}
+      ?data-details=${details}
+      style=${cssProps({
+        "--columns": `${plan.columns}`,
+        "--last": `${1 + plan.columns * plan.rows - data.metrics.length}`,
+        "--gap": `${gap.toFixed(1)}px`,
+        // The fit takes back what a long value does not have room for.
+        "--unit": `${(plan.unit * (single ? 1.1 : 1.3)).toFixed(2)}px`,
+      })}
+    >
+      ${data.metrics.map((entry) => this.renderMetric(entry, locale, timeZone))}
     </div>`;
   }
 }

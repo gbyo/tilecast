@@ -175,7 +175,7 @@ function ExpectedNowSection({
       <ItemGroup className="mt-1">
         <Item size="sm" className="px-0">
           <ItemContent>
-            <ItemTitle className="line-clamp-none flex-wrap items-center gap-2 text-base">
+            <ItemTitle className="line-clamp-none flex flex-wrap items-center gap-2 text-base">
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {expected?.name ?? t("playback.missingContent")}
               </span>
@@ -427,7 +427,7 @@ function AssignedDefaultContent({
   return (
     <ItemGroup className="mt-1">
       <Item size="sm" className="px-0">
-        <ItemContent>
+        <ItemContent className="max-sm:basis-full">
           <ItemTitle className="line-clamp-none text-base [overflow-wrap:anywhere]">
             {content.name ?? t("playback.missingContent")}
           </ItemTitle>
@@ -451,6 +451,7 @@ function AssignedDefaultContent({
           <ItemActions className="min-w-0 flex-wrap items-center">
             <Button
               size="sm"
+              variant="outline"
               className="h-auto min-w-0 whitespace-normal py-1.5 text-start [overflow-wrap:anywhere]"
               onClick={onChange}
             >
@@ -591,8 +592,10 @@ export function ScreenPlaybackCard({
     <Card id="screen-content" className="min-w-0 scroll-mt-20">
       <CardHeader>
         <CardTitle>{t("playback.title")}</CardTitle>
-        <CardDescription>{t("playback.body")}</CardDescription>
-        <CardAction>
+        <CardDescription className="max-sm:col-span-full">
+          {t("playback.body")}
+        </CardDescription>
+        <CardAction className="max-sm:row-end-2">
           <Button variant="ghost" size="sm" onClick={onOpenDiagnostics}>
             {t("detail.diagnostics")}
           </Button>

@@ -471,7 +471,6 @@
       "none": "此角色尚未授予任何权限。"
     },
     "page": {
-      "intro": "角色决定一个人可以做什么。内置角色不可更改；添加自定义角色可精确授予工作所需的权限。",
       "createAction": "创建角色",
       "loading": "正在加载角色…",
       "builtin": "内置",
@@ -480,10 +479,11 @@
       "capabilityCount_other": "{{count}} 项权限",
       "viewAction": "查看",
       "duplicateAction": "复制",
-      "duplicateLabel": "将 {{name}} 复制为新角色",
       "deleteTitle": "删除 {{name}} 角色？",
       "deleteBody": "没有人拥有此角色。删除后无法撤销。",
-      "deleteInUse_other": "仍有 {{count}} 人拥有此角色。请先将他们移至其他角色。"
+      "deleteInUse_other": "仍有 {{count}} 人拥有此角色。请先将他们移至其他角色。",
+      "count_other": "{{count}} 个角色",
+      "actionsFor": "{{name}} 的操作"
     },
     "toasts": {
       "created": "角色已创建。",

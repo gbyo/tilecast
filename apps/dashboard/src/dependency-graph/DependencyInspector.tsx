@@ -84,7 +84,7 @@ function ResourceRow({
 }) {
   const Icon = typePresentation[node.type].icon;
   return (
-    <li>
+    <li className="list-none">
       <Item size="xs" render={<Link to={href} />} className="hover:bg-muted">
         <ItemMedia variant="icon">
           <Icon aria-hidden="true" className="text-muted-foreground" />
@@ -467,18 +467,23 @@ function GroupInspector({
 function OverviewInspector({
   overview,
   typeHref,
+  withoutGraph,
 }: {
   overview: OverviewGraph;
   typeHref: TypeHref;
+  withoutGraph?: boolean;
 }) {
   const { t } = useTranslation(["content", "common"]);
   const counts = new Map(overview.nodes.map((node) => [node.type, node.count]));
   return (
     <>
       <Heading title={t("graph.overview")} />
-      <p className="text-sm text-muted-foreground">
-        {t("graph.inspector.overviewDescription")}
-      </p>
+      {/* The description is about the graph boxes. */}
+      {!withoutGraph && (
+        <p className="text-sm text-muted-foreground">
+          {t("graph.inspector.overviewDescription")}
+        </p>
+      )}
       <Section title={t("graph.inspector.resourceTypes")}>
         <ItemGroup render={<ul />} className="gap-0.5">
           {typeOrder.map((type) => {
@@ -524,6 +529,7 @@ export function DependencyInspector({
   nodeHref,
   typeHref,
   onExpandGroup,
+  withoutGraph,
 }: {
   index: GraphIndex;
   overview: OverviewGraph;
@@ -531,11 +537,17 @@ export function DependencyInspector({
   nodeHref: NodeHref;
   typeHref: TypeHref;
   onExpandGroup: (group: FanoutGroup) => void;
+  /** The list stands in for the graph, as on a phone. */
+  withoutGraph?: boolean;
 }) {
   return (
     <div className="grid content-start gap-4 p-4">
       {subject.kind === "overview" && (
-        <OverviewInspector overview={overview} typeHref={typeHref} />
+        <OverviewInspector
+          overview={overview}
+          typeHref={typeHref}
+          withoutGraph={withoutGraph}
+        />
       )}
       {subject.kind === "type" && (
         <TypeInspector

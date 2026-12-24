@@ -147,23 +147,6 @@ a {
   }
 }
 
-.asset-card {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  color: var(--tc-ink);
-  text-align: start;
-  background: var(--tc-surface);
-  border: 1px solid var(--tc-border);
-  border-radius: var(--tc-radius-md);
-  cursor: pointer;
-}
-.asset-card:hover {
-  border-color: var(--tc-border-strong);
-  box-shadow: var(--tc-shadow-sm);
-}
 .playlist-preview-page__media--fade {
   animation: playlist-preview-fade-in var(--tc-motion-slow)
     var(--tc-ease-standard);

@@ -7,7 +7,7 @@ import { playlistKeys } from "../data/playlists";
 import { scheduleKeys } from "../data/schedules";
 import { studioRouteHandle, type BreadcrumbResource } from "./studioRoutes";
 
-type Breadcrumb = { label: string; to: string };
+type Breadcrumb = { label: string; to: string; redirects?: boolean };
 
 function breadcrumbQueryKey(resource?: BreadcrumbResource, id?: string) {
   switch (resource) {
@@ -136,6 +136,7 @@ export function useBreadcrumbs(
               })
             : (handle.breadcrumb ?? ""),
       to: match.pathname,
+      ...(handle.breadcrumbRedirects ? { redirects: true } : {}),
     } satisfies Breadcrumb;
   });
 }

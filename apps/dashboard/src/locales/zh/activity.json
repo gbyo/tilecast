@@ -117,9 +117,6 @@
       "endedUnexpectedly_other": "{{value}} 个意外结束"
     },
     "viewBreakdown": "查看按{{dimension}}细分",
-    "confirmedRecords_other": "{{count}} 条已确认记录",
-    "percentCompleted": "{{value}}% 已完成",
-    "failures_other": "{{count}} 次失败",
     "tableTitle": "播放记录",
     "headers": {
       "started": "开始",
@@ -521,11 +518,6 @@
       "audit": "审计日志"
     },
     "filtersForTab": "{{tab}} 筛选条件",
-    "moreFilters": "更多筛选条件",
-    "advancedFilters": "高级筛选",
-    "advancedFiltersActive": "高级筛选，{{active}} 个生效",
-    "advancedHint": "按准确资源 ID 筛选。",
-    "clear": "清除",
     "resourceId": "{{label}} ID",
     "filters": {
       "searchActivity": "搜索活动记录",
@@ -680,6 +672,7 @@
         "hint": "尚无足够证据分类"
       }
     },
+    "uptimeTitle": "设备群运行时间",
     "uptimeDescription": "固定时间窗口内的播放器连接和播放时间。",
     "metrics": {
       "confirmedPlayback": "已确认的屏幕播放",

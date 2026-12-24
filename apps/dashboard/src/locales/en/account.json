@@ -472,7 +472,6 @@
       "none": "This role grants nothing yet."
     },
     "page": {
-      "intro": "A role is what someone can do. Built-in roles are fixed; add your own to give people exactly the access their work needs.",
       "createAction": "Create role",
       "loading": "Loading roles…",
       "builtin": "Built-in",
@@ -483,11 +482,13 @@
       "capabilityCount_other": "{{count}} capabilities",
       "viewAction": "View",
       "duplicateAction": "Duplicate",
-      "duplicateLabel": "Duplicate {{name}} as a new role",
       "deleteTitle": "Delete the {{name}} role?",
       "deleteBody": "Nobody holds this role. Deleting it cannot be undone.",
       "deleteInUse_one": "{{count}} person still holds this role. Move them to another role first.",
-      "deleteInUse_other": "{{count}} people still hold this role. Move them to another role first."
+      "deleteInUse_other": "{{count}} people still hold this role. Move them to another role first.",
+      "count_one": "{{count}} role",
+      "count_other": "{{count}} roles",
+      "actionsFor": "Actions for {{name}}"
     },
     "toasts": {
       "created": "Role created.",

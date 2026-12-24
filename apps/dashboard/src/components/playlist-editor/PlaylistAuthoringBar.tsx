@@ -179,72 +179,84 @@ export function PlaylistAuthoringBar({
         )
       )}
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <Field orientation="horizontal" className="w-auto gap-2">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 max-sm:grid max-sm:w-full max-sm:grid-cols-2 max-sm:items-start max-sm:gap-x-3">
+        <Field
+          orientation="horizontal"
+          className="w-auto gap-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5"
+        >
           <FieldLabel htmlFor="playlist-transition" className="shrink-0">
             {t("defaults.transitionLabel")}
           </FieldLabel>
-          <Select
-            disabled={!editable || pending}
-            value={transition}
-            onValueChange={(next) => {
-              if (next === "none" || next === "fade" || next === "crossfade") {
-                onTransitionChange(next);
-              }
-            }}
-            items={transitionOptions.map((option) => ({
-              value: option.value,
-              label: t(option.labelKey),
-            }))}
-          >
-            <SelectTrigger
-              id="playlist-transition"
-              className="w-32"
-              aria-label={t("defaults.transitionAria")}
-              aria-description={t("authoring.transitionDescription")}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {transitionOptions
-                .filter(
-                  (option) =>
-                    option.value !== "mixed" || transition === "mixed",
-                )
-                .map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {t(option.labelKey)}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          {transition === "crossfade" && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("authoring.crossfadeInfo")}
-                  />
+          <div className="contents max-sm:flex max-sm:items-center max-sm:gap-1">
+            <Select
+              disabled={!editable || pending}
+              value={transition}
+              onValueChange={(next) => {
+                if (
+                  next === "none" ||
+                  next === "fade" ||
+                  next === "crossfade"
+                ) {
+                  onTransitionChange(next);
                 }
+              }}
+              items={transitionOptions.map((option) => ({
+                value: option.value,
+                label: t(option.labelKey),
+              }))}
+            >
+              <SelectTrigger
+                id="playlist-transition"
+                className="w-32 max-sm:w-full max-sm:min-w-0"
+                aria-label={t("defaults.transitionAria")}
+                aria-description={t("authoring.transitionDescription")}
               >
-                <Info aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent className="max-w-64">
-                {t("authoring.crossfadeTooltip")}
-              </TooltipContent>
-            </Tooltip>
-          )}
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {transitionOptions
+                  .filter(
+                    (option) =>
+                      option.value !== "mixed" || transition === "mixed",
+                  )
+                  .map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {t(option.labelKey)}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+            {transition === "crossfade" && (
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("authoring.crossfadeInfo")}
+                    />
+                  }
+                >
+                  <Info aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent className="max-w-64">
+                  {t("authoring.crossfadeTooltip")}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         </Field>
 
         {hasImages && (
-          <Field orientation="horizontal" className="w-auto gap-2">
+          <Field
+            orientation="horizontal"
+            className="w-auto gap-2 max-sm:flex-col max-sm:items-stretch max-sm:gap-1.5"
+          >
             <FieldLabel htmlFor="playlist-image-duration" className="shrink-0">
               {t("authoring.imagesLabel")}
             </FieldLabel>
-            <InputGroup className="w-28">
+            <InputGroup className="w-28 max-sm:w-full">
               <InputGroupInput
                 id="playlist-image-duration"
                 aria-label={t("defaults.imageDurationAria")}

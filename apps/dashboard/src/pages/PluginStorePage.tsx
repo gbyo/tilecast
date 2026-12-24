@@ -13,7 +13,6 @@ import { PluginFilters, PluginResults } from "@tilecast/catalog/plugins";
 import type { PluginMarketplaceStatus } from "../api/types";
 import { apiErrorMessage } from "../i18n";
 import { useAuth } from "../auth/AuthProvider";
-import { PageHeader } from "../components/PageHeader";
 import {
   Alert,
   AlertAction,
@@ -94,18 +93,22 @@ export function PluginStorePage() {
   return (
     <StudioCatalogHost>
       <main className="grid gap-4">
-        <PageHeader
-          title={t("store.title")}
-          description={t("store.description")}
-          actions={
-            canRefresh ? (
-              <Button variant="default" onClick={() => void addRepository()}>
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                {t("store.add.action")}
-              </Button>
-            ) : undefined
-          }
-        />
+        <h1 className="sr-only">{t("store.title")}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            {t("store.description")}
+          </p>
+          {canRefresh && (
+            <Button
+              variant="default"
+              className="ml-auto"
+              onClick={() => void addRepository()}
+            >
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              {t("store.add.action")}
+            </Button>
+          )}
+        </div>
         <AddCustomRepositoryDialog
           open={addOpen}
           onClose={() => setAddOpen(false)}

@@ -2,12 +2,10 @@
   "campaigns": {
     "library": {
       "title": "Campagnes",
-      "description": "Coördineer de release van onveranderlijke inhoud op verschillende schermen en groepen. Een release hergebruikt de planner en verandert nooit wat live is totdat het wordt gepubliceerd.",
       "loadError": "Campagnes konden niet worden geladen.",
       "createButton": "Campagne maken",
       "emptyTitle": "Nog geen campagnes",
       "emptyBody": "Creëer een campagne om inhoud en bestemmingen in één beoordeelde release te coördineren.",
-      "noDescription": "Geen beschrijving",
       "blockCount_one": "{{count}}-blok",
       "blockCount_other": "{{count}}-blokken",
       "destinationCount_one": "{{count}}-bestemming",
@@ -17,21 +15,22 @@
       "createDescription": "Geef de campagne een naam; blokken en bestemmingen komen daarna.",
       "nameLabel": "Naam",
       "creating": "Creëren…",
-      "createSubmit": "Campagne maken"
+      "createSubmit": "Campagne maken",
+      "count_one": "{{count}} campagne",
+      "count_other": "{{count}} campagnes"
     },
     "editor": {
       "notFound": "Campagne niet gevonden.",
-      "subtitle": "{{status}} · concept-{{revision}}. Wijzigingen blijven privé totdat dit concept is ingediend en gepubliceerd.",
-      "preflightButton": "Preflight",
+      "subtitle": "{{status}} · Wijzigingen gaan pas live als u publiceert.",
+      "preflightButton": "Controleren",
       "saveDraft": "Concept opslaan",
-      "submitPublish": "Verzenden/publiceren",
+      "submitPublish": "Publiceren",
       "archiveButton": "Archief",
       "archiveTitle": "{{name}} archiveren?",
       "archiveBody": "Bij het archiveren worden de schema's stopgezet. Dit kan niet ongedaan worden gemaakt.",
       "archiveConfirm": "Archiefcampagne",
-      "publishedNotice": "De campagne is ingediend of gepubliceerd. Bekijk de inzendingsstatus in Inhoudsbeoordeling.",
-      "draftTitle": "Conceptdefinitie",
-      "draftHint": "Elk veld hieronder maakt deel uit van de volgende onveranderlijke campagnerelease.",
+      "publishedNotice": "De campagne is ingediend of gepubliceerd. Bekijk de status bij Inhoudsbeoordeling.",
+      "draftTitle": "Gegevens",
       "nameLabel": "Naam",
       "timezoneLabel": "Tijdzone",
       "startLabel": "Start van de campagne",
@@ -39,8 +38,8 @@
       "endLabel": "Einde van de campagne",
       "endTimeLabel": "Eindtijd van campagne",
       "descriptionLabel": "Beschrijving",
-      "blocksTitle": "Inhoud blokken",
-      "blocksHint": "Blokken worden gewone schema's wanneer hun release wordt gepubliceerd.",
+      "blocksTitle": "Inhoud",
+      "blocksHint": "Elk blok speelt een afspeellijst of indeling volgens een eigen planning.",
       "scheduleTypes": {
         "oneTime": "Vaste tijd",
         "weekly": "Wekelijks venster"
@@ -73,21 +72,21 @@
       "selectContent": "Selecteer inhoud",
       "addBlock": "Blok toevoegen",
       "destinationsTitle": "Bestemmingen",
-      "destinationsHint": "Kies de schermen of groepen die deze release ontvangen.",
+      "destinationsHint": "De schermen en groepen die deze campagne afspelen.",
       "destinationTypeLabel": "Bestemmingstype",
       "destinationLabel": "Bestemming",
       "selectDestination": "Selecteer bestemming",
       "addDestination": "Bestemming toevoegen",
-      "preflightTitle": "Preflight",
-      "preflightHint": "Bij publicatie worden de inhoud waarnaar wordt verwezen, de planningsvensters en het bestemmingslidmaatschap gecontroleerd voordat er planningswijzigingen worden doorgevoerd.",
+      "preflightTitle": "Publicatiecontrole",
+      "preflightHint": "Controleert inhoud, tijden en schermen voordat er iets verandert.",
       "blockCount_one": "{{count}}-blok",
       "blockCount_other": "{{count}}-blokken",
       "destinationCount_one": "{{count}}-bestemming",
       "destinationCount_other": "{{count}}-bestemmingen",
       "readySummary": "Klaar: {{blocks}} kan {{destinations}} bereiken.",
       "notReady": "De campagne kan nog niet worden gepubliceerd.",
-      "releasesTitle": "Releasegeschiedenis",
-      "releasesHint": "Uitgaven zijn onveranderlijk. Als u er één herstelt, wordt deze ter beoordeling teruggestuurd naar het concept; het herschrijft nooit de geschiedenis.",
+      "releasesTitle": "Versies",
+      "releasesHint": "Herstellen kopieert een versie naar het concept. Gepubliceerde versies veranderen niet.",
       "releaseTitle": "Laat {{number}} los",
       "releaseMeta": "{{status}} · {{date}}",
       "notPublished": "niet gepubliceerd",
@@ -95,10 +94,50 @@
       "screenCount_other": "{{count}}-schermen",
       "restoreDraft": "Herstellen naar concept",
       "publicationsTitle": "Publicatiegeschiedenis",
-      "publicationsHint": "De implementatiegeschiedenis staat los van het beveiligingsauditlogboek. Herstellen maakt een concept; terugdraaien creëert een nieuwe release.",
+      "publicationsHint": "Herstellen kopieert naar het concept. Terugdraaien publiceert opnieuw als nieuwe versie.",
       "publicationMeta": "{{method}} · {{date}} · {{screens}}",
       "restoreAsDraft": "Herstellen als concept",
-      "rollbackToRelease": "Ga terug naar deze release"
+      "rollbackToRelease": "Ga terug naar deze release",
+      "preflightUnsaved": "Sla het concept op om het te controleren.",
+      "addBlockTitle": "Blok toevoegen",
+      "releasesEmpty": "Nog niets gepubliceerd.",
+      "issue": {
+        "error": "Fout: {{message}}",
+        "warning": "Waarschuwing: {{message}}"
+      }
+    },
+    "status": {
+      "draft": "Concept",
+      "scheduled": "Gepland",
+      "live": "Live",
+      "ended": "Beëindigd",
+      "archived": "Gearchiveerd"
+    },
+    "releaseStatus": {
+      "in_review": "In beoordeling",
+      "changes_requested": "Wijzigingen gevraagd",
+      "approved": "Goedgekeurd",
+      "scheduled": "Gepland",
+      "published": "Gepubliceerd",
+      "superseded": "Vervangen",
+      "cancelled": "Geannuleerd",
+      "publication_failed": "Publiceren mislukt"
+    },
+    "method": {
+      "manual": "Handmatig gepubliceerd",
+      "automatic_after_approval": "Gepubliceerd na goedkeuring",
+      "scheduled": "Gepubliceerd volgens planning",
+      "rollback": "Teruggedraaid",
+      "migration": "Gemigreerd",
+      "backfill": "Toegevoegd uit eerdere gegevens"
+    },
+    "toast": {
+      "created": "Campagne gemaakt.",
+      "saved": "Concept opgeslagen.",
+      "published": "Campagne gepubliceerd.",
+      "restored": "Hersteld naar het concept.",
+      "rolledBack": "Publicatie teruggedraaid.",
+      "archived": "Campagne gearchiveerd."
     }
   },
   "quickPresent": {

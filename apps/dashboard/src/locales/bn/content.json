@@ -329,6 +329,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "ধরন খুঁজুন",
+      "noMatches": "আপনার অনুসন্ধানের সঙ্গে কোনো ধরন মেলে না।",
+      "categories": {
+        "feeds": "ফিড",
+        "structured": "ডেটা ও টেবিল",
+        "information": "তথ্য",
+        "live": "লাইভ তথ্য"
+      },
       "backAll": "সব প্রদানকারী",
       "connectDescription": "এই কনটেন্টের ডেটা কোথা থেকে আসবে বেছে নিন। আপনি এই সম্পাদকেই থাকবেন।",
       "createTitle": "{{label}} ডেটা সোর্স তৈরি করুন",
@@ -442,8 +450,7 @@
         "name": "নাম",
         "provider": "প্রদানকারী",
         "status": "অবস্থা",
-        "updated": "আপডেট হয়েছে",
-        "usedBy": "ব্যবহার করে"
+        "updated": "আপডেট হয়েছে"
       },
       "createButton": "ডেটা সোর্স তৈরি করুন",
       "deleteDescription": "এই ডেটা সোর্স পড়া উইজেট তাদের খালি অবস্থা দেখাবে। এটি পূর্বাবস্থায় ফেরানো যাবে না।",
@@ -457,11 +464,20 @@
       "providerFilter": "ডেটা সোর্স প্রদানকারী অনুযায়ী ফিল্টার করুন",
       "rowActions": "{{name}}-এর কাজ",
       "searchLabel": "ডেটা সোর্স খুঁজুন",
-      "sortLabel": "আপডেট অনুযায়ী সাজান",
-      "subtitle": "ডেটা সংগ্রহ, পার্স ও ক্যাশ করা পুনর্ব্যবহারযোগ্য সংযোগ।",
       "title": "ডেটা সোর্স",
-      "updatedButton": "আপডেট হয়েছে",
-      "viewLink": "দেখুন"
+      "count_one": "{{count}}টি ডেটা উৎস",
+      "count_other": "{{count}}টি ডেটা উৎস",
+      "createShort": "তৈরি করুন",
+      "toolbarLabel": "ডেটা উৎস তালিকার নিয়ন্ত্রণ",
+      "filteredEmptyTitle": "মিলে যাওয়া কোনো ডেটা উৎস নেই",
+      "filteredEmptyHint": "অন্য কোনো অনুসন্ধান বা ধরন চেষ্টা করুন।",
+      "clearFilters": "অনুসন্ধান ও ফিল্টার মুছুন",
+      "sort": {
+        "menuTitle": "সাজান",
+        "updated": "সম্প্রতি হালনাগাদ",
+        "oldest": "সবচেয়ে আগে হালনাগাদ",
+        "buttonLabel": "সাজানো: {{value}}"
+      }
     },
     "loading": {
       "definition": "ডেটা সোর্সের সংজ্ঞা লোড হচ্ছে..."
@@ -588,7 +604,7 @@
     "dialog": {
       "addContent": "কনটেন্ট যোগ করুন",
       "chooseContent": "কনটেন্ট বেছে নিন",
-      "chooseDescription": "বিদ্যমান কনটেন্ট নির্বাচন করুন বা মিডিয়া আপলোড করুন। অ্যাপ তাদের নিজস্ব লাইব্রেরিতে পরিচালিত হয়।",
+      "chooseDescription": "আপনার লাইব্রেরি থেকে বেছে নিন বা মিডিয়া আপলোড করুন।",
       "closePicker": "কনটেন্ট নির্বাচন বন্ধ করুন",
       "createWidget": "উইজেট তৈরি করুন"
     },
@@ -1434,15 +1450,9 @@
     "card": {
       "actionsFor": "{{name}}-এর কাজ",
       "archive": "আর্কাইভ",
-      "archiveAsset": "{{name}} আর্কাইভ করুন",
       "duplicate": "অনুলিপি করুন",
-      "duplicateAsset": "{{name}} অনুলিপি করুন",
       "editAsset": "{{name}} সম্পাদনা করুন",
-      "layoutUsage_one": " · {{count}}টি লেআউট",
-      "layoutUsage_other": " · {{count}}টি লেআউট",
       "openMenu": "খুলুন",
-      "playlistUsage_one": "{{count}}টি প্লেলিস্ট",
-      "playlistUsage_other": "{{count}}টি প্লেলিস্ট",
       "restoreToLibrary": "লাইব্রেরিতে পুনরুদ্ধার করুন",
       "selectAsset": "{{name}} নির্বাচন করুন",
       "selectItem": "নির্বাচন",
@@ -1487,7 +1497,10 @@
       "organizationFailed": "অ্যাসেটের সংগঠন আপডেট করা যায়নি।",
       "statusField": "অবস্থা",
       "tags": "ট্যাগ",
-      "unfiled": "ফোল্ডারহীন"
+      "unfiled": "ফোল্ডারহীন",
+      "availability": "প্রাপ্যতা",
+      "fileInfo": "ফাইলের বিবরণ",
+      "uploaded": "আপলোড হয়েছে"
     },
     "dialog": {
       "cannotUndo": "এটি পূর্বাবস্থায় ফেরানো যাবে না।"
@@ -1498,7 +1511,10 @@
       "chooseFiles": "ফাইল বেছে নিন",
       "dropHint": "লাইব্রেরি শুরু করতে ছবি বা ভিডিও এখানে টানুন অথবা ফাইল বেছে নিন।",
       "libraryTitle": "এখনও কোনো মিডিয়া নেই",
-      "uploadRoles": "মালিক, প্রশাসক বা সম্পাদক মিডিয়া আপলোড করতে পারেন।"
+      "uploadRoles": "মালিক, প্রশাসক বা সম্পাদক মিডিয়া আপলোড করতে পারেন।",
+      "filteredTitle": "মেলে এমন কোনো মিডিয়া নেই",
+      "filteredDescription": "অন্য কিছু খুঁজে দেখুন বা ফিল্টারগুলো মুছুন।",
+      "clearSearchAndFilters": "অনুসন্ধান ও ফিল্টার মুছুন"
     },
     "errors": {
       "archiveFailed": "অ্যাসেট আর্কাইভ করা যায়নি।",
@@ -1519,6 +1535,16 @@
       "viewArchive": "আর্কাইভ",
       "viewLabel": "লাইব্রেরি ভিউ",
       "viewLibrary": "লাইব্রেরি"
+    },
+    "list": {
+      "columns": {
+        "name": "নাম",
+        "type": "ধরন",
+        "size": "আকার",
+        "labels": "সংগঠন",
+        "updated": "আপডেট হয়েছে",
+        "actions": "কাজ"
+      }
     },
     "manage": {
       "collectionsTitle": "সংগ্রহ",

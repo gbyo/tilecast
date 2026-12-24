@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "Toggle navigation",
+    "backTo": "Back to {{name}}",
     "search": "Search Tilecast",
     "notifications": "Notifications",
     "notificationsWithCount_one": "Notifications, {{count}} active",

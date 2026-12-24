@@ -1,4 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+/**
+ * An island loses its `ssr` attribute before React finishes hydrating it, and
+ * hydration clears text already in a controlled field. A click makes React
+ * finish first, as it does when a reader clicks the field to type.
+ */
+async function search(main: Locator, text: string) {
+  const field = main.getByLabel(/^Search/);
+  await field.click();
+  await field.fill(text);
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() =>
@@ -16,7 +27,7 @@ test("plugins can be searched and filtered without changing the address", async 
     main.getByRole("link", { name: new RegExp(`^${name}`) });
   await page.locator("astro-island:not([ssr])").first().waitFor();
 
-  await main.getByLabel(/^Search/).fill("square");
+  await search(main, "square");
   await expect(card("Square Menu Board")).toBeVisible();
   await expect(card("Forms")).toHaveCount(0);
   await main.getByLabel(/^Search/).fill("");
@@ -42,7 +53,7 @@ test("Widgets can be searched, and lead to the plugin that adds them", async ({
   await page.goto("/widgets/");
   await page.locator("astro-island:not([ssr])").first().waitFor();
   const main = page.locator("main");
-  await main.getByLabel(/^Search/).fill("room sign");
+  await search(main, "room sign");
   await main.getByRole("link", { name: /^Room Sign/ }).click();
   await expect(page).toHaveURL("/widgets/room_sign_room-sign/");
   await main.getByRole("link", { name: "View plugin" }).click();

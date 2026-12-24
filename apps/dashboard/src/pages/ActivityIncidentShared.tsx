@@ -167,13 +167,7 @@ export function useCanActOnIncidents(): boolean {
 }
 
 export function IncidentStatusBadge({ incident }: { incident: Incident }) {
-  const variant =
-    incident.status === "open"
-      ? "destructive"
-      : incident.status === "acknowledged"
-        ? "default"
-        : "secondary";
-  return <Badge variant={variant}>{humanize(incident.status)}</Badge>;
+  return <Badge variant="outline">{humanize(incident.status)}</Badge>;
 }
 
 /**
@@ -199,18 +193,18 @@ export function IncidentRow({
   const recovered = incident.recoveredAt;
 
   return (
-    <li className="grid gap-2 rounded-xl border border-border p-3">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <li className="grid gap-2">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="grid min-w-0 flex-1 gap-1">
           <span className="flex flex-wrap items-center gap-2">
+            <strong className="text-sm font-medium">{incident.title}</strong>
             <ResultBadge value={incident.severity} />
-            <strong className="text-sm">{incident.title}</strong>
-          </span>
-          <small className="text-xs text-muted-foreground">
-            {incident.description}
-          </small>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <IncidentStatusBadge incident={incident} />
+          </span>
+          <p className="text-sm text-muted-foreground">
+            {incident.description}
+          </p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <IncidentScope incident={incident} />
             {incident.locationName && <span>{incident.locationName}</span>}
             <span>
@@ -254,7 +248,7 @@ export function IncidentRow({
             )}
           </div>
         </div>
-        <div className="grid shrink-0 justify-items-end gap-1">
+        <div className="flex shrink-0 items-center justify-between gap-2">
           <time
             dateTime={incident.openedAt}
             className="text-xs text-muted-foreground tabular-nums"
@@ -263,7 +257,7 @@ export function IncidentRow({
           </time>
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
             aria-expanded={onOpenDetail ? undefined : expanded}
             onClick={() =>

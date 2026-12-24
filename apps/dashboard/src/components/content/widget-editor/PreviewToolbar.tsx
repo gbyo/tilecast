@@ -81,7 +81,7 @@ export function PreviewToolbar({
         <SelectTrigger
           size="sm"
           aria-label={t("widgets.editor.preview.frame")}
-          className={compact ? "max-w-44" : undefined}
+          className={compact ? "max-w-60" : undefined}
         >
           <SelectValue />
         </SelectTrigger>

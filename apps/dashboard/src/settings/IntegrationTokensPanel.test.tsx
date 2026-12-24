@@ -31,6 +31,10 @@ function renderPanel(owner = true) {
   );
 }
 
+async function openCreate(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Create token" }));
+}
+
 describe("Integration tokens", () => {
   beforeEach(() => {
     const widen = <T,>(value: unknown) => value as T;
@@ -57,6 +61,7 @@ describe("Integration tokens", () => {
 
   it("describes each capability", async () => {
     renderPanel();
+    await openCreate(userEvent.setup());
     expect(
       await screen.findByText(/Replace rows in selected Manual Table/),
     ).toBeTruthy();
@@ -78,11 +83,19 @@ describe("Integration tokens", () => {
     renderPanel();
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Name"), "Menu importer");
+    await openCreate(user);
+    await user.type(screen.getByLabelText("Name"), "Menu importer");
     await user.click(screen.getByRole("button", { name: "Create token" }));
 
     expect(await screen.findByText("tci_abc.supersecret")).toBeTruthy();
     expect(screen.getByText(/Shown once/)).toBeTruthy();
+
+    // The secret cannot be read again, so opening the form must not drop it.
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openCreate(user);
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("tci_abc.supersecret")).toBeTruthy();
   });
 
   it("reports a revoked token as revoked and offers no revoke control", async () => {
@@ -127,14 +140,17 @@ describe("Integration tokens", () => {
       today.toLocaleString("en-US", { month: "long" }) + " " + day + "(?!\\d)",
     );
 
-    await user.type(await screen.findByLabelText("Name"), "Menu importer");
+    await openCreate(user);
+    await user.type(screen.getByLabelText("Name"), "Menu importer");
     await user.click(screen.getByRole("button", { name: "Create token" }));
     await waitFor(() => expect(create).toHaveBeenCalled());
     // An empty field means a token that never expires, not one that expires now.
     expect(create.mock.calls[0]?.[0]?.expiresAt).toBeUndefined();
 
     // The name is cleared after a successful create, and it is required.
-    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveValue(""));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await openCreate(user);
+    expect(screen.getByLabelText("Name")).toHaveValue("");
     await user.type(screen.getByLabelText("Name"), "Menu importer");
     await user.click(screen.getByRole("button", { name: "Expires on" }));
     await user.click(await screen.findByRole("button", { name: calendarDay }));
@@ -203,6 +219,7 @@ describe("Integration tokens", () => {
     renderPanel();
     const user = userEvent.setup();
 
+    await user.click(screen.getByRole("button", { name: /Crear/ }));
     await user.type(await screen.findByLabelText("Nombre"), "Menu importer");
     await user.click(screen.getByRole("button", { name: "Crear token" }));
 
@@ -264,6 +281,7 @@ describe("Integration tokens", () => {
       new Error("service unavailable"),
     );
     renderPanel();
+    await openCreate(userEvent.setup());
     expect(
       await screen.findByText(/Data Source data failed to load/),
     ).toBeTruthy();
@@ -288,7 +306,8 @@ describe("Integration tokens", () => {
     renderPanel();
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Name"), "Menu importer");
+    await openCreate(user);
+    await user.type(screen.getByLabelText("Name"), "Menu importer");
     await user.click(
       await screen.findByRole("checkbox", { name: /Lunch menu/ }),
     );
@@ -310,6 +329,7 @@ describe("Integration tokens", () => {
     } as Awaited<ReturnType<typeof api.listDataSources>>);
     renderPanel();
     const user = userEvent.setup();
+    await openCreate(user);
 
     await screen.findByRole("checkbox", { name: /Bus times/ });
     await user.type(
@@ -338,6 +358,7 @@ describe("Integration tokens", () => {
     } as Awaited<ReturnType<typeof api.listDataSources>>);
     renderPanel();
     const user = userEvent.setup();
+    await openCreate(user);
 
     expect(await screen.findByText("0 selected")).toBeInTheDocument();
     await user.click(await screen.findByRole("checkbox", { name: /Lunch/ }));
@@ -369,7 +390,8 @@ describe("Integration tokens", () => {
     renderPanel();
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Name"), "Wide importer");
+    await openCreate(user);
+    await user.type(screen.getByLabelText("Name"), "Wide importer");
     await user.click(screen.getByRole("button", { name: "Create token" }));
 
     await waitFor(() => expect(create).toHaveBeenCalled());

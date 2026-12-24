@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,7 @@ import {
   EmptyTitle,
 } from "../components/ui/empty";
 import { buttonVariants } from "../components/ui/button";
+import { ActivityList, ActivitySection, MetricGrid } from "./ActivitySection";
 import { ErrorNotice, humanize, Loading } from "./ActivityShared";
 import {
   IncidentActionButtons,
@@ -109,32 +111,27 @@ export function NeedsAttentionPanel() {
     ) : undefined;
 
   return (
-    <section
-      className="grid gap-3 rounded-xl border border-border p-4"
-      aria-label={t("incidents.attentionLabel")}
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <h3 className="flex items-center gap-2 text-base font-semibold">
-            {t("incidents.attentionTitle")}
-            {failing.length > 0 && (
-              <Badge variant="destructive">{failing.length}</Badge>
-            )}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {t("incidents.attentionDescription")}
-          </p>
-        </div>
+    <ActivitySection
+      title={t("incidents.attentionTitle")}
+      badge={
+        failing.length > 0 ? (
+          <Badge variant="destructive">{failing.length}</Badge>
+        ) : undefined
+      }
+      description={t("incidents.attentionDescription")}
+      label={t("incidents.attentionLabel")}
+      flush
+      action={
         <Link
-          className={buttonVariants({ variant: "outline" })}
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           to={buildActivityLink("incidents")}
         >
           {t("incidents.allIncidents")}
         </Link>
-      </header>
-
+      }
+    >
       {act.error && (
-        <Alert variant="destructive">
+        <Alert variant="destructive" className="mx-3 mb-3 w-auto">
           <AlertDescription>{apiErrorMessage(act.error)}</AlertDescription>
         </Alert>
       )}
@@ -148,7 +145,7 @@ export function NeedsAttentionPanel() {
         </Empty>
       ) : (
         <>
-          <ul className="grid list-none gap-2 p-0">
+          <ActivityList>
             {failing.slice(0, PREVIEW_FAILING).map((incident) => (
               <IncidentRow
                 key={incident.id}
@@ -156,11 +153,11 @@ export function NeedsAttentionPanel() {
                 actions={actions(incident)}
               />
             ))}
-          </ul>
+          </ActivityList>
           <TruncationNotice shown={PREVIEW_FAILING} total={failing.length} />
         </>
       )}
-    </section>
+    </ActivitySection>
   );
 }
 
@@ -174,7 +171,7 @@ function TruncationNotice({ shown, total }: { shown: number; total: number }) {
   const hidden = total - shown;
   if (hidden <= 0) return null;
   return (
-    <p className="text-sm">
+    <p className="border-t border-border px-3 py-2.5 text-sm">
       <Link
         to={buildActivityLink("incidents")}
         className="font-medium text-primary hover:underline"
@@ -206,21 +203,15 @@ export function IncidentAnalyticsPanel({
 
   const duringRange = t("overview.duringRange", { range: range.label });
   return (
-    <section
-      className="grid gap-3 rounded-xl border border-border p-4"
-      aria-label={t("incidents.analyticsLabel")}
+    <ActivitySection
+      title={t("incidents.analyticsTitle")}
+      description={t("incidents.analyticsDescription", { range: range.label })}
+      label={t("incidents.analyticsLabel")}
     >
-      <header className="grid gap-1">
-        <h3 className="text-base font-semibold">
-          {t("incidents.analyticsTitle")}
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {t("incidents.analyticsDescription", { range: range.label })}
-        </p>
-      </header>
-      <div className="grid gap-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-5">
+        <MetricGrid className="sm:grid-cols-3 lg:grid-cols-6">
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.active")}
             value={data.activeIncidents}
             // The one tile that is not range-scoped, said plainly rather than
@@ -228,16 +219,19 @@ export function IncidentAnalyticsPanel({
             hint={t("incidents.tiles.activeHint")}
           />
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.opened")}
             value={data.incidentsOpened}
             hint={duringRange}
           />
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.resolved")}
             value={data.incidentsResolved}
             hint={duringRange}
           />
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.mean")}
             value={formatSeconds(data.meanTimeToRecoverSeconds)}
             // The median is shown beside the mean because one long outage
@@ -247,32 +241,36 @@ export function IncidentAnalyticsPanel({
             })}
           />
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.longest")}
             value={formatSeconds(data.longestIncidentSeconds)}
             hint={data.longestIncidentTitle || duringRange}
           />
           <MetricTile
+            variant="plain"
             label={t("incidents.tiles.recoveredOwn")}
             value={data.automaticRecoveries}
             hint={t("incidents.tiles.closedByHand", {
               count: data.manualRecoveries,
             })}
           />
-        </div>
+        </MetricGrid>
 
         {recurring.length > 0 && (
-          <div className="grid gap-2">
-            <h4 className="text-sm font-semibold">
+          <div className="grid gap-1">
+            <h3 className="text-xs text-muted-foreground">
               {t("incidents.recurringTitle")}
-            </h4>
-            <ul className="grid gap-2">
+            </h3>
+            <ul className="grid divide-y divide-border">
               {recurring.map((item) => (
                 <li
                   key={`${item.screenId}-${item.incidentType}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border p-3 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm last:pb-0"
                 >
                   <span className="grid min-w-0 gap-0.5">
-                    <strong className="truncate">{item.screenName}</strong>
+                    <strong className="truncate font-medium">
+                      {item.screenName}
+                    </strong>
                     <small className="text-xs text-muted-foreground">
                       {humanize(item.incidentType)}
                     </small>
@@ -294,7 +292,7 @@ export function IncidentAnalyticsPanel({
           </div>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-x-8 gap-y-5 border-t border-border pt-4 empty:hidden sm:grid-cols-2 lg:grid-cols-3">
           {(
             [
               [t("incidents.groups.byScreen"), data.byScreen ?? []],
@@ -311,7 +309,7 @@ export function IncidentAnalyticsPanel({
             .filter(([, items]) => items.length > 0)
             .map(([label, items]) => (
               <section key={label} className="grid gap-1.5">
-                <h4 className="text-sm font-semibold">{label}</h4>
+                <h3 className="text-xs text-muted-foreground">{label}</h3>
                 <ul className="grid gap-1 text-sm">
                   {items.slice(0, 6).map((item) => (
                     <li
@@ -331,6 +329,6 @@ export function IncidentAnalyticsPanel({
             ))}
         </div>
       </div>
-    </section>
+    </ActivitySection>
   );
 }

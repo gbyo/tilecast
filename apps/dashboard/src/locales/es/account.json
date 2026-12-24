@@ -473,7 +473,6 @@
       "none": "Este rol todavía no concede nada."
     },
     "page": {
-      "intro": "Un rol es lo que alguien puede hacer. Los roles integrados son fijos; añade los tuyos para dar a cada persona justo el acceso que necesita.",
       "createAction": "Crear rol",
       "loading": "Cargando roles…",
       "builtin": "Integrado",
@@ -486,12 +485,15 @@
       "capabilityCount_other": "{{count}} permisos",
       "viewAction": "Ver",
       "duplicateAction": "Duplicar",
-      "duplicateLabel": "Duplicar {{name}} como un rol nuevo",
       "deleteTitle": "¿Eliminar el rol {{name}}?",
       "deleteBody": "Nadie tiene este rol. Eliminarlo no se puede deshacer.",
       "deleteInUse_one": "{{count}} persona todavía tiene este rol. Cámbiala primero a otro rol.",
       "deleteInUse_many": "{{count}} personas todavía tienen este rol. Cámbialas primero a otro rol.",
-      "deleteInUse_other": "{{count}} personas todavía tienen este rol. Cámbialas primero a otro rol."
+      "deleteInUse_other": "{{count}} personas todavía tienen este rol. Cámbialas primero a otro rol.",
+      "count_one": "{{count}} rol",
+      "count_other": "{{count}} roles",
+      "actionsFor": "Acciones para {{name}}",
+      "count_many": "{{count}} de roles"
     },
     "toasts": {
       "created": "Rol creado.",

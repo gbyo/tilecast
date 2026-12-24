@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "Complementos",
-    "subtitle": "Añade las funciones e integraciones opcionales de Tilecast a esta instalación.",
     "addAction": "Añadir complemento",
     "browseAction": "Explorar complementos",
     "loadError": "No se pudieron cargar los complementos.",
@@ -46,7 +45,10 @@
     "emptyTitle": "Ningún complemento instalado",
     "emptyDescription": "Añade solo las funciones opcionales que necesite esta instalación de Tilecast.",
     "openAction": "Abrir",
-    "openLabel": "Abrir {{name}}"
+    "openLabel": "Abrir {{name}}",
+    "count_one": "{{count}} plugin instalado",
+    "count_other": "{{count}} plugins instalados",
+    "count_many": "{{count}} de plugins instalados"
   },
   "status": {
     "attention": "Atención",
@@ -236,7 +238,8 @@
     "enabledLabel": "Habilitado",
     "enabledBadge": "Habilitado",
     "disabledBadge": "Deshabilitado",
-    "targetsSection": "Destinos"
+    "targetsSection": "Destinos",
+    "actionsFor": "Acciones para {{name}}"
   },
   "weekdays": {
     "sunday": {
