@@ -10,6 +10,10 @@ struct FixtureSource: MediaIntakeSource {
     var fails = false
     /// Suspends materialization until opened.
     var gate: Gate?
+    /// The names of the sources whose original may go.
+    var released: Locked<[String]>?
+
+    func staged() { released?.mutate { $0.append(name) } }
 
     func materialize(into directory: URL, staging: MediaStaging) async throws -> MediaIntakeFile {
         if let gate { await gate.wait() }
@@ -179,6 +183,17 @@ extension StubbedHTTPTests {
             #expect(await waitUntil { reports.value.count == 1 })
             #expect(reports.value == [Report(requestID: "mi-1", outcome: .partial, count: 1)])
             #expect(stagedEntries(staging).isEmpty)
+        }
+
+        @Test func releasesAnOriginalOnlyOnceItsCopyIsStaged() async throws {
+            let released = Locked<[String]>([])
+            #expect(coordinator.begin(request()))
+            coordinator.startTransfer([
+                FixtureSource(name: "bad.jpg", fails: true, released: released),
+                FixtureSource(name: "good.jpg", released: released),
+            ])
+            #expect(await waitUntil { coordinator.phase == .finished })
+            #expect(released.value == ["good.jpg"])
         }
 
         @Test func reportsFailedWhenNothingUploaded() async throws {

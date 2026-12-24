@@ -17,12 +17,15 @@ private struct MediaIntakeFlow: ViewModifier {
     let coordinator: MediaIntakeCoordinator
     let context: NativeBridgeProtocol.Context
 
-    private enum Source { case photos, files }
+    private enum Source { case photos, files, shared }
 
     @State private var choosingSource = false
     @State private var chosenSource: Source?
     @State private var showingPhotos = false
     @State private var showingFiles = false
+    @State private var showingShared = false
+    @State private var sharedFiles: [URL] = []
+    @State private var sharedSelection: [URL] = []
     @State private var photoSelection: [PhotosPickerItem] = []
     @State private var pickerRequestID: String?
 
@@ -38,12 +41,16 @@ private struct MediaIntakeFlow: ViewModifier {
             .onChange(of: coordinator.phase) { _, phase in
                 if phase == .choosing, ownsRequest {
                     pickerRequestID = coordinator.request?.requestID
+                    sharedFiles = SharedMediaInbox.files(kinds: kinds)
+                    sharedSelection = []
                     choosingSource = true
                 } else if phase == .idle {
                     pickerRequestID = nil
                     choosingSource = false
                     showingPhotos = false
                     showingFiles = false
+                    showingShared = false
+                    sharedSelection = []
                     chosenSource = nil
                 }
             }
@@ -52,6 +59,10 @@ private struct MediaIntakeFlow: ViewModifier {
                     .accessibilityIdentifier("media.intake.photos")
                 Button("Choose Files…") { chosenSource = .files }
                     .accessibilityIdentifier("media.intake.files")
+                if !sharedFiles.isEmpty {
+                    Button("Shared Media") { chosenSource = .shared }
+                        .accessibilityIdentifier("media.intake.shared")
+                }
                 Button("Cancel", role: .cancel) {}
             }
             .onChange(of: choosingSource) { _, isShowing in
@@ -77,6 +88,7 @@ private struct MediaIntakeFlow: ViewModifier {
                     switch source {
                     case .photos: showingPhotos = true
                     case .files: showingFiles = true
+                    case .shared: showingShared = true
                     }
                 }
             }
@@ -117,6 +129,18 @@ private struct MediaIntakeFlow: ViewModifier {
                 },
                 onCancellation: { if ownsPicker { coordinator.pickerCancelled() } }
             )
+            .sheet(isPresented: $showingShared, onDismiss: {
+                guard ownsPicker else { return }
+                let selection = sharedSelection
+                sharedSelection = []
+                if selection.isEmpty { coordinator.pickerCancelled() }
+                else { coordinator.startTransfer(selection.map { SharedMediaSource(url: $0) }) }
+            }) {
+                SharedMediaPicker(files: sharedFiles, allowsMultiple: allowsMultiple) { selection in
+                    sharedSelection = selection
+                    showingShared = false
+                }
+            }
             .sheet(isPresented: Binding(
                 get: { ownsRequest && (coordinator.phase == .transferring || coordinator.phase == .finished) },
                 set: { if !$0, ownsRequest { coordinator.dismiss() } }

@@ -1,0 +1,9 @@
+PRODUCT_NAME = TilecastShare
+PRODUCT_BUNDLE_IDENTIFIER = $(TILECAST_BUNDLE_ID).share
+INFOPLIST_FILE = Config/TilecastShare-Info.plist
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_KEY_CFBundleDisplayName = Tilecast
+CODE_SIGN_ENTITLEMENTS = Config/TilecastShare.entitlements
+SKIP_INSTALL = YES
+APPLICATION_EXTENSION_API_ONLY = YES
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks @executable_path/../../Frameworks
