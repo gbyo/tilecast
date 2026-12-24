@@ -161,7 +161,33 @@ describe("who can submit", () => {
     // There is nothing to share before the form is published.
     expect(screen.queryByLabelText("Link to the form")).toBeNull();
     await user.click(screen.getByRole("radio", everyone));
-    await waitFor(() => expect(save).toHaveBeenCalledWith("f1", true, "token"));
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        "f1",
+        { everyoneCanSubmit: true },
+        "token",
+      ),
+    );
+  });
+
+  it("limits each person to one response", async () => {
+    const save = vi
+      .spyOn(formsApi, "updateFormAudience")
+      .mockResolvedValue({ ...form, oneResponsePerPerson: true });
+    const user = userEvent.setup();
+    renderSettings();
+    const once = screen.getByRole("switch", {
+      name: "One response per person",
+    });
+    expect(once).not.toBeChecked();
+    await user.click(once);
+    await waitFor(() =>
+      expect(save).toHaveBeenCalledWith(
+        "f1",
+        { oneResponsePerPerson: true },
+        "token",
+      ),
+    );
   });
 
   it("asks first when nothing is reviewed", async () => {

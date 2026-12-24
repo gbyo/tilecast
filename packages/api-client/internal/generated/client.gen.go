@@ -953,25 +953,25 @@ func (e ContentDefinitionFetchSpecFormat) Valid() bool {
 
 // Defines values for ContentDefinitionOutputSchemaKind.
 const (
-	List       ContentDefinitionOutputSchemaKind = "list"
-	Object     ContentDefinitionOutputSchemaKind = "object"
-	Records    ContentDefinitionOutputSchemaKind = "records"
-	Scalar     ContentDefinitionOutputSchemaKind = "scalar"
-	TimeSeries ContentDefinitionOutputSchemaKind = "time_series"
+	ContentDefinitionOutputSchemaKindList       ContentDefinitionOutputSchemaKind = "list"
+	ContentDefinitionOutputSchemaKindObject     ContentDefinitionOutputSchemaKind = "object"
+	ContentDefinitionOutputSchemaKindRecords    ContentDefinitionOutputSchemaKind = "records"
+	ContentDefinitionOutputSchemaKindScalar     ContentDefinitionOutputSchemaKind = "scalar"
+	ContentDefinitionOutputSchemaKindTimeSeries ContentDefinitionOutputSchemaKind = "time_series"
 )
 
 // Valid indicates whether the value is a known member of the ContentDefinitionOutputSchemaKind enum.
 func (e ContentDefinitionOutputSchemaKind) Valid() bool {
 	switch e {
-	case List:
+	case ContentDefinitionOutputSchemaKindList:
 		return true
-	case Object:
+	case ContentDefinitionOutputSchemaKindObject:
 		return true
-	case Records:
+	case ContentDefinitionOutputSchemaKindRecords:
 		return true
-	case Scalar:
+	case ContentDefinitionOutputSchemaKindScalar:
 		return true
-	case TimeSeries:
+	case ContentDefinitionOutputSchemaKindTimeSeries:
 		return true
 	default:
 		return false
@@ -1224,6 +1224,33 @@ func (e ContentWidgetInteractionInput) Valid() bool {
 	case ContentWidgetInteractionInputSelect:
 		return true
 	case ContentWidgetInteractionInputText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DataSourceDatasetKind.
+const (
+	DataSourceDatasetKindList       DataSourceDatasetKind = "list"
+	DataSourceDatasetKindObject     DataSourceDatasetKind = "object"
+	DataSourceDatasetKindRecords    DataSourceDatasetKind = "records"
+	DataSourceDatasetKindScalar     DataSourceDatasetKind = "scalar"
+	DataSourceDatasetKindTimeSeries DataSourceDatasetKind = "time_series"
+)
+
+// Valid indicates whether the value is a known member of the DataSourceDatasetKind enum.
+func (e DataSourceDatasetKind) Valid() bool {
+	switch e {
+	case DataSourceDatasetKindList:
+		return true
+	case DataSourceDatasetKindObject:
+		return true
+	case DataSourceDatasetKindRecords:
+		return true
+	case DataSourceDatasetKindScalar:
+		return true
+	case DataSourceDatasetKindTimeSeries:
 		return true
 	default:
 		return false
@@ -8010,6 +8037,21 @@ func (e SearchFontCatalogParamsCategory) Valid() bool {
 	}
 }
 
+// Defines values for CreateFormJSONBodyPreset.
+const (
+	Poll CreateFormJSONBodyPreset = "poll"
+)
+
+// Valid indicates whether the value is a known member of the CreateFormJSONBodyPreset enum.
+func (e CreateFormJSONBodyPreset) Valid() bool {
+	switch e {
+	case Poll:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily.
 const (
 	PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamilyAndroid PlayerSetupOptions200JSONResponseBodyDataReleasesPlayerFamily = "android"
@@ -10461,6 +10503,20 @@ type DataSourceBindingUsage struct {
 	LayoutName string             `json:"layoutName"`
 }
 
+// DataSourceDataset defines model for DataSourceDataset.
+type DataSourceDataset struct {
+	// Fields The keys of the source fields that the dataset has.
+	Fields []string              `json:"fields"`
+	Id     string                `json:"id"`
+	Kind   DataSourceDatasetKind `json:"kind"`
+
+	// Label The name of the dataset for people. Empty when the source gives it none.
+	Label string `json:"label"`
+}
+
+// DataSourceDatasetKind defines model for DataSourceDataset.Kind.
+type DataSourceDatasetKind string
+
 // DataSourceDateSelection defines model for DataSourceDateSelection.
 type DataSourceDateSelection struct {
 	CustomEndDate   *string                                `json:"customEndDate,omitempty"`
@@ -10494,6 +10550,9 @@ type DataSourceDetail struct {
 		Id   openapi_types.UUID `json:"id"`
 		Name string             `json:"name"`
 	} `json:"creator,omitempty"`
+
+	// Datasets The named datasets of the stored data, in stored order. A Widget that names none reads the first records dataset. Empty until the source has stored data.
+	Datasets      []DataSourceDataset      `json:"datasets"`
 	DateSelection *DataSourceDateSelection `json:"dateSelection,omitempty"`
 	Description   string                   `json:"description"`
 	Diagnostics   DataSourceDiagnostics    `json:"diagnostics"`
@@ -18867,7 +18926,8 @@ type UpdateFormMetadataJSONBody struct {
 
 // UpdateFormAudienceJSONBody defines parameters for UpdateFormAudience.
 type UpdateFormAudienceJSONBody struct {
-	EveryoneCanSubmit bool `json:"everyoneCanSubmit"`
+	EveryoneCanSubmit    *bool `json:"everyoneCanSubmit,omitempty"`
+	OneResponsePerPerson *bool `json:"oneResponsePerPerson,omitempty"`
 }
 
 // UpdateFormDraftJSONBody defines parameters for UpdateFormDraft.
@@ -19002,7 +19062,13 @@ type CreateFormJSONBody struct {
 	Description *string                `json:"description,omitempty"`
 	DraftSchema map[string]interface{} `json:"draftSchema"`
 	Name        string                 `json:"name"`
+
+	// Preset What the form starts with. `poll` starts without review, without views, and with one response for each person, so Widgets get only the results of its choice questions. Without a preset, responses are reviewed and one view publishes the approved ones.
+	Preset *CreateFormJSONBodyPreset `json:"preset,omitempty"`
 }
+
+// CreateFormJSONBodyPreset defines parameters for CreateForm.
+type CreateFormJSONBodyPreset string
 
 // InstallableEdgeAssetParams defines parameters for InstallableEdgeAsset.
 type InstallableEdgeAssetParams struct {
@@ -23123,13 +23189,13 @@ type ClientInterface interface {
 	// UpdateFormAudienceWithBody performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 	UpdateFormAudienceWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateFormAudience performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 	UpdateFormAudience(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// UpdateFormDraftWithBody performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
@@ -23195,7 +23261,7 @@ type ClientInterface interface {
 
 	// GetFormOutputs performs a GET /api/v1/data-sources/{id}/outputs (the `GetFormOutputs` operationId) request.
 	//
-	// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+	// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
 	GetFormOutputs(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RebuildFormOutputs performs a POST /api/v1/data-sources/{id}/outputs/rebuild (the `RebuildFormOutputs` operationId) request.
@@ -29025,7 +29091,7 @@ func (c *Client) UpdateFormMetadata(ctx context.Context, id openapi_types.UUID, 
 // UpdateFormAudienceWithBody performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
 // with any type of body and a specified content type.
 //
-// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 func (c *Client) UpdateFormAudienceWithBody(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateFormAudienceRequestWithBody(c.Server, id, contentType, body)
 	if err != nil {
@@ -29041,7 +29107,7 @@ func (c *Client) UpdateFormAudienceWithBody(ctx context.Context, id openapi_type
 // UpdateFormAudience performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 func (c *Client) UpdateFormAudience(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateFormAudienceRequest(c.Server, id, body)
 	if err != nil {
@@ -29227,7 +29293,7 @@ func (c *Client) InspectSavedDataSource(ctx context.Context, id ResourceID, reqE
 
 // GetFormOutputs performs a GET /api/v1/data-sources/{id}/outputs (the `GetFormOutputs` operationId) request.
 //
-// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
 func (c *Client) GetFormOutputs(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFormOutputsRequest(c.Server, id)
 	if err != nil {
@@ -66566,7 +66632,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateFormAudienceWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	UpdateFormAudienceWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error)
@@ -66574,7 +66640,7 @@ type ClientWithResponsesInterface interface {
 	// UpdateFormAudienceWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+	// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 	UpdateFormAudienceWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error)
 
 	// UpdateFormDraftWithBodyWithResponse performs a PATCH /api/v1/data-sources/{id}/form/draft (the `UpdateFormDraft` operationId) request,
@@ -66656,7 +66722,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetFormOutputsWithResponse performs a GET /api/v1/data-sources/{id}/outputs (the `GetFormOutputs` operationId) request.
 	//
-	// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+	// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetFormOutputsWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetFormOutputsResponse, error)
@@ -97422,7 +97488,7 @@ func (c *ClientWithResponses) UpdateFormMetadataWithResponse(ctx context.Context
 // UpdateFormAudienceWithBodyWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request,
 // with any type of body and a specified content type.
 //
-// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) UpdateFormAudienceWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error) {
@@ -97436,7 +97502,7 @@ func (c *ClientWithResponses) UpdateFormAudienceWithBodyWithResponse(ctx context
 // UpdateFormAudienceWithResponse performs a PUT /api/v1/data-sources/{id}/form/audience (the `UpdateFormAudience` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability.
+// Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
 func (c *ClientWithResponses) UpdateFormAudienceWithResponse(ctx context.Context, id openapi_types.UUID, body UpdateFormAudienceJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateFormAudienceResponse, error) {
 	rsp, err := c.UpdateFormAudience(ctx, id, body, reqEditors...)
 	if err != nil {
@@ -97590,7 +97656,7 @@ func (c *ClientWithResponses) InspectSavedDataSourceWithResponse(ctx context.Con
 
 // GetFormOutputsWithResponse performs a GET /api/v1/data-sources/{id}/outputs (the `GetFormOutputs` operationId) request.
 //
-// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+// Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) GetFormOutputsWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetFormOutputsResponse, error) {

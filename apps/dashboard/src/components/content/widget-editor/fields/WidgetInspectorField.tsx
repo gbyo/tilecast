@@ -59,6 +59,7 @@ import {
 } from "./fieldContext";
 import { InspectorFieldFrame } from "./InspectorFieldFrame";
 import { useDeferredFocus, useStableRowIds } from "./rowIdentity";
+import { WidgetDatasetField } from "./WidgetDatasetField";
 import { WidgetDataSourceField } from "./WidgetDataSourceField";
 import { WidgetFieldMapping } from "./WidgetFieldMapping";
 import { WidgetFontField } from "./WidgetFontField";
@@ -67,6 +68,8 @@ import { WidgetRepeatingField } from "./WidgetRepeatingField";
 
 export function WidgetInspectorField(props: InspectorFieldProps) {
   const { field } = props;
+  const datasetOf = authoringUiOf(field).datasetOf;
+  if (datasetOf) return <WidgetDatasetField {...props} sourceKey={datasetOf} />;
   switch (field.control) {
     case "data_source":
       return <WidgetDataSourceField {...props} />;

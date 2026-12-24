@@ -856,7 +856,9 @@
         "custom": "自定义",
         "chooseSourceFirst": "请先选择数据",
         "noFieldMatch": "没有匹配的字段。",
-        "shared": "此数据由插件发布。使用该数据的所有小组件都显示相同的记录；此处的其他设置仅适用于当前小组件。"
+        "shared": "此数据由插件发布。使用该数据的所有小组件都显示相同的记录；此处的其他设置仅适用于当前小组件。",
+        "firstDataset": "第一个（{{name}}）",
+        "missingDataset": "{{name}}（不再可用）"
       },
       "media": {
         "none": "未选择",

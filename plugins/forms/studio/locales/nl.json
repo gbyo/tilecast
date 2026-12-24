@@ -238,7 +238,13 @@
     "usedByWidgets_one": "Gebruikt door {{count}}-widget",
     "usedByWidgets_other": "Gebruikt door {{count}}-widgets",
     "referencedBy": "Er wordt verwezen naar: {{names}}",
-    "noRecords": "Er zijn nog geen gegevens die overeenkomen met deze weergave."
+    "noRecords": "Er zijn nog geen gegevens die overeenkomen met deze weergave.",
+    "resultsTitle": "Resultaten",
+    "resultsHint": "Kies deze totalen in een Grafiek-widget om ze te tonen.",
+    "resultsOf": "Resultaten van {{question}}",
+    "choice": "Keuze",
+    "responses": "Reacties",
+    "percent": "Percentage"
   },
   "review": {
     "loading": "Inzending laden…",
@@ -322,7 +328,7 @@
     "viewInUse": "Bekijk in gebruik",
     "deleteFallback": "Kan de weergave niet verwijderen.",
     "noViews": "Geen opgeslagen weergaven",
-    "noViewsHint": "Maak een weergave om een benoemde gegevensset voor Widgets te publiceren.",
+    "noViewsHint": "Maak een weergave om Widgets de reacties te geven. Zonder weergave krijgen ze alleen de resultaten van keuzevragen.",
     "tableName": "Naam",
     "tableKey": "Gegevenssetsleutel",
     "tableStates": "Staten",
@@ -585,6 +591,13 @@
     },
     "fields": {
       "photo": "Foto"
+    },
+    "poll": {
+      "name": "Peiling",
+      "description": "Eén vraag, geen beoordeling, één reactie per persoon.",
+      "question": "Ben je het ermee eens?",
+      "yes": "Ja",
+      "no": "Nee"
     }
   },
   "actions": {
@@ -658,7 +671,9 @@
       "qr": "QR-code",
       "qrTitle": "Scan om het formulier te openen",
       "qrFailed": "De QR-code kan niet worden gemaakt. Gebruik de link.",
-      "unpublished": "Publiceer het formulier om de link te krijgen."
+      "unpublished": "Publiceer het formulier om de link te krijgen.",
+      "once": "Eén reactie per persoon",
+      "onceHint": "Wie al een reactie heeft, kan die openen maar geen nieuwe beginnen. Verwijder de reactie om opnieuw reageren mogelijk te maken."
     },
     "review": {
       "title": "Beoordeling",

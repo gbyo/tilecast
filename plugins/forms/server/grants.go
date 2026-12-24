@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
@@ -341,9 +342,19 @@ func (s *Service) RevokeGrant(ctx context.Context, id, grantID, actor uuid.UUID)
 	return nil
 }
 
-// SetEveryoneCanSubmit opens or closes a form to every account. It changes no per-user grant, so
-// closing the form leaves the people who were added by name with their access.
-func (s *Service) SetEveryoneCanSubmit(ctx context.Context, id, actor uuid.UUID, open bool) (Form, error) {
+// AudienceInput changes who may submit to a form and how often. A nil setting stays as it is.
+type AudienceInput struct {
+	EveryoneCanSubmit    *bool
+	OneResponsePerPerson *bool
+}
+
+// UpdateAudience changes how a form takes responses. Opening or closing it to every account changes
+// no per-user grant, so closing the form leaves the people who were added by name with their access.
+// A limit of one response per person keeps the responses that people already sent.
+func (s *Service) UpdateAudience(ctx context.Context, id, actor uuid.UUID, in AudienceInput) (Form, error) {
+	if in.EveryoneCanSubmit == nil && in.OneResponsePerPerson == nil {
+		return Form{}, fmt.Errorf("%w: everyoneCanSubmit or oneResponsePerPerson is required", ErrValidation)
+	}
 	if _, err := s.ensureForm(ctx, id); err != nil {
 		return Form{}, err
 	}
@@ -352,17 +363,40 @@ func (s *Service) SetEveryoneCanSubmit(ctx context.Context, id, actor uuid.UUID,
 		return Form{}, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if open {
-		_, err = tx.Exec(ctx, `INSERT INTO form_open_grants(data_source_id,capability,granted_by) VALUES($1,'submit',$2)
-			ON CONFLICT(data_source_id,capability) DO NOTHING`, id, actor)
-	} else {
-		_, err = tx.Exec(ctx, `DELETE FROM form_open_grants WHERE data_source_id=$1 AND capability='submit'`, id)
-	}
+	// This read locks the form, so a response that is being created sees the limit or commits first.
+	raw, err := s.host.DataSources.ConfigurationInTx(ctx, tx, id)
 	if err != nil {
 		return Form{}, err
 	}
-	if err := s.recordAudit(ctx, tx, actor, "form.audience_updated", id.String(),
-		map[string]any{"everyoneCanSubmit": open}); err != nil {
+	metadata := map[string]any{}
+	if open := in.EveryoneCanSubmit; open != nil {
+		if *open {
+			_, err = tx.Exec(ctx, `INSERT INTO form_open_grants(data_source_id,capability,granted_by) VALUES($1,'submit',$2)
+				ON CONFLICT(data_source_id,capability) DO NOTHING`, id, actor)
+		} else {
+			_, err = tx.Exec(ctx, `DELETE FROM form_open_grants WHERE data_source_id=$1 AND capability='submit'`, id)
+		}
+		if err != nil {
+			return Form{}, err
+		}
+		metadata["everyoneCanSubmit"] = *open
+	}
+	if one := in.OneResponsePerPerson; one != nil {
+		var config FormSourceConfig
+		if err := json.Unmarshal(raw, &config); err != nil {
+			return Form{}, err
+		}
+		config.OneResponsePerPerson = *one
+		encoded, err := json.Marshal(config)
+		if err != nil {
+			return Form{}, err
+		}
+		if err := s.host.DataSources.SetConfigurationInTx(ctx, tx, id, encoded); err != nil {
+			return Form{}, err
+		}
+		metadata["oneResponsePerPerson"] = *one
+	}
+	if err := s.recordAudit(ctx, tx, actor, "form.audience_updated", id.String(), metadata); err != nil {
 		return Form{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {

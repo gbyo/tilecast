@@ -240,7 +240,13 @@
     "referencedBy": "Référencé par : {{names}}",
     "noRecords": "Aucun enregistrement ne correspond encore à cette vue.",
     "recordCount_many": "Enregistrements {{count}}",
-    "usedByWidgets_many": "Utilisé par les widgets {{count}}"
+    "usedByWidgets_many": "Utilisé par les widgets {{count}}",
+    "resultsTitle": "Résultats",
+    "resultsHint": "Pour afficher ces totaux, choisissez-les dans un Widget Graphique.",
+    "resultsOf": "Résultats de {{question}}",
+    "choice": "Choix",
+    "responses": "Réponses",
+    "percent": "Pourcentage"
   },
   "review": {
     "loading": "Chargement de la soumission…",
@@ -325,7 +331,7 @@
     "viewInUse": "Vue en cours d'utilisation",
     "deleteFallback": "Impossible de supprimer la vue.",
     "noViews": "Aucune vue enregistrée",
-    "noViewsHint": "Créez une vue pour publier un ensemble de données nommé pour Widgets.",
+    "noViewsHint": "Créez une vue pour fournir les réponses aux Widgets. Sans vue, ils reçoivent seulement les résultats des questions à choix.",
     "tableName": "Nom",
     "tableKey": "Clé de l'ensemble de données",
     "tableStates": "États",
@@ -589,6 +595,13 @@
     },
     "fields": {
       "photo": "Photo"
+    },
+    "poll": {
+      "name": "Sondage",
+      "description": "Une question, sans relecture, une réponse par personne.",
+      "question": "Êtes-vous d’accord ?",
+      "yes": "Oui",
+      "no": "Non"
     }
   },
   "actions": {
@@ -667,7 +680,9 @@
       "qr": "Code QR",
       "qrTitle": "Scannez pour ouvrir le formulaire",
       "qrFailed": "Impossible de créer le code QR. Utilisez le lien.",
-      "unpublished": "Publiez le formulaire pour obtenir son lien."
+      "unpublished": "Publiez le formulaire pour obtenir son lien.",
+      "once": "Une réponse par personne",
+      "onceHint": "Une personne qui a déjà une réponse peut l’ouvrir, mais pas en commencer une autre. Supprimez-la pour lui permettre de répondre à nouveau."
     },
     "review": {
       "title": "Examen",

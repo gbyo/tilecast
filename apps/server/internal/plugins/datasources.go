@@ -298,7 +298,7 @@ func (s dataSourceService) WriteProjectionInTx(ctx context.Context, tx pgx.Tx, i
 		return err
 	}
 	nextRefresh := farFutureRefresh
-	args := []any{id, string(encoded), write.DatasetCount}
+	args := []any{id, string(encoded), write.ItemCount}
 	if write.NextRefresh != nil {
 		nextRefresh = "$4"
 		args = append(args, *write.NextRefresh)
@@ -315,7 +315,7 @@ func (s dataSourceService) WriteProjectionInTx(ctx context.Context, tx pgx.Tx, i
 		// Seed the refresh row if it is somehow missing so the source still projects.
 		if _, err = tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at,last_attempt_at,last_success_at,http_result_category,parse_status,available_item_count,using_cached_data,cache_updated_at,cache_expires_at,cached_payload)
 			VALUES($1,now()+interval '100 years',now(),now(),'manual','success',$2,FALSE,now(),now()+interval '100 years',$3::jsonb)
-			ON CONFLICT(data_source_id) DO NOTHING`, id, write.DatasetCount, string(encoded)); err != nil {
+			ON CONFLICT(data_source_id) DO NOTHING`, id, write.ItemCount, string(encoded)); err != nil {
 			return err
 		}
 	}

@@ -13,7 +13,12 @@ import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Badge } from "@tilecast/studio/ui/badge";
 import { Button } from "@tilecast/studio/ui/button";
 import en from "../locales/en.json";
-import type { FormDataSource, FormSchema, FormView } from "../types";
+import type {
+  FormDataSource,
+  FormPreset,
+  FormSchema,
+  FormView,
+} from "../types";
 import { FormCanvas } from "./FormCanvas";
 import {
   DeleteFormDialog,
@@ -32,15 +37,23 @@ import { useFormDraft, type FormDraftController } from "./useFormDraft";
 export function FormEditor({
   form,
   starter = { fields: [] },
+  preset,
   onCreated,
 }: {
   form?: FormDataSource;
   starter?: FormSchema;
+  preset?: FormPreset;
   onCreated?: (form: FormDataSource) => void;
 }) {
   const { t } = usePluginTranslation("forms", en);
   const csrf = useStudioSession().csrfToken;
-  const controller = useFormDraft({ form, starter, csrf, onCreated });
+  const controller = useFormDraft({
+    form,
+    starter,
+    preset,
+    csrf,
+    onCreated,
+  });
   const [activeId, setActiveId] = useState<string | null>(null);
   const published = useMemo(() => publishedOutputKeys(form), [form]);
   const viewKeys = useMemo(

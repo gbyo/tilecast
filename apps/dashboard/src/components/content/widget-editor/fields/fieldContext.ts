@@ -55,3 +55,14 @@ export function controlAria(
     "aria-required": field.required ? (true as const) : undefined,
   };
 }
+
+/** A new item of a repeating group, with the defaults its fields declare. */
+export function groupItemDefaults(
+  itemFields: readonly ContentDefinitionField[],
+): WidgetConfiguration {
+  return Object.fromEntries(
+    itemFields
+      .filter((entry) => entry.default !== undefined)
+      .map((entry) => [entry.key, structuredClone(entry.default)]),
+  );
+}

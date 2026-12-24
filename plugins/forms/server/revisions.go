@@ -19,7 +19,12 @@ type FormInput struct {
 	Name        string
 	Description string
 	DraftSchema FormSchema
+	Preset      string
 }
+
+// PresetPoll creates a form that needs no review, takes one response per person, and gives Widgets
+// only the results of its questions.
+const PresetPoll = "poll"
 
 // DraftInput updates a form's editable draft schema.
 type DraftInput struct {
@@ -35,6 +40,7 @@ type newForm struct {
 	schema            FormSchema
 	workflow          Workflow
 	views             []View
+	oneResponse       bool
 	auditAction       string
 	auditMetadata     map[string]any
 }
@@ -44,13 +50,21 @@ type newForm struct {
 // that nobody can submit to until PublishRevision runs.
 func (s *Service) CreateForm(ctx context.Context, user uuid.UUID, in FormInput) (Form, error) {
 	name := strings.TrimSpace(in.Name)
-	return s.insertForm(ctx, user, newForm{
+	form := newForm{
 		name: name, description: in.Description, schema: in.DraftSchema, workflow: defaultWorkflow(),
 		// The view selects no fields, so it follows whatever the form publishes.
 		views: []View{{Key: "approved", Name: "Approved", IncludedStates: []string{"approved"},
 			FieldFilters: []FieldFilter{}, Sort: []SortRule{}, OutputFields: []string{}, RecordLimit: 100}},
 		auditAction: "form.created", auditMetadata: map[string]any{"name": name},
-	})
+	}
+	switch in.Preset {
+	case "":
+	case PresetPoll:
+		form.workflow, form.views, form.oneResponse = unreviewedWorkflow(), nil, true
+	default:
+		return Form{}, fmt.Errorf("%w: preset %q is unknown", ErrValidation, in.Preset)
+	}
+	return s.insertForm(ctx, user, form)
 }
 
 // DuplicateForm copies a form's draft, workflow, and saved views into a new unpublished form owned
@@ -71,7 +85,7 @@ func (s *Service) DuplicateForm(ctx context.Context, id, user uuid.UUID, name st
 	}
 	return s.insertForm(ctx, user, newForm{
 		name: strings.TrimSpace(name), description: source.Description, schema: source.DraftSchema,
-		workflow: source.Workflow, views: source.Views,
+		workflow: source.Workflow, views: source.Views, oneResponse: source.OneResponsePerPerson,
 		auditAction: "form.duplicated", auditMetadata: map[string]any{"name": strings.TrimSpace(name), "source": id.String()},
 	})
 }
@@ -98,9 +112,13 @@ func (s *Service) insertForm(ctx context.Context, user uuid.UUID, in newForm) (F
 	if err := s.host.Installation.LockInTx(ctx, tx); err != nil {
 		return Form{}, err
 	}
+	configuration, err := json.Marshal(FormSourceConfig{OneResponsePerPerson: in.oneResponse})
+	if err != nil {
+		return Form{}, err
+	}
 	created, err := s.host.DataSources.CreateInTx(ctx, tx, plugin.DataSourceCreate{
 		Name: in.name, Description: strings.TrimSpace(in.description),
-		CreatedBy: user, Configuration: json.RawMessage(`{}`),
+		CreatedBy: user, Configuration: configuration,
 		SeedRefresh: &plugin.RefreshSeed{
 			Payload:   plugin.TypedDatasetPayload{Datasets: []plugin.TypedDataset{}},
 			ItemCount: 0,
@@ -340,6 +358,11 @@ func (s *Service) preparePublish(ctx context.Context, tx pgx.Tx, id uuid.UUID, d
 			return err
 		}
 	}
+	for _, key := range missingKeys(resultsUsageKeys(published.Schema, len(views)), resultsUsageKeys(draft, len(views))) {
+		if err := s.checkFieldUnused(ctx, tx, id, nil, key); err != nil {
+			return err
+		}
+	}
 	for i, view := range views {
 		datasets := []string{view.Key}
 		if i == 0 {
@@ -360,6 +383,9 @@ func (s *Service) checkFieldUnused(ctx context.Context, tx pgx.Tx, id uuid.UUID,
 	usedBy, err := s.host.DataSources.FieldUsageInTx(ctx, tx, id, datasets, key)
 	if err != nil {
 		return err
+	}
+	if question, results := strings.CutPrefix(key, resultsPrefix); results && len(usedBy) > 0 {
+		return fmt.Errorf("%w: question %q must keep its results because %s uses them", ErrValidation, question, strings.Join(usedBy, ", "))
 	}
 	if len(usedBy) > 0 {
 		return fmt.Errorf("%w: field %q cannot leave the form's output because %s uses it", ErrValidation, key, strings.Join(usedBy, ", "))
@@ -490,16 +516,18 @@ func (s *Service) publishRevisionTx(ctx context.Context, tx pgx.Tx, id, user uui
 	return Revision{ID: revisionID, DataSourceID: id, RevisionNumber: next, Title: schema.Title, Description: schema.Description, Schema: schema}, nil
 }
 
-// loadDraftSchema reads the editable draft schema from the form configuration.
-func (s *Service) loadDraftSchema(ctx context.Context, id uuid.UUID) (FormSchema, error) {
+// configuration reads the stored summary of a form.
+func (s *Service) configuration(ctx context.Context, id uuid.UUID) (json.RawMessage, error) {
 	raw, err := s.host.DataSources.Configuration(ctx, id)
 	if errors.Is(err, plugin.ErrNotFound) {
-		return FormSchema{}, ErrNotFound
+		return nil, ErrNotFound
 	}
-	if err != nil {
-		return FormSchema{}, err
-	}
-	return draftSchemaFrom(raw), nil
+	return raw, err
+}
+
+func oneResponsePerPerson(raw json.RawMessage) bool {
+	var config FormSourceConfig
+	return json.Unmarshal(raw, &config) == nil && config.OneResponsePerPerson
 }
 
 func draftSchemaFrom(raw json.RawMessage) FormSchema {
@@ -602,9 +630,11 @@ func (s *Service) GetForm(ctx context.Context, id, viewer uuid.UUID) (Form, erro
 		Name: record.Name, Description: record.Description,
 		CreatedAt: record.CreatedAt, UpdatedAt: record.UpdatedAt,
 	}
-	if form.DraftSchema, err = s.loadDraftSchema(ctx, id); err != nil {
+	raw, err := s.configuration(ctx, id)
+	if err != nil {
 		return Form{}, err
 	}
+	form.DraftSchema, form.OneResponsePerPerson = draftSchemaFrom(raw), oneResponsePerPerson(raw)
 	if published, err := s.loadPublishedRevision(ctx, s.db, id); err == nil {
 		form.Published = &published
 	} else if !errors.Is(err, ErrNotFound) {

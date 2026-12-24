@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -231,6 +232,7 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	var currentRevisionID *uuid.UUID
 	var schemaRaw []byte
+	var schema FormSchema
 	err = tx.QueryRow(ctx, `SELECT r.id, r.schema FROM form_revisions r
 		WHERE r.data_source_id=$1 ORDER BY r.revision_number DESC LIMIT 1`, id).Scan(&currentRevisionID, &schemaRaw)
 	config := FormSourceConfig{Fields: []FormFieldSpec{}, Views: []FormViewSpec{}}
@@ -240,6 +242,7 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 		if json.Unmarshal(existingRaw, &previous) == nil {
 			config.DraftSchema = previous.DraftSchema
 			config.DisplayFieldMappings = previous.DisplayFieldMappings
+			config.OneResponsePerPerson = previous.OneResponsePerPerson
 		}
 	}
 	if draft != nil {
@@ -251,11 +254,9 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	}
 	if err == nil {
 		config.CurrentRevisionID = currentRevisionID.String()
-		var schema FormSchema
 		if len(schemaRaw) > 0 {
 			_ = json.Unmarshal(schemaRaw, &schema)
 		}
-		config.Fields = outputFieldSpecs(schema)
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -278,9 +279,19 @@ func (s *Service) syncConfiguration(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	if err := viewRows.Err(); err != nil {
 		return err
 	}
+	if currentRevisionID != nil {
+		config.Fields = configurationFields(schema, len(config.Views))
+	}
 	encoded, err := json.Marshal(config)
 	if err != nil {
 		return err
+	}
+	// A rebuild calls this for every response, so an unchanged summary is not written again.
+	var stored FormSourceConfig
+	if len(existingRaw) > 0 && json.Unmarshal(existingRaw, &stored) == nil {
+		if before, err := json.Marshal(stored); err == nil && bytes.Equal(before, encoded) {
+			return nil
+		}
 	}
 	return s.host.DataSources.SetConfigurationInTx(ctx, tx, id, encoded)
 }

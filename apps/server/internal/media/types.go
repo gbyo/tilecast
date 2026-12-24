@@ -261,7 +261,9 @@ type TypedDatasetPayload struct {
 }
 
 type TypedDataset struct {
-	ID              string            `json:"id"`
+	ID string `json:"id"`
+	// Label is the dataset's name in Studio, for a source with several.
+	Label           string            `json:"label,omitempty"`
 	Kind            string            `json:"kind"`
 	Fields          []DataSourceField `json:"fields,omitempty"`
 	Records         []TypedRecord     `json:"records,omitempty"`
@@ -294,12 +296,21 @@ type DataSourceBindingUsage struct {
 	Field      string    `json:"field"`
 }
 
+// DataSourceDataset is one named dataset of a source and the fields it has, without its records.
+type DataSourceDataset struct {
+	ID     string   `json:"id"`
+	Label  string   `json:"label"`
+	Kind   string   `json:"kind"`
+	Fields []string `json:"fields"`
+}
+
 // DataSourceDetail is the full detail view for one Data Source.
 type DataSourceDetail struct {
 	DataSource
 	Status        string                   `json:"status"`
 	Diagnostics   DataSourceDiagnostics    `json:"diagnostics"`
 	Fields        []DataSourceField        `json:"fields"`
+	Datasets      []DataSourceDataset      `json:"datasets"`
 	DateSelection *DateSelection           `json:"dateSelection,omitempty"`
 	CachedRecords int                      `json:"cachedRecordCount"`
 	WidgetUsage   []DataSourceWidgetUsage  `json:"widgetUsage"`

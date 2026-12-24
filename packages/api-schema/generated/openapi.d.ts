@@ -7696,7 +7696,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /** @description Opens a form to every account, or closes it. While it is open and published, each signed-in account has the submit capability and sees only its own submissions. Closing it keeps the grants of individual users. Requires the manage capability. */
+    /** @description Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability. */
     put: operations["updateFormAudience"];
     post?: never;
     delete?: never;
@@ -7954,7 +7954,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** @description Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage. */
+    /** @description Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage. */
     get: operations["getFormOutputs"];
     put?: never;
     post?: never;
@@ -15182,6 +15182,15 @@ export interface components {
       layoutName: string;
       field: string;
     };
+    DataSourceDataset: {
+      id: string;
+      /** @description The name of the dataset for people. Empty when the source gives it none. */
+      label: string;
+      /** @enum {string} */
+      kind: "scalar" | "records" | "time_series" | "list" | "object";
+      /** @description The keys of the source fields that the dataset has. */
+      fields: string[];
+    };
     DataSourceDetail: {
       /** Format: uuid */
       id: string;
@@ -15204,6 +15213,8 @@ export interface components {
       status: string;
       diagnostics: components["schemas"]["DataSourceDiagnostics"];
       fields: components["schemas"]["DataSourceField"][];
+      /** @description The named datasets of the stored data, in stored order. A Widget that names none reads the first records dataset. Empty until the source has stored data. */
+      datasets: components["schemas"]["DataSourceDataset"][];
       dateSelection?: components["schemas"]["DataSourceDateSelection"];
       cachedRecordCount: number;
       widgetUsage: components["schemas"]["DataSourceWidgetUsage"][];
@@ -40030,6 +40041,11 @@ export interface operations {
           draftSchema: {
             [key: string]: unknown;
           };
+          /**
+           * @description What the form starts with. `poll` starts without review, without views, and with one response for each person, so Widgets get only the results of its choice questions. Without a preset, responses are reviewed and one view publishes the approved ones.
+           * @enum {string}
+           */
+          preset?: "poll";
         };
       };
     };
@@ -40041,7 +40057,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Name, description, or schema rejected */
+      /** @description Name, description, schema, or preset rejected */
       422: {
         headers: {
           [name: string]: unknown;
@@ -40218,7 +40234,8 @@ export interface operations {
     requestBody: {
       content: {
         "application/json": {
-          everyoneCanSubmit: boolean;
+          everyoneCanSubmit?: boolean;
+          oneResponsePerPerson?: boolean;
         };
       };
     };
@@ -40237,7 +40254,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description everyoneCanSubmit is missing */
+      /** @description No setting was sent */
       422: {
         headers: {
           [name: string]: unknown;
@@ -40412,6 +40429,13 @@ export interface operations {
       };
       /** @description Submit capability required */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The form takes one response for each person and the caller has one (already_responded) */
+      409: {
         headers: {
           [name: string]: unknown;
         };

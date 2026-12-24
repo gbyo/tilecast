@@ -48,7 +48,11 @@ export function PublishDialog({
     mutationFn: async () => {
       let saved = await flush();
       if (!again && Boolean(saved.everyoneCanSubmit) !== everyone) {
-        saved = await formsApi.updateFormAudience(saved.id, everyone, csrf);
+        saved = await formsApi.updateFormAudience(
+          saved.id,
+          { everyoneCanSubmit: everyone },
+          csrf,
+        );
       }
       const revision = await formsApi.publishForm(saved.id, csrf);
       return { ...saved, publishedRevision: revision };

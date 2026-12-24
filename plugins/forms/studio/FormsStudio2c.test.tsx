@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryRouter } from "react-router";
@@ -336,6 +343,26 @@ describe("Outputs tab", () => {
   it("shows eligible record counts and rebuilds on demand", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
     vi.spyOn(formsApi, "getFormOutputs").mockResolvedValue({
+      results: [
+        {
+          key: "going",
+          name: "Going?",
+          fields: [],
+          recordCount: 2,
+          previewRecords: [
+            ["Yes", "12", "0.7059"],
+            ["No", "5", "0.2941"],
+          ].map(([choice, responses, percent]) => ({
+            id: choice!,
+            values: {
+              "result-choice": choice!,
+              "result-responses": responses!,
+              "result-percent": percent!,
+            },
+          })),
+          usage: { widgets: 1, layouts: 0, names: ["Lobby chart"] },
+        },
+      ],
       views: [
         {
           key: "approved",
@@ -354,6 +381,7 @@ describe("Outputs tab", () => {
     });
     const rebuild = vi.spyOn(formsApi, "rebuildFormOutputs").mockResolvedValue({
       views: [],
+      results: [],
       usingCachedData: false,
       stale: false,
     });
@@ -362,6 +390,14 @@ describe("Outputs tab", () => {
 
     expect(await screen.findByText("Approved one")).toBeInTheDocument();
     expect(screen.getByText("1 record")).toBeInTheDocument();
+    const results = within(
+      screen.getByRole("region", { name: "Results of Going?" }),
+    );
+    expect(results.getByText("Used by 1 widget")).toBeInTheDocument();
+    expect(
+      results.getByRole("row", { name: "Yes 12 71%" }),
+    ).toBeInTheDocument();
+    expect(results.getByRole("row", { name: "No 5 29%" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Rebuild outputs" }));
     await waitFor(() => expect(rebuild).toHaveBeenCalled());
   });

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import {
   Link,
+  Navigate,
   Outlet,
   useLocation,
   useNavigate,
@@ -362,6 +363,10 @@ export function FormPortalDetailPage() {
   const mine = records.data?.items ?? [];
   const total = records.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / MINE_PAGE_SIZE));
+  const canStart =
+    canSubmit &&
+    Boolean(published) &&
+    (!detail.oneResponsePerPerson || (!records.isLoading && total === 0));
 
   return (
     <div className="flex flex-col gap-6">
@@ -370,7 +375,7 @@ export function FormPortalDetailPage() {
         title={published?.title || detail.name}
         description={published?.description || detail.description}
         actions={
-          canSubmit && published ? (
+          canStart ? (
             <Link
               to={`/forms/${detail.id}/new`}
               className={buttonVariants({ variant: "default" })}
@@ -518,7 +523,23 @@ export function FormPortalSubmissionPage() {
     enabled: Boolean(id) && Boolean(recordId),
   });
 
-  if (form.isLoading || (recordId && record.isLoading)) {
+  // A form that takes one response per person opens the one there is. The
+  // answer counts for this visit: the editor keeps its page when it saves the
+  // response that someone starts here.
+  const own = useQuery({
+    queryKey: ["form-own-response", id],
+    queryFn: () => formsApi.listFormRecords(id!, { mine: true, pageSize: 1 }),
+    enabled:
+      Boolean(id) && !recordId && Boolean(form.data?.oneResponsePerPerson),
+    staleTime: Infinity,
+    gcTime: 0,
+  });
+
+  if (
+    form.isLoading ||
+    (recordId && record.isLoading) ||
+    (!recordId && own.isLoading)
+  ) {
     return <PortalLoading label={t("portal.submission.loading")} />;
   }
   if (form.isError || !form.data) {
@@ -529,6 +550,10 @@ export function FormPortalSubmissionPage() {
         </Link>
       </PortalNotice>
     );
+  }
+  const existing = own.data?.items[0];
+  if (!recordId && existing) {
+    return <Navigate to={`/forms/${id}/submissions/${existing.id}`} replace />;
   }
   if (recordId && (record.isError || !record.data)) {
     return (

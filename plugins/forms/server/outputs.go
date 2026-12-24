@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,7 +32,9 @@ type OutputView struct {
 
 // FormOutputs is the Outputs tab payload: per-view datasets plus form-level projection status.
 type FormOutputs struct {
-	Views         []OutputView `json:"views"`
+	Views []OutputView `json:"views"`
+	// Results has one entry for each choice question, with a record for each choice.
+	Results       []OutputView `json:"results"`
 	LastSuccessAt *time.Time   `json:"lastSuccessAt,omitempty"`
 	NextRefreshAt *time.Time   `json:"nextRefreshAt,omitempty"`
 	UsingCached   bool         `json:"usingCachedData"`
@@ -60,6 +63,7 @@ func (s *Service) GetOutputs(ctx context.Context, id uuid.UUID) (FormOutputs, er
 	}
 	out := FormOutputs{
 		Views:         []OutputView{},
+		Results:       []OutputView{},
 		LastSuccessAt: state.LastSuccess,
 		NextRefreshAt: state.NextRefresh,
 		UsingCached:   state.UsingCached,
@@ -91,6 +95,20 @@ func (s *Service) GetOutputs(ctx context.Context, id uuid.UUID) (FormOutputs, er
 			RecordCount:    len(records),
 			PreviewRecords: preview,
 			Usage:          usage,
+		})
+	}
+	for _, dataset := range state.Payload.Datasets {
+		question, results := strings.CutPrefix(dataset.ID, resultsPrefix)
+		if !results {
+			continue
+		}
+		usage, err := s.viewUsage(ctx, id, dataset.ID)
+		if err != nil {
+			return FormOutputs{}, err
+		}
+		out.Results = append(out.Results, OutputView{
+			Key: question, Name: strings.TrimPrefix(dataset.Label, resultsLabelPrefix), Fields: dataset.Fields,
+			RecordCount: len(dataset.Records), PreviewRecords: dataset.Records, Usage: usage,
 		})
 	}
 	return out, nil
