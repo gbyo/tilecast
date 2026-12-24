@@ -160,23 +160,23 @@ const settle = () =>
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
 
-describe("choosing another dataset in the editor", () => {
-  function editor(initial: WidgetConfiguration) {
-    return renderHook(
-      () => {
-        const [configuration, setConfiguration] = useState(initial);
-        useAutomaticFieldMapping({
-          fields: chart,
-          configuration,
-          readOnly: false,
-          updateConfiguration: setConfiguration,
-        });
-        return { configuration, setConfiguration };
-      },
-      { wrapper: sources() },
-    );
-  }
+function editor(initial: WidgetConfiguration) {
+  return renderHook(
+    () => {
+      const [configuration, setConfiguration] = useState(initial);
+      useAutomaticFieldMapping({
+        fields: chart,
+        configuration,
+        readOnly: false,
+        updateConfiguration: setConfiguration,
+      });
+      return { configuration, setConfiguration };
+    },
+    { wrapper: sources() },
+  );
+}
 
+describe("choosing another dataset in the editor", () => {
   it("changes nothing when a saved Widget opens", async () => {
     const saved = {
       ...empty,
@@ -216,6 +216,30 @@ describe("choosing another dataset in the editor", () => {
     );
     await settle();
     expect(result.current.configuration.series).toEqual([]);
+  });
+});
+
+describe("following the first dataset", () => {
+  it("keeps that choice instead of naming the dataset", async () => {
+    const { result } = editor({
+      ...empty,
+      dataSourceId: "form",
+      dataset: "results.lunch",
+      categoryField: "result-choice",
+    });
+    await settle();
+    act(() =>
+      result.current.setConfiguration((current) => ({
+        ...current,
+        dataset: "",
+      })),
+    );
+    await settle();
+    expect(result.current.configuration.dataset).toBe("");
+    // The fields still follow the dataset that the Widget reads now.
+    expect(result.current.configuration.categoryField).not.toBe(
+      "result-choice",
+    );
   });
 });
 

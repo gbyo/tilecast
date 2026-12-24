@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
@@ -31,6 +32,10 @@ const (
 // maxFormDatasets is the most datasets one Data Source can deliver to a Player.
 const maxFormDatasets = 16
 
+// maxResultChoices is the most records one dataset can deliver to a Player. A dataset above that
+// takes the whole Data Source off screens, so a question with more choices has no results.
+const maxResultChoices = 2000
+
 var resultFieldSpecs = []FormFieldSpec{
 	{Key: resultChoiceKey, Label: "Choice", Type: "text", Role: "label"},
 	{Key: resultResponsesKey, Label: "Responses", Type: "integer", Role: "value"},
@@ -43,6 +48,9 @@ func resultsDatasetID(fieldKey string) string { return resultsPrefix + fieldKey 
 func resultChoices(field FormField) []SelectOption {
 	switch field.Control {
 	case ControlSelect, ControlMultiSelect:
+		if len(field.Options) > maxResultChoices {
+			return nil
+		}
 		return field.Options
 	case ControlBoolean:
 		return []SelectOption{{Value: "true", Label: "Yes"}, {Value: "false", Label: "No"}}
@@ -93,8 +101,8 @@ func resultsUsageKeys(schema FormSchema, views int) []string {
 }
 
 // projectResults counts the answers of every question that has results. It counts the responses
-// that are ready to use now, whatever the views filter or limit.
-func (s *Service) projectResults(ctx context.Context, q rowQuerier, formID uuid.UUID, schema FormSchema, views int) ([]plugin.TypedDataset, error) {
+// that are ready to use at the given time, whatever the views filter or limit.
+func (s *Service) projectResults(ctx context.Context, q rowQuerier, formID uuid.UUID, schema FormSchema, views int, now time.Time) ([]plugin.TypedDataset, error) {
 	questions := resultQuestions(schema, views)
 	if len(questions) == 0 {
 		return nil, nil
@@ -107,9 +115,9 @@ func (s *Service) projectResults(ctx context.Context, q rowQuerier, formID uuid.
 	rows, err := q.Query(ctx, `SELECT question, r.values->question, count(*)
 		FROM form_records r CROSS JOIN unnest($2::text[]) question
 		WHERE r.data_source_id=$1 AND r.deleted_at IS NULL AND r.eligible
-			AND (r.display_at IS NULL OR r.display_at<=now()) AND (r.expires_at IS NULL OR r.expires_at>now())
+			AND (r.display_at IS NULL OR r.display_at<=$3) AND (r.expires_at IS NULL OR r.expires_at>$3)
 			AND r.values ? question
-		GROUP BY 1,2`, formID, keys)
+		GROUP BY 1,2`, formID, keys, now)
 	if err != nil {
 		return nil, err
 	}

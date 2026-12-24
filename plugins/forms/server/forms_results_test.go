@@ -224,6 +224,37 @@ func TestResultsFitTheDatasetLimit(t *testing.T) {
 	if datasets := e.readPayload(t, form.ID).Datasets; len(datasets) != 16 || datasets[0].ID != "approved" || datasets[15].ID != "results.q14" {
 		t.Fatalf("%d datasets", len(datasets))
 	}
+
+	// Another view takes the place of the last results, so it waits until nothing shows them.
+	second := formserver.ViewInput{Key: "second", Name: "Second", IncludedStates: []string{"approved"}}
+	chart := e.insertChartWidget(t, "Lobby chart", form.ID, "results.q14")
+	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, second); !errors.Is(err, formserver.ErrValidation) || !strings.Contains(err.Error(), "Lobby chart") {
+		t.Fatalf("a view that ends results a Widget shows: got %v", err)
+	}
+	if _, err := e.pool.Exec(e.ctx, `DELETE FROM assets WHERE id=$1`, chart); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, second); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A Player takes no dataset with more records, and then nothing of the whole source.
+func TestResultsLeaveOutAnEndlessChoice(t *testing.T) {
+	e := setupForms(t)
+	schema := pollSchema()
+	big := formserver.FormField{Key: "big", Label: "Big", Control: formserver.ControlSelect}
+	for i := range 2001 {
+		big.Options = append(big.Options, formserver.SelectOption{Value: fmt.Sprintf("o%d", i), Label: fmt.Sprintf("Option %d", i)})
+	}
+	schema.Fields = append(schema.Fields, big)
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Big", DraftSchema: schema})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.results(t, form.ID, "big") != nil || len(e.results(t, form.ID, "vote")) != 2 {
+		t.Fatal("only the question with too many choices goes without results")
+	}
 }
 
 func TestOneResponsePerPerson(t *testing.T) {

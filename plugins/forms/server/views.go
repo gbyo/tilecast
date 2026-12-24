@@ -196,6 +196,20 @@ func (s *Service) PreviewView(ctx context.Context, id uuid.UUID, in ViewInput) (
 	return s.projectView(ctx, s.db, id, viewFromInput(in), specs, time.Now().UTC(), func(*time.Time) {})
 }
 
+// checkResultsFit refuses one more view when it takes the place of results that content shows.
+func (s *Service) checkResultsFit(ctx context.Context, tx pgx.Tx, id uuid.UUID, views int) error {
+	schema, _, err := s.publishedOutput(ctx, tx, id)
+	if err != nil {
+		return err
+	}
+	for _, key := range missingKeys(resultsUsageKeys(schema, views), resultsUsageKeys(schema, views+1)) {
+		if err := s.checkFieldUnused(ctx, tx, id, nil, key); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // UpsertView creates or replaces a saved view (identified by its key) and rebuilds the
 // projection so the named dataset reflects the change.
 func (s *Service) UpsertView(ctx context.Context, id, actor uuid.UUID, in ViewInput) (View, error) {
@@ -239,6 +253,15 @@ func (s *Service) UpsertView(ctx context.Context, id, actor uuid.UUID, in ViewIn
 	}
 	if count >= maxViewsPerForm {
 		return View{}, fmt.Errorf("%w: a form allows at most %d views", ErrValidation, maxViewsPerForm)
+	}
+	var exists bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM form_views WHERE data_source_id=$1 AND deleted_at IS NULL AND key=$2)`, id, in.Key).Scan(&exists); err != nil {
+		return View{}, err
+	}
+	if !exists {
+		if err := s.checkResultsFit(ctx, tx, id, count); err != nil {
+			return View{}, err
+		}
 	}
 	// A Widget that names no dataset reads the first one, so a new view always goes after the others.
 	var lastPosition *int

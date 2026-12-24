@@ -41,7 +41,12 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 		return err
 	}
 
-	now := time.Now().UTC()
+	// One time for every filter and for the next wake, taken after the lock. now() is when the
+	// transaction began, so a date that passed during the wait would count as neither.
+	var now time.Time
+	if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+		return err
+	}
 	var nextBoundary *time.Time
 	noteBoundary := func(candidate *time.Time) {
 		if candidate == nil || !candidate.After(now) {
@@ -62,7 +67,7 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 		payload.Datasets = append(payload.Datasets, dataset)
 	}
 	// Results come after the views, because a Widget that names no dataset reads the first one.
-	results, err := s.projectResults(ctx, tx, formID, schema, len(views))
+	results, err := s.projectResults(ctx, tx, formID, schema, len(views), now)
 	if err != nil {
 		return err
 	}
@@ -72,9 +77,9 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	// them and results count them on time even when no view includes them.
 	var nextStart, nextExpiry *time.Time
 	var ready int
-	if err := tx.QueryRow(ctx, `SELECT min(display_at) FILTER (WHERE display_at>now()), min(expires_at) FILTER (WHERE expires_at>now()),
-			count(*) FILTER (WHERE (display_at IS NULL OR display_at<=now()) AND (expires_at IS NULL OR expires_at>now()))
-		FROM form_records WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible`, formID).Scan(&nextStart, &nextExpiry, &ready); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT min(display_at) FILTER (WHERE display_at>$2), min(expires_at) FILTER (WHERE expires_at>$2),
+			count(*) FILTER (WHERE (display_at IS NULL OR display_at<=$2) AND (expires_at IS NULL OR expires_at>$2))
+		FROM form_records WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible`, formID, now).Scan(&nextStart, &nextExpiry, &ready); err != nil {
 		return err
 	}
 	noteBoundary(nextStart)

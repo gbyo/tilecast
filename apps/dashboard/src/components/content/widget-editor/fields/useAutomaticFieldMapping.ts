@@ -195,18 +195,24 @@ export function connectDataSource(
   );
 }
 
-/** Names the dataset to show, when the Widget can, and maps its fields. */
+/**
+ * Maps the fields of the dataset the Widget shows. When a source is connected,
+ * it also names that dataset, when the Widget can. The author's own choice
+ * stays, also when it is to follow the first dataset.
+ */
 function remapSource(
   configuration: WidgetConfiguration,
   selection: SourceSelection,
   fields: readonly ContentDefinitionField[],
   source: SourceData,
+  connecting = true,
 ): WidgetConfiguration {
   const control = selection.path.includes(".")
     ? undefined
     : datasetControl(fields, selection.key);
   const current = control ? text(configuration[control.key]) : "";
-  const dataset = control ? connectedDataset(source, current) : "";
+  const dataset =
+    control && connecting ? connectedDataset(source, current) : current;
   return remap(
     control && dataset !== current
       ? { ...configuration, [control.key]: dataset }
@@ -321,11 +327,20 @@ export function useAutomaticFieldMapping({
         sources.has(entry.id),
     );
     if (pending.length === 0) return;
+    const kept = new Set(
+      pending.filter(({ id, path }) => memory.get(path)?.startsWith(`${id} `)),
+    );
     for (const entry of pending) memory.set(entry.path, selectionId(entry));
     updateConfiguration((configuration) =>
       pending.reduce(
         (next, entry) =>
-          remapSource(next, entry, fields, sources.get(entry.id) ?? {}),
+          remapSource(
+            next,
+            entry,
+            fields,
+            sources.get(entry.id) ?? {},
+            !kept.has(entry),
+          ),
         configuration,
       ),
     );
