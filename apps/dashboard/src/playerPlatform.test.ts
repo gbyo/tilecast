@@ -40,6 +40,22 @@ describe("Browser Player platform boundary", () => {
 describe("Player display labels", () => {
   const t = i18n.getFixedT("en", "screens");
 
+  it.each([
+    { platform: "macos" },
+    { platform: "macos", playerFamily: "macos" },
+    { platform: "macos", playerFamily: "android" },
+  ])(
+    "lists macOS in the fleet without Android controls or update eligibility (%j)",
+    (screen) => {
+      expect(screenPlatformFamily(screen.platform)).toBe("macos");
+      expect(isAndroidScreen(screen.platform)).toBe(false);
+      expect(screenPlayerLabel(screen, t)).toBe("macOS");
+      expect(screenMatchesFleetPlatform("macos", screen)).toBe(true);
+      expect(screenMatchesFleetPlatform("android", screen)).toBe(false);
+      expect(screenUpdateTab(screen)).toBeUndefined();
+    },
+  );
+
   it("keeps an explicit future Linux family distinct from Edge and Legacy", () => {
     const future = { platform: "linux", playerFamily: "future-linux" };
     expect(screenPlayerLabel(future, t)).toBe("future-linux");
