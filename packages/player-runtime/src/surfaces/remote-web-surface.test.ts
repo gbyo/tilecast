@@ -706,3 +706,43 @@ describe("frame-uri targets", () => {
     expect(visible).toContainEqual([id, true]);
   });
 });
+
+describe("host-layer failures", () => {
+  const hostLayer = () =>
+    Promise.resolve<RemoteWebCreateResultV1>({
+      ok: true,
+      target: { kind: "host-layer" },
+    });
+
+  async function failWhileShown(
+    behavior: string,
+    fallbackSrc: string | null,
+  ): Promise<{ h: Harness; visible: boolean[] }> {
+    const visible: boolean[] = [];
+    const h = harness(behavior, fallbackSrc, hostLayer);
+    h.host.remoteWeb.setVisible = (_surfaceId, value) => {
+      visible.push(value);
+    };
+    await flush();
+    const id = surfaceIdOf(h);
+    h.port.receive({ surfaceId: id, kind: "stream-ready" });
+    h.port.receive({ surfaceId: id, kind: "loaded" });
+    await flush();
+    await h.surface.activate();
+    h.port.receive({ surfaceId: id, kind: "failed", code: "offline" });
+    return { h, visible };
+  }
+
+  it("hides the host view so it cannot cover the fallback image", async () => {
+    const { h, visible } = await failWhileShown("fallback_image", FALLBACK);
+    expect(visible).toEqual([true, false]);
+    expect(h.surface.element.querySelector("img")).not.toBeNull();
+    await h.surface.activate();
+    expect(visible).toEqual([true, false, false]);
+  });
+
+  it("keeps the last page on screen for last_success", async () => {
+    const { visible } = await failWhileShown("last_success", null);
+    expect(visible).toEqual([true]);
+  });
+});

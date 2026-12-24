@@ -76,6 +76,8 @@ export class HostRemoteWebSurface implements MediaSurface {
   private hasVisibleContent = false;
   private shown = false;
   private failed = false;
+  /** A failure replaced the page with an image or placeholder of our own. */
+  private replaced = false;
   private disposed = false;
   private resolveReady: ((readiness?: SurfaceReadiness) => void) | null = null;
   private rejectReady: ((reason: Error) => void) | null = null;
@@ -142,7 +144,7 @@ export class HostRemoteWebSurface implements MediaSurface {
   activate(): Promise<void> {
     this.shown = true;
     if (this.surfaceId !== null) {
-      this.port.setVisible(this.surfaceId, true);
+      this.port.setVisible(this.surfaceId, !this.replaced);
       this.port.setMuted(this.surfaceId, !this.audioEnabled || this.failed);
     }
     return Promise.resolve();
@@ -469,7 +471,12 @@ export class HostRemoteWebSurface implements MediaSurface {
       this.settleReady(null);
       return;
     }
-    if (this.surfaceId !== null) this.port.setMuted(this.surfaceId, true);
+    this.replaced = true;
+    if (this.surfaceId !== null) {
+      this.port.setMuted(this.surfaceId, true);
+      // A host layer sits above this document and would cover what we show.
+      if (this.hostLayer) this.port.setVisible(this.surfaceId, false);
+    }
     this.releaseVideo();
     this.releaseFrame();
     if (behavior === "fallback_image" && presentation.fallbackSrc) {
