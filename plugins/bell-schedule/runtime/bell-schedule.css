@@ -25,13 +25,19 @@
   line-height: 1.15;
   white-space: nowrap;
   transform: translateY(100%);
+  /* Leaving starts slowly. The bar stays visible until it is gone. */
   transition:
-    transform 240ms ease,
-    background-color 400ms ease;
+    transform 420ms cubic-bezier(0.5, 0, 0.9, 0.4),
+    visibility 0s linear 420ms,
+    background-color 640ms cubic-bezier(0.2, 0, 0, 1);
 }
 .tc-bell-schedule--visible {
   visibility: visible;
   transform: translateY(0);
+  transition:
+    transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0s,
+    background-color 640ms cubic-bezier(0.2, 0, 0, 1);
 }
 .tc-bell-schedule--single {
   justify-content: center;
@@ -51,6 +57,9 @@
 .tc-bell-schedule__now {
   flex: 0 1 auto;
   min-width: 0;
+  /* Room for the time to grow into, without a change to the layout. */
+  padding-right: 0.7em;
+  margin-right: -0.7em;
 }
 .tc-bell-schedule__next {
   flex: 0 1 auto;
@@ -68,10 +77,35 @@
   color: rgba(255, 255, 255, 0.76);
 }
 .tc-bell-schedule__value {
+  display: inline-block;
+  transform-origin: 0 60%;
   font-size: 1.12em;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
+}
+.tc-bell-schedule__digit {
+  position: relative;
+  display: inline-block;
+}
+.tc-bell-schedule__is {
+  display: inline-block;
+}
+/* The digit that rolls away. An attribute, not text, so the bar always reads
+   as one time. */
+.tc-bell-schedule__was {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  font-style: normal;
+}
+.tc-bell-schedule__was::before {
+  content: attr(data-was);
+}
+.tc-bell-schedule__leaving {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
 }
 /* The fill empties toward the left as the bell comes closer. Its top edge is
    brighter, so progress reads from across a hallway. */
@@ -85,7 +119,15 @@
   box-sizing: border-box;
   border-top: 3px solid var(--tc-bell-accent);
   background: var(--tc-bell-fill);
-  transition: width 960ms linear;
+  transition:
+    width 960ms linear,
+    background-color 640ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 640ms cubic-bezier(0.2, 0, 0, 1);
+}
+/* At a bell the fill sweeps back to full. */
+.tc-bell-schedule--bell .tc-bell-schedule__fill {
+  transition-duration: 860ms, 640ms, 640ms;
+  transition-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
 }
 /* A portrait screen has room for the time left, not for the next period. */
 @media (max-aspect-ratio: 1/1) {
