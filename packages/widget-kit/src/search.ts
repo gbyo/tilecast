@@ -47,3 +47,69 @@ export function searchFilter(
     return words.every((word) => known.includes(` ${word}`));
   };
 }
+
+/** The words around a search field, in the language of the screen. */
+export interface SearchText {
+  readonly search: string;
+  readonly clear: string;
+  /** The filter that shows every group. */
+  readonly all: string;
+  readonly none: string;
+}
+
+const ENGLISH: SearchText = {
+  search: "Search",
+  clear: "Clear search",
+  all: "All",
+  none: "No matches",
+};
+
+/** The languages that Studio supports. */
+const TEXT: Readonly<Record<string, SearchText>> = {
+  es: {
+    search: "Buscar",
+    clear: "Borrar búsqueda",
+    all: "Todo",
+    none: "Sin resultados",
+  },
+  fr: {
+    search: "Rechercher",
+    clear: "Effacer la recherche",
+    all: "Tout",
+    none: "Aucun résultat",
+  },
+  pt: {
+    search: "Pesquisar",
+    clear: "Limpar pesquisa",
+    all: "Tudo",
+    none: "Nenhum resultado",
+  },
+  nl: {
+    search: "Zoeken",
+    clear: "Zoekopdracht wissen",
+    all: "Alles",
+    none: "Geen resultaten",
+  },
+  ru: {
+    search: "Поиск",
+    clear: "Очистить поиск",
+    all: "Все",
+    none: "Ничего не найдено",
+  },
+  zh: { search: "搜索", clear: "清除搜索", all: "全部", none: "没有结果" },
+  hi: {
+    search: "खोजें",
+    clear: "खोज साफ़ करें",
+    all: "सभी",
+    none: "कोई परिणाम नहीं",
+  },
+  bn: {
+    search: "খুঁজুন",
+    clear: "অনুসন্ধান মুছুন",
+    all: "সব",
+    none: "কোনো ফলাফল নেই",
+  },
+};
+
+export const searchText = (locale: string): SearchText =>
+  TEXT[locale.split("-")[0]!.toLowerCase()] ?? ENGLISH;

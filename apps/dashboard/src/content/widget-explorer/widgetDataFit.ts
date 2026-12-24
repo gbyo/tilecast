@@ -116,6 +116,19 @@ export function widgetsForSource(
 }
 
 /**
+ * The choices that make a control visible. Without them a Widget keeps showing
+ * its built-in content and never reads the source.
+ */
+function revealingValues(field: ContentDefinitionField): WidgetConfiguration {
+  return Object.fromEntries(
+    [field.ui?.visibleWhen ?? []]
+      .flat()
+      .filter((rule) => rule.equals !== undefined)
+      .map((rule) => [rule.key, rule.equals]),
+  );
+}
+
+/**
  * A new Widget's configuration with the source connected and mapped, or
  * undefined when the Widget cannot show it.
  */
@@ -129,7 +142,10 @@ export function connectedConfiguration(
     (fit &&
       connectDataSource(
         definition.configurationSchema.fields,
-        initialConfiguration(definition, authoring),
+        {
+          ...initialConfiguration(definition, authoring),
+          ...revealingValues(fit.field),
+        },
         fit.field.key,
         source,
       )) ??

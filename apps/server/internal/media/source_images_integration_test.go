@@ -173,6 +173,47 @@ func TestFeedPicturesAreStoredServedAndDiscarded(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE data_source_images SET orphaned_at=orphaned_at-interval '2 days'`); err != nil {
 		t.Fatal(err)
 	}
+	// A refresh on another Server names the picture again while the collector
+	// is at work. The collector must leave the picture alone.
+	other, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Rollback(ctx) //nolint:errcheck
+	if _, err := other.Exec(ctx, `UPDATE data_source_images SET orphaned_at=NULL WHERE asset_id=$1`, assetID); err != nil {
+		t.Fatal(err)
+	}
+	type collected struct {
+		discarded int
+		err       error
+	}
+	collector := make(chan collected, 1)
+	go func() {
+		discarded, err := service.CollectSourceImages(ctx)
+		collector <- collected{discarded, err}
+	}()
+	waiting := false
+	for deadline := time.Now().Add(10 * time.Second); !waiting && time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+		if err := pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE 'DELETE FROM data_source_images%')`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if !waiting {
+		t.Fatal("the collector did not wait for the refresh")
+	}
+	if err := other.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-collector; got.err != nil || got.discarded != 0 {
+		t.Fatalf("discarded %d pictures in use again, err %v", got.discarded, got.err)
+	}
+	if _, err := service.Delivery(ctx, assetID, variantID); err != nil {
+		t.Fatalf("the collector discarded a picture in use again: %v", err)
+	}
+
+	if _, err := pool.Exec(ctx, `UPDATE data_source_images SET orphaned_at=now()-interval '2 days'`); err != nil {
+		t.Fatal(err)
+	}
 	if discarded, err := service.CollectSourceImages(ctx); err != nil || discarded != 1 {
 		t.Fatalf("discarded %d, err %v", discarded, err)
 	}

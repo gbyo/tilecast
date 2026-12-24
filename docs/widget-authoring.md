@@ -256,7 +256,9 @@ fields of the source only.
 
 An author who chooses a Widget there opens `/widgets/new/:provider?dataSource=<id>`.
 The editor connects the source and maps the fields as the inspector does when
-the author connects the source. The draft is the saved baseline, so the editor
+the author connects the source. When a `visibleWhen` rule with `equals` hides
+the `data_source` control, the editor also sets the field that the rule names to
+that value. The draft is the saved baseline, so the editor
 does not report unsaved changes. Nothing is created until the author saves.
 
 The author can also turn on **Preview with this data**. The Explorer then

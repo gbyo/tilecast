@@ -15,6 +15,7 @@ import {
   fieldsByKey,
   formatWidgetValue,
   parseFontId,
+  searchFilter,
 } from "@tilecast/widget-kit";
 
 export const SORT_ORDERS = ["source", "name"] as const;
@@ -216,4 +217,45 @@ export function pageAt(
   pages: number,
 ): number {
   return Math.floor(nowMs / (pageSeconds * 1000)) % Math.max(1, pages);
+}
+
+/** What a visitor asked the directory for. */
+export interface DirectoryQuery {
+  readonly text: string;
+  /** A group name, or null for every group. */
+  readonly group: string | null;
+}
+
+/** The groups that a visitor can choose, or none when a choice adds nothing. */
+export function groupChoices(
+  groups: readonly (readonly DirectoryLine[])[],
+): readonly string[] {
+  const names = groups.flatMap(([first]) =>
+    first?.kind === "group" ? [first.name] : [],
+  );
+  // More buttons than this are slower to read than the list with its headings.
+  return names.length > 1 && names.length <= 12 ? names : [];
+}
+
+/** The groups with the entries that match. An empty group goes. */
+export function findEntries(
+  groups: readonly (readonly DirectoryLine[])[],
+  query: DirectoryQuery,
+): readonly (readonly DirectoryLine[])[] {
+  const matches = searchFilter(query.text);
+  return groups
+    .map((lines) =>
+      lines.filter(
+        (line) =>
+          line.kind === "group" ||
+          ((query.group === null || line.entry.group === query.group) &&
+            matches([
+              line.entry.name,
+              line.entry.detail,
+              line.entry.location,
+              line.entry.group,
+            ])),
+      ),
+    )
+    .filter((lines) => lines.some((line) => line.kind === "entry"));
 }

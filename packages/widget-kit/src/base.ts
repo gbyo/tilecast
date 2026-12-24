@@ -140,7 +140,10 @@ export abstract class TilecastWidgetElement<Config, Data>
 
   protected resumeView(_view: Record<string, unknown>): void {}
 
-  /** The items are others now, so a visitor starts at the top. */
+  /**
+   * The items are others now, so a visitor starts at the top. Call it after a
+   * change of what `visitorView` returns, because it also reports the view.
+   */
   protected resetPosition(): void {
     this.visitor.reset();
   }

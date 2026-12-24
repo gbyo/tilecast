@@ -107,6 +107,7 @@ export class VisitorController implements ReactiveController {
   reset(): void {
     this.restore = [0, 0];
     this.remembered = null;
+    this.options.changed({ scroll: [0, 0], focus: null });
   }
 
   receive(input: Exclude<WidgetInput, { type: "text" }>): void {

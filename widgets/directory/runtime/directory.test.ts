@@ -5,11 +5,13 @@ import {
   fixtureResources,
   mountForTest,
 } from "@tilecast/widget-sdk/testing";
+import type { WidgetInteraction } from "@tilecast/widget-sdk";
 import fixture from "../fixtures/default.json";
 import long from "../fixtures/long.json";
 import widget from "./index.ts";
 import {
   directoryLines,
+  groupChoices,
   pageAt,
   paginate,
   type DirectoryEntry,
@@ -139,4 +141,105 @@ it("shows a short directory on one page without dots", async () => {
   const root = element!.shadowRoot!;
   expect(root.querySelectorAll(".line:not(.group)")).toHaveLength(12);
   expect(root.querySelectorAll(".dot")).toHaveLength(0);
+});
+
+describe("for a visitor", () => {
+  const open = async (interaction: WidgetInteraction, locale = "en-US") => {
+    const test = await mountForTest(widget, {
+      config: long.configuration,
+      resources: fixtureResources({ documents: long.documents as never }),
+      context: createTestContext({ locale, interaction }),
+    });
+    const element = test.element as unknown as HTMLElement & {
+      updateComplete: Promise<unknown>;
+    };
+    const root = element.shadowRoot!;
+    return {
+      test,
+      root,
+      names: () =>
+        [...root.querySelectorAll("[data-tc-item] .name")].map((name) =>
+          name.textContent!.trim(),
+        ),
+      press: async (name: string) => {
+        [...root.querySelectorAll("button")]
+          .find(
+            (button) =>
+              (button.getAttribute("aria-label") ??
+                button.textContent!.trim()) === name,
+          )!
+          .click();
+        await element.updateComplete;
+      },
+      type: async (value: string) => {
+        test.mount.input({ type: "text", value, done: false });
+        await element.updateComplete;
+      },
+    };
+  };
+
+  it("lists every entry, and finds one by the start of its words", async () => {
+    const { test, root, names, press, type } = await open({
+      events: ["select"],
+      textInput: true,
+    });
+    expect(names()).toHaveLength(84);
+    expect(root.querySelectorAll(".dot")).toHaveLength(0);
+    const last = names().at(-1)!;
+    await press("Search");
+    expect(test.textRequests).toMatchObject([{ value: "", label: "Search" }]);
+    await type(last.toUpperCase());
+    expect(names()).toContain(last);
+    expect(names().length).toBeLessThan(84);
+    // The view goes to the host, so the search is still there after Back.
+    expect(test.view).toMatchObject({ text: last.toUpperCase() });
+    await type("zzzz");
+    expect(names()).toEqual([]);
+    expect(root.textContent).toContain("No matches");
+    await press("Clear search");
+    expect(names()).toHaveLength(84);
+  });
+
+  it("continues with the search that the visitor left", async () => {
+    const first = await open({ events: ["select"] });
+    const [name] = first.names();
+    const again = await open({
+      events: ["select"],
+      textInput: true,
+      view: { text: name!, group: null },
+    });
+    expect(again.names()).toContain(name);
+    expect(again.names().length).toBeLessThan(84);
+  });
+
+  it("offers groups, and no search field without a keyboard", async () => {
+    const { root, names, press } = await open({ events: [] }, "zh-CN");
+    const labels = [...root.querySelectorAll("button")].map((button) =>
+      button.textContent!.trim(),
+    );
+    expect(labels[0]).toBe("全部");
+    expect(labels.length).toBeGreaterThan(2);
+    await press(labels[1]!);
+    expect(names().length).toBeGreaterThan(0);
+    expect(names().length).toBeLessThan(84);
+    expect(
+      root.querySelector("[aria-pressed='true']")?.textContent?.trim(),
+    ).toBe(labels[1]);
+    await press("全部");
+    expect(names()).toHaveLength(84);
+  });
+
+  it("hides the group buttons when the list has too many or one", () => {
+    const groups = (count: number) =>
+      directoryLines(
+        Array.from({ length: count }, (_, index) =>
+          entry(`n${index}`, `g${index}`),
+        ),
+        "source",
+        "en",
+      );
+    expect(groupChoices(groups(1))).toEqual([]);
+    expect(groupChoices(groups(12))).toHaveLength(12);
+    expect(groupChoices(groups(13))).toEqual([]);
+  });
 });

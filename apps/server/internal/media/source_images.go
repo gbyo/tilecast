@@ -313,15 +313,24 @@ func (s *Service) CollectSourceImages(ctx context.Context) (int, error) {
 	}
 	discarded := 0
 	for _, item := range orphans {
-		// The row goes last: a failed delete is tried again on the next pass,
-		// and deleting an already deleted asset does nothing.
-		if err := s.SoftDeletePrivateAsset(ctx, sourceImageOwner, item.asset); err != nil {
+		removed := false
+		err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+			// A refresh on another Server can name the picture again after the
+			// query above. The delete locks the row and checks that it did not.
+			tag, err := tx.Exec(ctx, `DELETE FROM data_source_images WHERE data_source_id=$1 AND url_sha256=$2 AND asset_id=$3
+				AND orphaned_at<=now()-make_interval(secs => $4)`, item.source, item.key, item.asset, sourceImageGrace.Seconds())
+			if err != nil || tag.RowsAffected() == 0 {
+				return err
+			}
+			removed = true
+			return s.softDeletePrivateAssetTx(ctx, tx, sourceImageOwner, item.asset)
+		})
+		if err != nil {
 			return discarded, err
 		}
-		if _, err := s.db.Exec(ctx, `DELETE FROM data_source_images WHERE data_source_id=$1 AND url_sha256=$2 AND asset_id=$3`, item.source, item.key, item.asset); err != nil {
-			return discarded, err
+		if removed {
+			discarded++
 		}
-		discarded++
 	}
 	return discarded, nil
 }
