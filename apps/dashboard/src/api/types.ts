@@ -2396,6 +2396,8 @@ export type ContentDefinitionField = {
   maximum?: number;
   minLength?: number;
   maxLength?: number;
+  /** On a `text` control: the Server keeps the spaces around the value. */
+  preserveWhitespace?: boolean;
   options?: { value: string; label: string; labelKey?: string }[];
   acceptedDataSourceKinds?: string[];
   requiredFields?: Record<string, string>;
@@ -2426,6 +2428,7 @@ export type ContentDefinitionField = {
      * On a `data_source` control: what a source must offer before Studio
      * suggests this Widget for it. Each entry is the key of a mapping control
      * that needs a field, or a field key or semantic role of the source.
+     * `|` separates names that serve equally well.
      */
     needs?: string[];
     /** An integer stored in seconds that a person enters in whole minutes. */
@@ -2730,6 +2733,8 @@ export type StructuredSourceConfig = {
   uploaded?: boolean;
   presentation: "list" | "agenda" | "cards" | "ticker";
   maxItems: number;
+  /** Stores the pictures of an RSS or Atom feed on the Server for Players. */
+  downloadImages?: boolean;
   fields: {
     title: boolean;
     subtitle: boolean;

@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Field, FieldLabel } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
+import { Switch } from "../../components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -1317,6 +1318,27 @@ export function StructuredDataSourceEditor({
                   ))}
               </div>
             </SettingsGroup>
+          )}
+          {!mapped && (
+            <label className="flex items-start gap-2 text-sm">
+              <Switch
+                checked={configuration.downloadImages === true}
+                disabled={readOnly}
+                onCheckedChange={(checked) =>
+                  updateConfiguration({ downloadImages: checked === true })
+                }
+                aria-label={t("dataSources.structured.storePictures")}
+                className="mt-0.5"
+              />
+              <span className="grid gap-0.5">
+                <strong className="font-medium">
+                  {t("dataSources.structured.storePictures")}
+                </strong>
+                <small className="text-xs text-muted-foreground">
+                  {t("dataSources.structured.storePicturesHint")}
+                </small>
+              </span>
+            </label>
           )}
           {choosesDates && (
             <>

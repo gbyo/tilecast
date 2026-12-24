@@ -5,9 +5,8 @@ can use. An administrator adds a family from the Google Fonts catalog or uploads
 font files. The Tilecast Server stores each font file. Tilecast Player
 downloads a font file with the published content that uses it.
 
-The font library covers Layout text, Widget font fields (Countdown first), and
-Plugin API v2 plugins (Countdown Bar first). Organization default fonts are
-later work.
+The font library covers Layout text, Widget font fields, and Plugin API v2
+plugins (Countdown Bar first). Organization default fonts are later work.
 
 ## Ownership
 
@@ -223,6 +222,15 @@ screen.
 A Player that predates the key ignores it, and a Player that renders the
 Widget's compatibility presentation draws with its bundled face.
 
+These Widgets have a font field: Calendar, Celebrations, Countdown, Daily
+Quote, Departures, Directory, News, Opening Hours, Weather, Wi-Fi, and Word
+Clock. All except Countdown use `withLibraryFont()` from
+`@tilecast/widget-kit`.
+
+A Widget never draws a false bold style. If a family has no bold face, bold
+text uses its regular face. A Widget that fits its text to its box measures
+again when a face loads.
+
 ## Plugins
 
 A Plugin API v2 plugin can let a person choose a library family. The plugin
@@ -311,8 +319,15 @@ behavior.
 
 ## Tilecast Studio
 
-Settings > Fonts lists the library. A person with `settings.manage` can add a
+Settings > Fonts lists the library. Each family shows a sample in its own face,
+its weights and styles, its character sets, and its size. The viewer can type
+the sample text. A family without a face of weight 600 or more shows a note,
+because its bold text looks regular. A person with `settings.manage` can add a
 family from the catalog, upload files, and remove a family.
+
+The catalog dialog selects the regular and bold weights at first. Before an
+upload, Studio draws each chosen file in its own face. The browser reads the
+file for this. The Server still validates the upload.
 
 Studio loads each face from `GET /api/v1/fonts/{id}/faces/{faceId}/file`. It
 registers the face under the same `tcf-<fontId>` name as the Player Runtime.

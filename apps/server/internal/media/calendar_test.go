@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -158,5 +159,27 @@ func TestCalendarFilterRunsBeforeTheParseCap(t *testing.T) {
 	}
 	if len(events) != 1 || events[0].Title != "Board meeting" {
 		t.Fatalf("events=%#v, want only the board meeting", events)
+	}
+}
+
+func TestPrivateSourceIPsIncludeTranslatedAddresses(t *testing.T) {
+	for address, private := range map[string]bool{
+		"93.184.216.34":        false,
+		"10.0.0.1":             true,
+		"100.64.0.1":           true,
+		"2606:4700::1111":      false,
+		"64:ff9b::5db8:d822":   false,
+		"64:ff9b::a00:1":       true,
+		"64:ff9b::7f00:1":      true,
+		"64:ff9b::a9fe:a9fe":   true,
+		"64:ff9b:1::5db8:d822": true,
+		"2002:5db8:d822::1":    false,
+		"2002:c0a8:101::1":     true,
+		"::ffff:192.168.1.1":   true,
+		"fd00::1":              true,
+	} {
+		if got := isPrivateSourceIP(net.ParseIP(address)); got != private {
+			t.Errorf("%s: private %v, want %v", address, got, private)
+		}
 	}
 }

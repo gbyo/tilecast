@@ -2,6 +2,7 @@ package plugins
 
 import (
 	"context"
+	bundled "github.com/tilecast/tilecast/plugins"
 	"os"
 	"testing"
 
@@ -89,9 +90,9 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 	for _, item := range catalog.Items {
 		byID[item.ID] = item
 	}
-	if len(catalog.Items) != 5 || byID["countdown_bar"].Name == "" || byID["emergency_alerts"].Name == "" ||
+	if len(catalog.Items) != len(bundled.Bundled()) || byID["bell_schedule"].Name == "" || byID["countdown_bar"].Name == "" || byID["emergency_alerts"].Name == "" || byID["now_serving"].Name == "" || byID["planning_center"].Name == "" ||
 		byID["forms"].Name == "" || byID["room_sign"].Name == "" || byID["menu_board"].Name == "" {
-		t.Fatalf("catalog = %+v, want Countdown Bar, Emergency Alerts, Forms, Room Sign, and Square Menu Board", catalog.Items)
+		t.Fatalf("catalog = %+v, want Bell Schedule, Countdown Bar, Emergency Alerts, Forms, Now Serving, Planning Center, Room Sign, and Square Menu Board", catalog.Items)
 	}
 	if _, listed := byID["dependency_graph"]; listed {
 		t.Fatal("Dependency Graph is a system tool, not an installable plugin")

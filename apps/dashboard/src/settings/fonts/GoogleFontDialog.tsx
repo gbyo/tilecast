@@ -50,7 +50,9 @@ import { Spinner } from "../../components/ui/spinner";
 import { fontKeys } from "../../data/fonts";
 import { registerPreviewFont } from "../../fonts/libraryFonts";
 import { useDebouncedValue } from "../../hooks/use-debounced-value";
-import { apiErrorMessage } from "../../i18n";
+import { defaultWeights, subsetName, weightName } from "../../fonts/fontText";
+import { apiErrorMessage, useFormatLocale } from "../../i18n";
+import { FontSpecimen } from "./FontSpecimen";
 
 const categories: readonly FontCatalogCategory[] = [
   "sans-serif",
@@ -214,6 +216,26 @@ export function GoogleFontDialog({
   );
 }
 
+/** The generated name of a catalog family's preview face, once it is loaded. */
+function usePreviewFont(sourceId: string | undefined): string | undefined {
+  const [loaded, setLoaded] = useState<string>();
+  useEffect(() => {
+    if (!sourceId) return;
+    let active = true;
+    const preview = registerPreviewFont(
+      sourceId,
+      fontCatalogPreviewUrl(sourceId),
+    );
+    void preview.loaded.then(() => {
+      if (active) setLoaded(preview.family);
+    });
+    return () => {
+      active = false;
+    };
+  }, [sourceId]);
+  return loaded;
+}
+
 function CatalogCard({
   family,
   onSelect,
@@ -223,7 +245,7 @@ function CatalogCard({
 }) {
   const { t } = useTranslation("settings");
   const ref = useRef<HTMLButtonElement>(null);
-  const [previewFamily, setPreviewFamily] = useState<string>();
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
     const element = ref.current;
     if (!element || typeof IntersectionObserver === "undefined") return;
@@ -231,15 +253,15 @@ function CatalogCard({
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-      const preview = registerPreviewFont(
-        family.id,
-        fontCatalogPreviewUrl(family.id),
-      );
-      void preview.loaded.then(() => setPreviewFamily(preview.family));
+      setVisible(true);
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [family.id]);
+  }, []);
+  const previewFamily = usePreviewFont(visible ? family.id : undefined);
+  const style = previewFamily
+    ? { fontFamily: `"${previewFamily}", var(--font-sans)` }
+    : undefined;
   return (
     <button
       ref={ref}
@@ -247,16 +269,14 @@ function CatalogCard({
       onClick={onSelect}
       className="grid w-full gap-1 rounded-lg border border-border p-3 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
     >
-      <span
-        className="truncate text-xl"
-        style={
-          previewFamily
-            ? { fontFamily: `"${previewFamily}", var(--font-sans)` }
-            : undefined
-        }
-      >
+      <span className="truncate text-2xl leading-snug" style={style}>
         {family.family}
       </span>
+      {family.category !== "icons" && (
+        <span className="truncate text-base" style={style} aria-hidden="true">
+          {t("fonts.sample")}
+        </span>
+      )}
       <span className="text-xs text-muted-foreground">
         {[
           t(`fonts.categories.${family.category as FontCatalogCategory}`, {
@@ -320,15 +340,17 @@ function FamilySelection({
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const auth = useAuth();
+  const locale = useFormatLocale();
   const queryClient = useQueryClient();
   const [subsets, setSubsets] = useState<string[]>([family.defaultSubset]);
   const [styles, setStyles] = useState<("normal" | "italic")[]>(
     family.styles.includes("normal") ? ["normal"] : ["italic"],
   );
-  const defaultWeight = family.weights.includes(400)
-    ? 400
-    : (family.weights[0] ?? 400);
-  const [weights, setWeights] = useState<number[]>([defaultWeight]);
+  const [weights, setWeights] = useState<number[]>(() =>
+    defaultWeights(family.weights),
+  );
+  const [sample, setSample] = useState("");
+  const previewFamily = usePreviewFont(family.id);
   const add = useMutation({
     mutationKey: ["fonts", "import"],
     mutationFn: () =>
@@ -377,6 +399,21 @@ function FamilySelection({
             : ""}
         </p>
       </div>
+      {family.category !== "icons" && (
+        <div className="grid gap-3 rounded-lg border border-border p-4">
+          <FontSpecimen
+            fontFamily={previewFamily}
+            text={sample.trim() || t("fonts.sample")}
+          />
+          <Input
+            aria-label={t("fonts.sampleLabel")}
+            value={sample}
+            maxLength={120}
+            placeholder={t("fonts.samplePlaceholder")}
+            onChange={(event) => setSample(event.target.value)}
+          />
+        </div>
+      )}
       <FieldSet>
         <FieldLegend variant="label">{t("fonts.google.subsets")}</FieldLegend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -397,7 +434,7 @@ function FamilySelection({
                 htmlFor={"font-subset-" + subset}
                 className="font-normal"
               >
-                {subset}
+                {subsetName(t, subset, locale)}
               </FieldLabel>
             </Field>
           ))}
@@ -407,7 +444,7 @@ function FamilySelection({
         <FieldLegend variant="label">
           {t("fonts.google.stylesLabel")}
         </FieldLegend>
-        <div className="flex flex-wrap gap-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {(["normal", "italic"] as const)
             .filter((style) => availableStyles.has(style))
             .map((style) => (
@@ -436,7 +473,7 @@ function FamilySelection({
       {family.weightRange === null && (
         <FieldSet>
           <FieldLegend variant="label">{t("fonts.google.weights")}</FieldLegend>
-          <div className="flex flex-wrap gap-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {family.weights.map((weight) => (
               <Field
                 key={weight}
@@ -454,7 +491,7 @@ function FamilySelection({
                   htmlFor={"font-weight-" + weight}
                   className="font-normal"
                 >
-                  {weight}
+                  {weightName(t, weight)}
                 </FieldLabel>
               </Field>
             ))}

@@ -46,16 +46,22 @@ Use the regular Widget and Data Source guides when you need setup instructions.
 | School Schedule         | `schedule-board`          | widget | Schedules                  | native  | `schedule-board.json`    |
 | Agenda                  | `agenda`                  | widget | Information                | native  | `widgets/agenda`         |
 | Alert Banner            | `alert-banner`            | widget | Information                | native  | `widgets/alert-banner`   |
+| Calendar                | `calendar-grid`           | widget | Information                | native  | `widgets/calendar-grid`  |
 | Cards                   | `cards`                   | widget | Data display               | native  | `widgets/cards`          |
+| Celebrations            | `celebrations`            | widget | Information                | native  | `widgets/celebrations`   |
 | Chart                   | `chart`                   | widget | Data display               | native  | `widgets/chart`          |
 | Clock                   | `clock`                   | widget | Essentials                 | native  | `widgets/clock`          |
 | Countdown               | `countdown`               | widget | Essentials                 | native  | `widgets/countdown`      |
+| Daily Quote             | `daily-quote`             | widget | Information                | native  | `widgets/daily-quote`    |
+| Departures              | `departures`              | widget | Information                | native  | `widgets/departures`     |
+| Directory               | `directory`               | widget | Information                | native  | `widgets/directory`      |
 | Event Scroller          | `event-scroller`          | widget | Information                | native  | `widgets/event-scroller` |
 | Image Notice            | `image-notice`            | widget | Essentials                 | native  | `widgets/image-notice`   |
 | List                    | `list`                    | widget | Data display               | native  | `widgets/list`           |
 | Menu Board              | `menu`                    | widget | Data display               | native  | `widgets/menu-board`     |
 | Metrics                 | `metric`                  | widget | Data display               | native  | `widgets/metrics`        |
 | News                    | `news`                    | widget | Information                | native  | `widgets/news`           |
+| Opening Hours           | `opening-hours`           | widget | Information                | native  | `widgets/opening-hours`  |
 | Progress                | `progress`                | widget | Data display               | native  | `widgets/progress`       |
 | QR Code                 | `qr-code`                 | widget | Essentials                 | native  | `widgets/qr-code`        |
 | Spotlight               | `spotlight`               | widget | Data display               | native  | `widgets/spotlight`      |
@@ -65,6 +71,8 @@ Use the regular Widget and Data Source guides when you need setup instructions.
 | Ticker                  | `ticker`                  | widget | Data display               | native  | `widgets/ticker`         |
 | Timeline                | `timeline`                | widget | Schedules                  | native  | `widgets/timeline`       |
 | Weather                 | `weather`                 | widget | Information                | native  | `widgets/weather`        |
+| Wi-Fi                   | `wifi`                    | widget | Essentials                 | native  | `widgets/wifi`           |
+| Word Clock              | `word-clock`              | widget | Essentials                 | native  | `widgets/word-clock`     |
 
 ## Data Source definitions
 
@@ -97,6 +105,8 @@ Use the regular Widget and Data Source guides when you need setup instructions.
 | Menu Items          | `menu-items`        | Structured       | records     | manual_records | `manual-records.json`        |
 | Shout-outs          | `shout-outs`        | Structured       | records     | manual_records | `manual-records.json`        |
 | Announcements       | `announcements`     | Structured       | records     | manual_records | `data-sources/announcements` |
+| Celebrations        | `celebrations`      | Structured       | records     | manual_records | `data-sources/celebrations`  |
+| Opening Hours       | `opening-hours`     | Structured       | records     | manual_records | `data-sources/opening-hours` |
 
 ## Keep this page current
 

@@ -268,6 +268,10 @@ value, the policy, the reason an override was removed, and the code of a
 failed image import. Reading needs `plugins.use`; an override needs
 `plugins.manage`. A plugin writes no editor of its own.
 
+`GET /api/v1/content-definitions` lists the feeds of bundled plugins beside the
+compiled catalog. The Widget editor uses these definitions to offer the
+datasets to a Widget.
+
 | Route                                                        | Capability       |
 | ------------------------------------------------------------ | ---------------- |
 | `GET /api/v1/plugins/{pluginId}/feeds`                       | `plugins.use`    |

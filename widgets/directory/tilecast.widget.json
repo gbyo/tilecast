@@ -1,0 +1,323 @@
+{
+  "$schema": "../../packages/widget-sdk/schema/tilecast-widget.schema.json",
+  "apiVersion": 1,
+  "id": "directory",
+  "version": 1,
+  "name": "Directory",
+  "description": "List people, rooms or tenants by floor or department.",
+  "category": "Information",
+  "icon": "building",
+  "keywords": ["tenants", "staff", "rooms", "floor", "lobby", "wayfinding"],
+  "runtime": "native",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "dataSourceId",
+        "label": "Data Source",
+        "labelKey": "definitions:directory.fields.dataSourceId.label",
+        "description": "Connect a Directory source, or another list with a name in each row.",
+        "descriptionKey": "definitions:directory.fields.dataSourceId.description",
+        "control": "data_source",
+        "acceptedDataSourceKinds": ["records"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 1,
+          "needs": ["nameField"]
+        }
+      },
+      {
+        "key": "nameField",
+        "label": "Name field",
+        "labelKey": "definitions:directory.fields.nameField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "semanticRole": "title",
+          "legacyKeys": ["title", "name", "tenant", "person"]
+        }
+      },
+      {
+        "key": "detailField",
+        "label": "Role field",
+        "labelKey": "definitions:directory.fields.detailField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 3,
+          "legacyKeys": ["detail", "role", "department", "description"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "locationField",
+        "label": "Room field",
+        "labelKey": "definitions:directory.fields.locationField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text", "integer", "number"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 4,
+          "legacyKeys": ["location", "room", "suite", "unit"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "contactField",
+        "label": "Contact field",
+        "labelKey": "definitions:directory.fields.contactField.label",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 5,
+          "legacyKeys": ["contact", "phone", "email", "extension"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "groupField",
+        "label": "Group field",
+        "labelKey": "definitions:directory.fields.groupField.label",
+        "description": "Collects rows under a heading, such as a floor or a department.",
+        "descriptionKey": "definitions:directory.fields.groupField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["text", "integer"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 6,
+          "legacyKeys": ["group", "floor", "building", "section"],
+          "typeFallback": false
+        }
+      },
+      {
+        "key": "heading",
+        "label": "Heading",
+        "labelKey": "definitions:directory.fields.heading.label",
+        "control": "text",
+        "maxLength": 120,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 1
+        }
+      },
+      {
+        "key": "sort",
+        "label": "Order",
+        "labelKey": "definitions:directory.fields.sort.label",
+        "control": "select",
+        "options": [
+          {
+            "value": "source",
+            "label": "As in the source",
+            "labelKey": "definitions:directory.fields.sort.options.source"
+          },
+          {
+            "value": "name",
+            "label": "By name",
+            "labelKey": "definitions:directory.fields.sort.options.name"
+          }
+        ],
+        "default": "source",
+        "ui": {
+          "section": "content",
+          "order": 2
+        }
+      },
+      {
+        "key": "pageSeconds",
+        "label": "Seconds per page",
+        "labelKey": "definitions:directory.fields.pageSeconds.label",
+        "description": "A list that does not fit turns pages by itself.",
+        "descriptionKey": "definitions:directory.fields.pageSeconds.description",
+        "control": "integer",
+        "minimum": 5,
+        "maximum": 60,
+        "default": 12,
+        "ui": {
+          "section": "content",
+          "order": 3,
+          "slider": true
+        }
+      },
+      {
+        "key": "emptyText",
+        "label": "Empty message",
+        "labelKey": "definitions:directory.fields.emptyText.label",
+        "control": "text",
+        "maxLength": 200,
+        "default": "",
+        "ui": {
+          "section": "content",
+          "order": 4
+        }
+      },
+      {
+        "key": "backgroundColor",
+        "label": "Background color",
+        "labelKey": "definitions:directory.fields.backgroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 20
+        }
+      },
+      {
+        "key": "foregroundColor",
+        "label": "Text color",
+        "labelKey": "definitions:directory.fields.foregroundColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 21
+        }
+      },
+      {
+        "key": "accentColor",
+        "label": "Accent color",
+        "labelKey": "definitions:directory.fields.accentColor.label",
+        "control": "color",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 22
+        }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:directory.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:directory.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 23
+        }
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "dataSourceId": "",
+    "nameField": "",
+    "detailField": "",
+    "locationField": "",
+    "contactField": "",
+    "groupField": "",
+    "heading": "",
+    "sort": "source",
+    "pageSeconds": 12,
+    "emptyText": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": "",
+    "fontId": ""
+  },
+  "presentationSchemaVersion": 1,
+  "requiredCapabilities": {
+    "content.text": 1
+  },
+  "emptyStateBehavior": "text",
+  "legacyEditor": false,
+  "authoring": {
+    "preview": {
+      "time": true,
+      "recommendedFrame": {
+        "width": 1920,
+        "height": 1080
+      }
+    }
+  },
+  "deprecation": {},
+  "component": {
+    "type": "tilecast.directory",
+    "version": 1,
+    "tagName": "tc-widget-directory",
+    "entrypoint": "./runtime/index.ts",
+    "configTemplate": {
+      "dataSourceId": {
+        "$config": "dataSourceId",
+        "default": ""
+      },
+      "nameField": {
+        "$config": "nameField",
+        "default": ""
+      },
+      "detailField": {
+        "$config": "detailField",
+        "default": ""
+      },
+      "locationField": {
+        "$config": "locationField",
+        "default": ""
+      },
+      "contactField": {
+        "$config": "contactField",
+        "default": ""
+      },
+      "groupField": {
+        "$config": "groupField",
+        "default": ""
+      },
+      "heading": {
+        "$config": "heading",
+        "default": ""
+      },
+      "sort": {
+        "$config": "sort",
+        "default": "source"
+      },
+      "pageSeconds": {
+        "$config": "pageSeconds",
+        "default": 12
+      },
+      "emptyText": {
+        "$config": "emptyText",
+        "default": ""
+      },
+      "background": {
+        "$config": "backgroundColor",
+        "default": ""
+      },
+      "foreground": {
+        "$config": "foregroundColor",
+        "default": ""
+      },
+      "accent": {
+        "$config": "accentColor",
+        "default": ""
+      },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      }
+    },
+    "dataSourceFields": ["dataSourceId"],
+    "empty": "skip-eligible",
+    "interaction": {
+      "input": ["select", "scroll", "text"],
+      "events": [
+        {
+          "name": "select",
+          "label": "An entry is selected",
+          "recordSource": "dataSourceId"
+        }
+      ]
+    }
+  },
+  "compatibility": {
+    "fallback": "none"
+  }
+}

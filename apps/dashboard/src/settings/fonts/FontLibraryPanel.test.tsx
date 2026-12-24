@@ -84,9 +84,8 @@ describe("Font library panel", () => {
     renderPanel();
     expect(await screen.findByText("Inter")).toBeInTheDocument();
     expect(screen.getByText("Google Fonts")).toBeInTheDocument();
-    expect(
-      screen.getByText(/OFL-1\.1 · 1 file · 47\.1 KiB · latin/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Latin · 47.1 KiB · OFL-1.1")).toBeInTheDocument();
+    expect(screen.getByText("Weights 100–900")).toBeInTheDocument();
   });
 
   it("hides management controls from people who cannot change settings", async () => {
@@ -186,7 +185,7 @@ describe("Font library panel", () => {
       await screen.findByRole("button", { name: "Add from Google Fonts" }),
     );
     await user.click(await screen.findByRole("button", { name: /Lobster/ }));
-    await user.click(await screen.findByRole("checkbox", { name: "cyrillic" }));
+    await user.click(await screen.findByRole("checkbox", { name: "Cyrillic" }));
     await user.click(
       screen.getByRole("button", { name: "Add to organization" }),
     );

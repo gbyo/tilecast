@@ -7,7 +7,7 @@
   "description": "Show headlines from a news feed, with summaries and sources.",
   "category": "Information",
   "icon": "newspaper",
-  "keywords": ["rss", "feed", "headlines", "stories"],
+  "keywords": ["rss", "feed", "headlines", "stories", "pictures"],
   "runtime": "native",
   "configurationSchema": {
     "fields": [
@@ -18,7 +18,27 @@
         "control": "data_source",
         "acceptedDataSourceKinds": ["records"],
         "default": "",
-        "ui": { "needs": ["headline"], "section": "data", "order": 1 }
+        "ui": {
+          "needs": ["headline"],
+          "section": "data",
+          "order": 1
+        }
+      },
+      {
+        "key": "imageField",
+        "label": "Picture field",
+        "labelKey": "definitions:news.fields.imageField.label",
+        "description": "The story picture in the Pictures style. An RSS or Atom source has this field after you turn on Store pictures on the Server for it.",
+        "descriptionKey": "definitions:news.fields.imageField.description",
+        "control": "data_source_field",
+        "dataSourceFieldTypes": ["asset"],
+        "default": "",
+        "ui": {
+          "section": "data",
+          "order": 2,
+          "semanticRole": "image",
+          "legacyKeys": ["picture", "image"]
+        }
       },
       {
         "key": "heading",
@@ -74,10 +94,17 @@
         "options": [
           { "value": "lead", "label": "Lead story" },
           { "value": "headlines", "label": "Headlines" },
-          { "value": "compact", "label": "Compact" }
+          { "value": "compact", "label": "Compact" },
+          {
+            "value": "pictures",
+            "label": "Pictures",
+            "labelKey": "definitions:news.fields.displayStyle.options.pictures"
+          }
         ],
         "default": "headlines",
-        "ui": { "section": "appearance", "order": 1, "styleCard": true }
+        "ui": { "section": "appearance", "order": 1, "styleCard": true },
+        "description": "Pictures shows the first five stories.",
+        "descriptionKey": "definitions:news.fields.displayStyle.description"
       },
       {
         "key": "backgroundColor",
@@ -92,6 +119,19 @@
         "control": "color",
         "default": "",
         "ui": { "section": "appearance", "order": 3 }
+      },
+      {
+        "key": "fontId",
+        "label": "Font",
+        "labelKey": "definitions:news.fields.fontId.label",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font.",
+        "descriptionKey": "definitions:news.fields.fontId.description",
+        "control": "font",
+        "default": "",
+        "ui": {
+          "section": "appearance",
+          "order": 4
+        }
       }
     ]
   },
@@ -105,7 +145,9 @@
     "emptyText": "",
     "displayStyle": "headlines",
     "backgroundColor": "",
-    "foregroundColor": ""
+    "foregroundColor": "",
+    "fontId": "",
+    "imageField": ""
   },
   "presentationSchemaVersion": 1,
   "requiredCapabilities": {
@@ -120,7 +162,7 @@
   "deprecation": {},
   "component": {
     "type": "tilecast.news",
-    "version": 1,
+    "version": 2,
     "tagName": "tc-widget-news",
     "entrypoint": "./runtime/index.ts",
     "configTemplate": {
@@ -142,10 +184,22 @@
       },
       "displayStyle": { "$config": "displayStyle", "default": "headlines" },
       "background": { "$config": "backgroundColor", "default": "" },
-      "foreground": { "$config": "foregroundColor", "default": "" }
+      "foreground": { "$config": "foregroundColor", "default": "" },
+      "fontId": {
+        "$config": "fontId",
+        "default": ""
+      },
+      "imageField": {
+        "$config": "imageField",
+        "default": ""
+      }
     },
     "dataSourceFields": ["dataSourceId"],
-    "empty": "skip-eligible"
+    "empty": "skip-eligible",
+    "configVersions": {
+      "base": 1,
+      "rules": [{ "key": "displayStyle", "equals": ["pictures"], "version": 2 }]
+    }
   },
   "compatibility": {
     "fallback": "none"

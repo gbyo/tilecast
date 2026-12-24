@@ -100,7 +100,10 @@
       "rowLayout": {
         "label": "Row layout",
         "description": "Natural spacing keeps rows together. Short lists can leave space after the last event.",
-        "options": { "fill": "Fill viewport", "natural": "Natural spacing" }
+        "options": {
+          "fill": "Fill viewport",
+          "natural": "Natural spacing"
+        }
       },
       "rowSpacing": {
         "label": "Row spacing (%)",
@@ -143,7 +146,9 @@
         "label": "Slideshow",
         "description": "Open the design in Canva's presentation/watch mode. Canva may still require playback to be started."
       },
-      "refreshIntervalSeconds": { "label": "Reload interval" }
+      "refreshIntervalSeconds": {
+        "label": "Reload interval"
+      }
     }
   },
   "website": {
@@ -275,6 +280,471 @@
       },
       "fallbackImageAssetId": {
         "label": "Fallback image"
+      }
+    }
+  },
+  "calendar-grid": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "Connect a calendar or another records source. Leave it empty for a plain calendar."
+      },
+      "titleField": {
+        "label": "Title field"
+      },
+      "startField": {
+        "label": "Start field"
+      },
+      "endField": {
+        "label": "End field"
+      },
+      "locationField": {
+        "label": "Location field"
+      },
+      "view": {
+        "label": "View",
+        "options": {
+          "month": "Month",
+          "weeks": "Next five weeks",
+          "week": "Week",
+          "day": "Day"
+        }
+      },
+      "heading": {
+        "label": "Heading",
+        "description": "Leave empty to show the month or dates as the heading."
+      },
+      "weekStart": {
+        "label": "Week starts on",
+        "options": {
+          "locale": "Regional default",
+          "sunday": "Sunday",
+          "monday": "Monday",
+          "saturday": "Saturday"
+        }
+      },
+      "showWeekends": {
+        "label": "Show weekends"
+      },
+      "firstHour": {
+        "label": "First hour",
+        "description": "The hour the day starts at, from 0 to 23. Earlier events extend the day."
+      },
+      "lastHour": {
+        "label": "Last hour",
+        "description": "The hour the day ends at, from 1 to 24. Later events extend the day."
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "celebrations": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "Connect a Celebrations source, or another list with a name and a date."
+      },
+      "nameField": {
+        "label": "Name field"
+      },
+      "dateField": {
+        "label": "Date field"
+      },
+      "typeField": {
+        "label": "Occasion field",
+        "description": "Text such as birthday, anniversary or welcome. Without it, every row is a birthday."
+      },
+      "noteField": {
+        "label": "Note field"
+      },
+      "photoField": {
+        "label": "Photo field",
+        "description": "A picture of the person. Screens receive the photos of the 16 nearest dates; everyone else gets the occasion's icon."
+      },
+      "heading": {
+        "label": "Heading"
+      },
+      "daysAhead": {
+        "label": "Days ahead",
+        "description": "How far ahead to list people. Set 0 to show today only."
+      },
+      "showYears": {
+        "label": "Show years of service",
+        "description": "Birthdays never show an age."
+      },
+      "emptyText": {
+        "label": "Empty message",
+        "description": "Shown when nobody is in range. Playlists can skip the Widget instead."
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "daily-quote": {
+    "fields": {
+      "collection": {
+        "label": "Collection",
+        "description": "The built-in quotes and facts are in English. Use a Data Source for your own list.",
+        "options": {
+          "quotes": "Quotes",
+          "facts": "Facts",
+          "source": "From a Data Source"
+        }
+      },
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "A list with one quote in each row."
+      },
+      "textField": {
+        "label": "Text field"
+      },
+      "authorField": {
+        "label": "Author field"
+      },
+      "change": {
+        "label": "Change every",
+        "options": {
+          "day": "Day",
+          "hour": "Hour"
+        }
+      },
+      "heading": {
+        "label": "Heading"
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "wifi": {
+    "fields": {
+      "network": {
+        "label": "Network name",
+        "description": "The exact name, with the same capital letters."
+      },
+      "security": {
+        "label": "Security",
+        "options": {
+          "wpa": "WPA, WPA2 or WPA3",
+          "wep": "WEP",
+          "open": "No password"
+        }
+      },
+      "password": {
+        "label": "Password",
+        "description": "Anyone who can see the screen can read this. Use a guest network."
+      },
+      "showPassword": {
+        "label": "Show the password",
+        "description": "The code still contains the password when this is off."
+      },
+      "hidden": {
+        "label": "Hidden network",
+        "description": "Turn on when the network does not broadcast its name."
+      },
+      "heading": {
+        "label": "Heading",
+        "description": "Leave empty to show Wi-Fi."
+      },
+      "note": {
+        "label": "Note"
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "word-clock": {
+    "fields": {
+      "language": {
+        "label": "Language",
+        "description": "Other regional languages use English.",
+        "options": {
+          "auto": "Screen language",
+          "en": "English",
+          "es": "Spanish",
+          "fr": "French"
+        }
+      },
+      "timezone": {
+        "label": "Timezone",
+        "description": "Leave blank to use the organization timezone."
+      },
+      "showMinutes": {
+        "label": "Show minute dots",
+        "description": "Four dots count the minutes between five-minute steps."
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "departures": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "Connect a Transit source, or a timetable with a destination and a departure time."
+      },
+      "heading": {
+        "label": "Heading",
+        "description": "Leave empty to show the name of the stop."
+      },
+      "timeStyle": {
+        "label": "Time",
+        "options": {
+          "minutes": "Minutes left",
+          "time": "Clock time",
+          "both": "Both"
+        }
+      },
+      "format": {
+        "label": "Clock format",
+        "options": {
+          "locale": "Locale",
+          "12": "12-hour",
+          "24": "24-hour"
+        }
+      },
+      "maximumDepartures": {
+        "label": "Departures"
+      },
+      "minimumMinutes": {
+        "label": "Walking time",
+        "description": "Hides departures that leave in fewer minutes than this."
+      },
+      "showPlatform": {
+        "label": "Show platform"
+      },
+      "showAlerts": {
+        "label": "Show service alerts",
+        "description": "Adds the first alert of the Transit source below the departures."
+      },
+      "showClock": {
+        "label": "Show current time"
+      },
+      "emptyText": {
+        "label": "Empty message",
+        "description": "Shown when nothing leaves soon. Playlists can skip the Widget instead."
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "opening-hours": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "Connect an Opening Hours source, or a list with a day, an opening time and a closing time."
+      },
+      "dayField": {
+        "label": "Day field",
+        "description": "Text such as Monday, Weekdays or Mon-Fri."
+      },
+      "dateField": {
+        "label": "Date field",
+        "description": "A date replaces the usual hours of that day."
+      },
+      "opensField": {
+        "label": "Opens field",
+        "description": "Text such as 9:00 or 9 AM. A day without times is closed."
+      },
+      "closesField": {
+        "label": "Closes field"
+      },
+      "noteField": {
+        "label": "Note field"
+      },
+      "heading": {
+        "label": "Heading"
+      },
+      "showStatus": {
+        "label": "Show open or closed"
+      },
+      "specialDaysAhead": {
+        "label": "Special days ahead",
+        "description": "How many days ahead to list dates with other hours. Set 0 to show only this week."
+      },
+      "format": {
+        "label": "Clock format",
+        "options": {
+          "locale": "Locale",
+          "12": "12-hour",
+          "24": "24-hour"
+        }
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "directory": {
+    "fields": {
+      "dataSourceId": {
+        "label": "Data Source",
+        "description": "Connect a Directory source, or another list with a name in each row."
+      },
+      "nameField": {
+        "label": "Name field"
+      },
+      "detailField": {
+        "label": "Role field"
+      },
+      "locationField": {
+        "label": "Room field"
+      },
+      "contactField": {
+        "label": "Contact field"
+      },
+      "groupField": {
+        "label": "Group field",
+        "description": "Collects rows under a heading, such as a floor or a department."
+      },
+      "heading": {
+        "label": "Heading"
+      },
+      "sort": {
+        "label": "Order",
+        "options": {
+          "source": "As in the source",
+          "name": "By name"
+        }
+      },
+      "pageSeconds": {
+        "label": "Seconds per page",
+        "description": "A list that does not fit turns pages by itself."
+      },
+      "emptyText": {
+        "label": "Empty message"
+      },
+      "backgroundColor": {
+        "label": "Background color"
+      },
+      "foregroundColor": {
+        "label": "Text color"
+      },
+      "accentColor": {
+        "label": "Accent color"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "weather": {
+    "fields": {
+      "iconStyle": {
+        "label": "Icon style",
+        "options": {
+          "color": "Color",
+          "line": "Line"
+        }
+      },
+      "hourlyCount": {
+        "label": "Hourly forecast",
+        "description": "How many of the next hours to show. Set 0 to leave the hourly forecast out."
+      },
+      "showForecastRain": {
+        "label": "Show chance of rain",
+        "description": "Outside the Nordic area the forecast has no chance of rain. The days then show the expected amount."
+      },
+      "showSunTimes": {
+        "label": "Show sunrise and sunset"
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      }
+    }
+  },
+  "news": {
+    "fields": {
+      "imageField": {
+        "label": "Picture field",
+        "description": "The story picture in the Pictures style. An RSS or Atom source has this field after you turn on Store pictures on the Server for it."
+      },
+      "fontId": {
+        "label": "Font",
+        "description": "A font from the organization font library. Leave it empty for the Tilecast font."
+      },
+      "displayStyle": {
+        "description": "Pictures shows the first five stories.",
+        "options": {
+          "pictures": "Pictures"
+        }
       }
     }
   }

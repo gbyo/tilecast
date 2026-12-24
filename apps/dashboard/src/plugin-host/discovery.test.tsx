@@ -125,10 +125,13 @@ function discoverSample(
 describe("Studio plugin discovery", () => {
   it("finds every bundled plugin's Studio entry point at build time", () => {
     expect(studioPlugins().map((plugin) => plugin.id)).toEqual([
+      "bell_schedule",
       "countdown_bar",
       "emergency_alerts",
       "forms",
       "menu_board",
+      "now_serving",
+      "planning_center",
       "room_sign",
     ]);
     expect(hasStudioRoute("/plugins/countdown-bar")).toBe(true);

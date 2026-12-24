@@ -1,0 +1,19 @@
+{
+  "name": "Fact",
+  "description": "A fact with a heading.",
+  "configuration": {
+    "collection": "facts",
+    "dataSourceId": "",
+    "textField": "",
+    "authorField": "",
+    "change": "day",
+    "heading": "Did you know?",
+    "backgroundColor": "#12372A",
+    "foregroundColor": "#F4F1E6",
+    "accentColor": "#F2C14E"
+  },
+  "context": {
+    "now": "2026-12-15T16:50:00Z"
+  },
+  "expect": "ready"
+}

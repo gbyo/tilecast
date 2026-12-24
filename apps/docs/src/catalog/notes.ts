@@ -98,6 +98,20 @@ export const widgetNotes: Readonly<Record<string, WidgetNotes>> = {
     sources: ["calendar", "events", "google-sheet", "manual"],
     guides: [calendarGuide],
   },
+  "bell_schedule_bell-schedule": {
+    uses: [
+      "The current class and the time left, in a hallway or a commons",
+      "The next bell between classes",
+      "The day's periods in a front office, including days that run late",
+    ],
+  },
+  "now_serving_now-serving": {
+    uses: [
+      "The next number at a front office or a service desk",
+      "One row for each window at a pharmacy, clinic, or permit office",
+      "Order numbers at a pickup counter",
+    ],
+  },
   "alert-banner": {
     uses: [
       "A closing or delay across the top of a screen",
@@ -105,6 +119,74 @@ export const widgetNotes: Readonly<Record<string, WidgetNotes>> = {
       "A short safety notice that must stay visible",
     ],
     sources: ["emergency-message", "status-message"],
+  },
+  "calendar-grid": {
+    uses: [
+      "This month's events in a school or church lobby",
+      "The week's bookings outside a room",
+      "A wall calendar with no Data Source at all",
+    ],
+    sources: ["calendar", "events", "google-sheet", "manual"],
+    guides: [calendarGuide],
+  },
+  celebrations: {
+    uses: [
+      "Staff birthdays in a break room",
+      "Work anniversaries on an office screen",
+      "A welcome for someone in their first week",
+    ],
+    sources: ["celebrations", "google-sheet", "csv", "manual"],
+  },
+  "daily-quote": {
+    uses: [
+      "A thought for the day in a classroom",
+      "A daily fact in a waiting room",
+      "Your own list of tips or verses, one each day",
+    ],
+    sources: ["manual", "google-sheet", "csv"],
+  },
+  departures: {
+    uses: [
+      "The next buses from the stop outside",
+      "Trains and platforms in a hotel or campus lobby",
+      "A shuttle timetable kept in a spreadsheet",
+    ],
+    sources: ["transit", "google-sheet", "csv", "manual"],
+  },
+  "opening-hours": {
+    uses: [
+      "Hours beside the front door of a shop or library",
+      "Holiday closures, listed ahead of time",
+      "Office hours outside a reception desk",
+    ],
+    sources: ["opening-hours", "google-sheet", "csv", "manual"],
+  },
+  directory: {
+    uses: [
+      "Tenants by floor in a building lobby",
+      "Staff by department in a school office",
+      "Rooms and who to call for each one",
+    ],
+    sources: ["directory-entries", "google-sheet", "csv", "manual"],
+    guides: [
+      {
+        label: "Build a digital directory",
+        href: "/guides/digital-building-directory/",
+      },
+    ],
+  },
+  wifi: {
+    uses: [
+      "Guest Wi-Fi in a lobby or café",
+      "The visitor network in a meeting room",
+      "Library Wi-Fi beside opening hours",
+    ],
+  },
+  "word-clock": {
+    uses: [
+      "A clock that suits a lobby or a reading room",
+      "Telling time in a Spanish or French class",
+    ],
   },
   "event-scroller": {
     uses: [

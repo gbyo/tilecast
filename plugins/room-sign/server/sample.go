@@ -7,7 +7,7 @@ import (
 )
 
 // sampleRecords are fixed sample meetings around now, for a room that has
-// "Show sample meetings" on and for Demo Mode. They never read Google.
+// "Show sample meetings" on and for Demo Mode. They never read a calendar.
 func sampleRecords(now time.Time) []plugin.FeedRecord {
 	day := now.Truncate(time.Hour)
 	meetings := []struct {

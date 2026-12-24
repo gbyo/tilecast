@@ -1,0 +1,16 @@
+{
+  "publisher": {
+    "name": "Tilecast",
+    "url": "https://tilecast.org"
+  },
+  "longDescription": "Planning Center puts your church's events and service times on your screens. Tilecast reads Planning Center Calendar and Services every ten minutes, so a change your staff makes there reaches the lobby by itself.\n\nMake one event list for each audience, such as everything for the lobby and only Youth for the student building. By default a list shows only events you published on Church Center, so internal meetings stay off your screens.\n\nEach list is a Data Source for the Agenda, Event Scroller, Cards, and Table Widgets. You connect your own Planning Center application once, and Tilecast never changes anything there.",
+  "artwork": {
+    "icon": "./store/icon.webp",
+    "screenshots": [
+      {
+        "src": "./store/01-events.webp",
+        "alt": "The Agenda Widget with a church's week on a cream background: Student ministry night, Women's Bible study, Serve Saturday, Worship service, Coffee hour, and Food pantry, each with its time, place, and tag."
+      }
+    ]
+  }
+}

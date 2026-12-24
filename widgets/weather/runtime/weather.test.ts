@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fixtureResources, mountForTest } from "@tilecast/widget-sdk/testing";
+import {
+  createManualClock,
+  createTestContext,
+  fixtureResources,
+  mountForTest,
+} from "@tilecast/widget-sdk/testing";
 import type { WidgetDataDocument } from "@tilecast/widget-sdk";
+import hourly from "../fixtures/hourly.json";
+import color from "../fixtures/color.json";
 import widget from "./index.ts";
 import {
   conditionKind,
@@ -14,6 +21,11 @@ type WeatherElement = HTMLElement & { updateComplete: Promise<unknown> };
 const SOURCE = "11111111-1111-4111-8111-111111111111";
 
 const base: WeatherConfig = {
+  hourlyCount: 0,
+  iconStyle: "line",
+  showSunTimes: false,
+  showForecastRain: false,
+  fontId: null,
   dataSourceId: SOURCE,
   showLocation: true,
   showCurrent: true,
@@ -335,5 +347,73 @@ describe("Weather element", () => {
     expect(text(".tc-empty-title")).toBe("Forecast unavailable.");
     expect(test.states).toEqual([{ state: "empty", reason: "no_records" }]);
     test.dispose();
+  });
+});
+
+describe("hourly forecast", () => {
+  const mount = async (hourlyCount: number, now: string) => {
+    const test = mountForTest(widget, {
+      config: { ...hourly.configuration, hourlyCount },
+      resources: fixtureResources({ documents: hourly.documents as never }),
+      context: createTestContext({
+        clock: createManualClock(Date.parse(now)),
+        locale: "en-US",
+        timeZone: "America/Chicago",
+      }),
+    });
+    await (test.element as WeatherElement).updateComplete;
+    return test.element!.shadowRoot!;
+  };
+
+  it("shows the asked number of hours, starting with this one", async () => {
+    const root = await mount(4, hourly.context.now);
+    expect(
+      [...root.querySelectorAll(".hour-name")].map((hour) =>
+        hour.textContent!.trim(),
+      ),
+    ).toEqual(["4 PM", "5 PM", "6 PM", "7 PM"]);
+  });
+
+  it("is off at zero, and gone when the hours have passed", async () => {
+    expect(
+      (await mount(0, hourly.context.now)).querySelector(".hours"),
+    ).toBeNull();
+    expect(
+      (await mount(8, "2027-06-01T00:00:00Z")).querySelector(".hours"),
+    ).toBeNull();
+  });
+});
+
+describe("Weather sun times and rain", () => {
+  const mount = async (config: Partial<WeatherConfig>) => {
+    const test = mountForTest(widget, {
+      config: { ...color.configuration, ...config } as never,
+      resources: fixtureResources({ documents: color.documents as never }),
+      context: createTestContext({
+        locale: "en-US",
+        timeZone: "America/New_York",
+      }),
+    });
+    await (test.element as unknown as WeatherElement).updateComplete;
+    return test.element!.shadowRoot!;
+  };
+
+  it("shows the chance of rain, and the amount where there is no chance", async () => {
+    const root = await mount({});
+    const rain = [...root.querySelectorAll(".rain")].map((node) =>
+      node.textContent!.trim(),
+    );
+    expect(rain).toEqual(["0 mm", "20%", "85%"]);
+    expect(root.querySelectorAll(".sun-times span")).toHaveLength(2);
+    expect(root.querySelector(".color")).not.toBeNull();
+  });
+
+  it("leaves them out when the author turns them off", async () => {
+    const root = await mount({
+      showSunTimes: false,
+      showForecastRain: false,
+      iconStyle: "line",
+    });
+    expect(root.querySelector(".rain, .sun-times, .color")).toBeNull();
   });
 });

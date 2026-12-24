@@ -7,8 +7,9 @@
  * feed field names, so any records source with title-like columns works.
  * The Widget never branches on the source provider.
  *
- * Typography-first: no article images until managed remote feed images are
- * safe and cached by Tilecast. Layout is container queries only: a large
+ * The pictures style reads one asset field. The Server stores feed pictures
+ * (docs/structured-sources.md), so a screen never contacts the publisher. A story
+ * without a picture shows its text. Layout is container queries only: a large
  * landscape zone leads with the first story, a portrait or narrow zone
  * stacks headlines, and a small Layout zone keeps a concise list.
  */
@@ -32,9 +33,15 @@ import {
   emptyState,
   fieldRef,
   optionalBoolean,
+  parseFontId,
 } from "@tilecast/widget-kit";
 
-export const NEWS_STYLES = ["lead", "headlines", "compact"] as const;
+export const NEWS_STYLES = [
+  "lead",
+  "headlines",
+  "compact",
+  "pictures",
+] as const;
 export type NewsStyle = (typeof NEWS_STYLES)[number];
 
 export interface NewsConfig {
@@ -46,12 +53,17 @@ export interface NewsConfig {
   readonly showSource: boolean;
   readonly emptyText: string;
   readonly displayStyle: NewsStyle;
+  /** The asset field with the story picture, or "". */
+  readonly imageField: string;
   readonly background: string | null;
   readonly foreground: string | null;
+  readonly fontId: string | null;
 }
 
 export interface NewsStory {
   readonly id: string;
+  /** The picture's address on this Player, or "". */
+  readonly picture: string;
   readonly values: Readonly<Record<string, WidgetValue>>;
 }
 
@@ -75,6 +87,9 @@ interface StorySlot {
   readonly roles: readonly string[];
   readonly keys: readonly string[];
 }
+
+/** Rows beside the lead story in the pictures style. */
+const PICTURE_ROWS = 4;
 
 const SLOTS: Record<
   "headline" | "summary" | "published" | "sourceName" | "author",
@@ -143,6 +158,10 @@ export function parseNewsConfig(value: unknown): ConfigResult<NewsConfig> {
   if (showSummary === null || showTime === null || showSource === null) {
     return { ok: false, problem: "display toggles must be booleans" };
   }
+  const imageField = fieldRef(raw["imageField"] ?? "");
+  if (imageField === null) {
+    return { ok: false, problem: "imageField must be a field key" };
+  }
   // The legacy News Feed style was named "featured"; it renders as the lead story.
   const style =
     raw["displayStyle"] === "featured"
@@ -162,9 +181,11 @@ export function parseNewsConfig(value: unknown): ConfigResult<NewsConfig> {
       showSource,
       emptyText,
       displayStyle: style as NewsStyle,
+      imageField,
       // Author colors are optional; an invalid one is ignored, not fatal.
       background: parseHexColor(raw["background"]),
       foreground: parseHexColor(raw["foreground"]),
+      fontId: parseFontId(raw["fontId"]),
     },
   };
 }
@@ -198,7 +219,12 @@ export function resolveNewsData(
       { locale: "en" },
     );
     if (headline === "") continue;
-    stories.push({ id: record.id, values: record.values });
+    const picture = record.values[config.imageField]?.assetId;
+    stories.push({
+      id: record.id,
+      picture: picture ? (resources.mediaForAsset(picture) ?? "") : "",
+      values: record.values,
+    });
   }
   if (stories.length === 0) return empty("no_records");
   return ready({
@@ -233,7 +259,7 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
       .heading {
         font-size: clamp(12px, min(6.5cqh, 4.2cqw), 110px);
         font-weight: 600;
-        letter-spacing: -0.01em;
+        letter-spacing: calc(-0.01em * var(--tc-tracking-scale));
         line-height: 1.2;
         margin-bottom: min(2cqh, 2cqw);
         overflow: hidden;
@@ -275,7 +301,7 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
         margin-top: 0.3em;
         font-size: clamp(9px, min(3.4cqh, 2.4cqw), 56px);
         font-weight: 500;
-        letter-spacing: 0.02em;
+        letter-spacing: calc(0.02em * var(--tc-tracking-scale));
         color: var(--tc-color-fg-subtle);
         overflow: hidden;
         text-overflow: ellipsis;
@@ -283,7 +309,7 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
       }
       .news[data-style="lead"] .lead-story .headline {
         font-size: clamp(14px, min(7.5cqh, 4.6cqw), 140px);
-        letter-spacing: -0.01em;
+        letter-spacing: calc(-0.01em * var(--tc-tracking-scale));
       }
       .news[data-style="lead"] .lead-story .summary {
         -webkit-line-clamp: 3;
@@ -305,6 +331,125 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
       .news[data-style="compact"] .summary,
       .news[data-style="compact"] .meta {
         display: none;
+      }
+
+      /* Pictures: a lead story with a large picture, then rows with small
+         ones. Every row has a share of the height, so nothing is cut off. */
+      .news[data-style="pictures"] .stories {
+        flex: 1 1 0;
+        gap: min(3.2cqh, 3.2cqw);
+      }
+      .picture {
+        display: block;
+        min-width: 0;
+        min-height: 0;
+        border-radius: var(--tc-radius-m);
+        object-fit: cover;
+        /* Faces sit above the middle of most news pictures. */
+        object-position: 50% 30%;
+        background: var(--tc-color-surface);
+      }
+      .news[data-style="pictures"] .lead-story {
+        flex: 9 1 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        gap: min(2cqh, 2cqw);
+      }
+      .news[data-style="pictures"] .lead-story .picture {
+        flex: 1 1 0;
+        width: 100%;
+      }
+      .news[data-style="pictures"] .words {
+        min-width: 0;
+      }
+      .news[data-style="pictures"] .lead-story .headline {
+        font-size: clamp(14px, min(5.4cqh, 5cqw), 120px);
+        letter-spacing: calc(-0.01em * var(--tc-tracking-scale));
+        line-height: 1.16;
+        -webkit-line-clamp: 2;
+      }
+      .news[data-style="pictures"] .lead-story .summary {
+        font-size: clamp(10px, min(3.1cqh, 3.2cqw), 60px);
+      }
+      .news[data-style="pictures"] .meta {
+        font-size: clamp(9px, min(2.8cqh, 2.8cqw), 52px);
+      }
+      .news[data-style="pictures"] .supporting {
+        flex: 10 1 0;
+        display: grid;
+        grid-auto-rows: minmax(0, 1fr);
+        gap: min(2.6cqh, 2.6cqw);
+        min-width: 0;
+        min-height: 0;
+      }
+      .news[data-style="pictures"] .supporting:empty {
+        display: none;
+      }
+      .news[data-style="pictures"] .supporting .story {
+        display: flex;
+        align-items: center;
+        gap: min(2.6cqh, 2.6cqw);
+        min-height: 0;
+      }
+      .news[data-style="pictures"] .supporting .picture {
+        flex: none;
+        width: min(34%, 26cqh);
+        aspect-ratio: 4 / 3;
+        max-height: 100%;
+      }
+      .news[data-style="pictures"] .supporting .headline {
+        font-size: clamp(11px, min(3.3cqh, 3.5cqw), 72px);
+        line-height: 1.22;
+        -webkit-line-clamp: 2;
+      }
+      .news[data-style="pictures"] .supporting .summary {
+        display: none;
+      }
+      @container tc-widget (aspect-ratio > 1.2) {
+        .news[data-style="pictures"] .stories {
+          flex-direction: row;
+          gap: 3.2cqw;
+        }
+        .news[data-style="pictures"] .lead-story {
+          flex: 3 1 0;
+        }
+        .news[data-style="pictures"] .supporting {
+          flex: 2 1 0;
+        }
+        .news[data-style="pictures"] .supporting .headline {
+          font-size: clamp(11px, min(3.5cqh, 2cqw), 72px);
+          -webkit-line-clamp: 3;
+        }
+      }
+      /* A strip has room for one story: its picture beside its headline. */
+      @container tc-widget (aspect-ratio > 3) {
+        .news[data-style="pictures"] .heading,
+        .news[data-style="pictures"] .supporting,
+        .news[data-style="pictures"] .summary {
+          display: none;
+        }
+        .news[data-style="pictures"] .lead-story {
+          flex-direction: row;
+          align-items: center;
+          gap: 2.4cqw;
+        }
+        .news[data-style="pictures"] .lead-story .picture {
+          flex: none;
+          width: 20cqw;
+          height: 100%;
+        }
+        .news[data-style="pictures"] .lead-story .headline {
+          font-size: clamp(12px, min(22cqh, 3.6cqw), 120px);
+        }
+        .news[data-style="pictures"] .lead-story .meta {
+          font-size: clamp(9px, min(11cqh, 1.8cqw), 60px);
+        }
+      }
+      @container tc-widget (max-width: 420px) and (aspect-ratio <= 3) {
+        .news[data-style="pictures"] .supporting .story:nth-child(n + 3) {
+          display: none;
+        }
       }
 
       /* Large landscape: lead story plus supporting stories side by side.
@@ -358,6 +503,9 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
     `,
   ];
 
+  /** Pictures that did not load; their stories show text only. */
+  private readonly broken = new Set<string>();
+
   protected override themeOverrides(config: NewsConfig) {
     return { background: config.background, foreground: config.foreground };
   }
@@ -400,15 +548,39 @@ export class TilecastNewsWidget extends TilecastWidgetElement<
         ? cell(item, data.keys.summary)
         : "";
       const metaLine = meta(item);
-      return html`<article class="story${lead ? " lead-story" : ""}">
-        <div class="headline">${headline}</div>
+      const words = html`<div class="headline">${headline}</div>
         ${summary ? html`<div class="summary">${summary}</div>` : nothing}
-        ${metaLine ? html`<div class="meta">${metaLine}</div>` : nothing}
+        ${metaLine ? html`<div class="meta">${metaLine}</div>` : nothing}`;
+      return html`<article class="story${lead ? " lead-story" : ""}">
+        ${
+          pictures
+            ? html`${picture(item)}
+                <div class="words">${words}</div>`
+            : words
+        }
       </article>`;
     };
+    const pictures = this.config.displayStyle === "pictures";
+    const picture = (item: NewsStory): TemplateResult | typeof nothing =>
+      pictures && item.picture && !this.broken.has(item.picture)
+        ? html`<img
+            class="picture"
+            src=${item.picture}
+            alt=""
+            decoding="async"
+            @error=${() => {
+              this.broken.add(item.picture);
+              this.requestUpdate();
+            }}
+          />`
+        : nothing;
     const lead =
-      this.config.displayStyle === "lead" ? data.stories[0] : undefined;
-    const rest = lead ? data.stories.slice(1) : data.stories;
+      pictures || this.config.displayStyle === "lead"
+        ? data.stories[0]
+        : undefined;
+    const rest = lead
+      ? data.stories.slice(1, pictures ? 1 + PICTURE_ROWS : undefined)
+      : data.stories;
     return html`<div class="news" data-style=${this.config.displayStyle}>
       ${
         this.config.heading

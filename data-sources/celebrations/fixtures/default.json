@@ -1,0 +1,22 @@
+{
+  "records": [
+    {
+      "name": "Dana Whitfield",
+      "type": "birthday",
+      "date": "2000-12-15",
+      "note": "Front office"
+    },
+    {
+      "name": "Marcus Bell",
+      "type": "anniversary",
+      "date": "2014-12-15",
+      "note": "Facilities"
+    },
+    {
+      "name": "Priya Raman",
+      "type": "welcome",
+      "date": "2026-12-14",
+      "note": "Counseling"
+    }
+  ]
+}

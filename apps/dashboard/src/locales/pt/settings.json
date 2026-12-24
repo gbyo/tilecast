@@ -701,7 +701,7 @@
       },
       "fonts": {
         "title": "Fontes",
-        "description": "Tipos de letra que sua organização pode escolher para texto de layout. Os jogadores baixam uma fonte somente quando o conteúdo publicado a utiliza."
+        "description": "Fontes que sua organização pode escolher para os textos dos layouts e para os widgets. Os players baixam uma fonte somente quando um conteúdo publicado a usa."
       },
       "users": {
         "title": "Usuários",
@@ -2114,16 +2114,14 @@
     "upload": "Carregar arquivos de fonte",
     "loading": "Carregando fontes…",
     "empty": "Ainda não há fontes de organização",
-    "emptyHint": "Adicione uma família de Google Fonts ou carregue seus próprios arquivos TTF ou OTF. O texto do layout pode então usá-lo.",
+    "emptyHint": "Adicione uma família do Google Fonts ou envie seus arquivos TTF ou OTF. Os textos dos layouts e os widgets poderão usá-la.",
     "sourceGoogle": "Google Fonts",
     "sourceUpload": "Enviado",
     "sample": "A rápida raposa marrom salta sobre o cachorro preguiçoso 0123456789",
     "licenseAttested": "Direitos confirmados no upload",
-    "files_one": "Arquivo {{count}}",
-    "files_other": "Arquivos {{count}}",
     "deleteFamily": "Remover {{family}}",
     "deleteTitle": "Remover {{family}}?",
-    "deleteDescription": "Layouts que utilizam esta fonte devem escolher outra primeiro. As telas mantêm sua cópia até a próxima atualização.",
+    "deleteDescription": "Os layouts e widgets que usam esta fonte precisam escolher outra antes. As telas mantêm a cópia até a próxima atualização.",
     "deleted": "{{family}} removido",
     "added": "{{family}} adicionado",
     "offlineNote": "Tilecast armazena todas as fontes neste servidor. Os jogadores baixam uma fonte com o conteúdo que a utiliza e a guardam para reprodução offline. Nem os jogadores nem Studio entram em contato com o Google.",
@@ -2176,7 +2174,10 @@
       "uploading": "Fazendo upload…",
       "stored": "Adicionado a {{family}}.",
       "restricted": "Adicionado a {{family}}. Os próprios sinalizadores de licença da fonte dizem que ela não pode ser incorporada; confirme se sua licença permite o uso de exibição.",
-      "submit_many": "Carregar arquivos {{count}}"
+      "submit_many": "Carregar arquivos {{count}}",
+      "drop": "Solte arquivos TTF ou OTF aqui",
+      "choose": "Escolher arquivos",
+      "removeFile": "Remover {{name}}"
     },
     "picker": {
       "libraryGroup": "Fontes de organização",
@@ -2186,7 +2187,22 @@
       "missing": "Fonte removida (usa o substituto)",
       "loadingFont": "Carregando fonte…"
     },
-    "files_many": "Arquivos {{count}}"
+    "weightNames": {
+      "100": "Fina",
+      "200": "Extraleve",
+      "300": "Leve",
+      "400": "Normal",
+      "500": "Média",
+      "600": "Seminegrito",
+      "700": "Negrito",
+      "800": "Extranegrito",
+      "900": "Preta"
+    },
+    "weightRange": "Pesos {{min}}–{{max}}",
+    "subsetExtended": "{{name}}, estendido",
+    "sampleLabel": "Texto de exemplo",
+    "samplePlaceholder": "Digite o seu próprio texto",
+    "noBold": "Esta fonte não tem negrito. O texto em negrito aparece normal."
   },
   "mosaic": {
     "title": "Mosaic",

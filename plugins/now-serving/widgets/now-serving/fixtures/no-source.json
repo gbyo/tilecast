@@ -1,0 +1,23 @@
+{
+  "name": "No source",
+  "description": "A Widget without a queue.",
+  "configuration": {
+    "dataSourceId": "",
+    "ticketField": "ticket",
+    "counterField": "counter",
+    "timeField": "calledAt",
+    "view": "latest",
+    "heading": "Now serving",
+    "showRecent": true,
+    "recentLabel": "Called before",
+    "waitingText": "Please take a number",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-16T15:20:30Z",
+    "timeZone": "UTC"
+  },
+  "expect": "empty"
+}

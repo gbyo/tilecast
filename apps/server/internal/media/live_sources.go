@@ -335,7 +335,7 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 				result.Stops[id] = map[string]string{"name": value(row, "stop_name"), "platform": value(row, "platform_code")}
 			case "routes.txt":
 				id := value(row, "route_id")
-				result.Routes[id] = map[string]string{"short": value(row, "route_short_name"), "long": value(row, "route_long_name")}
+				result.Routes[id] = map[string]string{"short": value(row, "route_short_name"), "long": value(row, "route_long_name"), "color": gtfsColor(value(row, "route_color"))}
 			case "trips.txt":
 				id := value(row, "trip_id")
 				result.Trips[id] = map[string]string{"route": value(row, "route_id"), "headsign": value(row, "trip_headsign")}
@@ -352,6 +352,16 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		return result, errors.New("GTFS Static archive is missing required tables")
 	}
 	return result, nil
+}
+
+// gtfsColor returns a GTFS route color, six hexadecimal digits without a "#",
+// as a CSS color. It returns "" when the feed has no valid color.
+func gtfsColor(value string) string {
+	value = strings.ToUpper(strings.TrimSpace(value))
+	if len(value) != 6 || strings.Trim(value, "0123456789ABCDEF") != "" {
+		return ""
+	}
+	return "#" + value
 }
 
 func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticData, c TransitSourceConfig, now time.Time) []TypedRecord {
@@ -394,7 +404,8 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 			if event.GetDelay() >= 60 {
 				status = "delayed"
 			}
-			if stopUpdate.GetScheduleRelationship().String() == "SKIPPED" {
+			tripRelationship := update.GetTrip().GetScheduleRelationship().String()
+			if tripRelationship == "CANCELED" || tripRelationship == "DELETED" || stopUpdate.GetScheduleRelationship().String() == "SKIPPED" {
 				status = "cancelled"
 			}
 			route := static.Routes[routeID]
@@ -408,6 +419,7 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 				"scheduledTime": scheduled.UTC().Format(time.RFC3339), "predictedTime": predicted.UTC().Format(time.RFC3339),
 				"delaySeconds": strconv.FormatInt(int64(event.GetDelay()), 10), "status": status,
 				"platform": static.Stops[stopID]["platform"], "freshness": now.Format(time.RFC3339),
+				"routeColor": route["color"],
 			}})
 		}
 	}
@@ -716,7 +728,7 @@ func (s *Service) fetchLiveSource(ctx context.Context, rawURL, accept string) ([
 }
 
 func transitDepartureFields() []DataSourceField {
-	return []DataSourceField{{"stopId", "Stop ID", "text", "", ""}, {"stopName", "Stop", "text", "", ""}, {"routeId", "Route ID", "text", "", ""}, {"route", "Route", "text", "", ""}, {"headsign", "Destination", "text", "", ""}, {"scheduledTime", "Scheduled time", "datetime", "", ""}, {"predictedTime", "Predicted time", "datetime", "", ""}, {"delaySeconds", "Delay", "duration", "", ""}, {"status", "Status", "text", "", ""}, {"platform", "Platform", "text", "", ""}, {"freshness", "Updated", "datetime", "", ""}}
+	return []DataSourceField{{"stopId", "Stop ID", "text", "", ""}, {"stopName", "Stop", "text", "", ""}, {"routeId", "Route ID", "text", "", ""}, {"route", "Route", "text", "", ""}, {"headsign", "Destination", "text", "", ""}, {"scheduledTime", "Scheduled time", "datetime", "", ""}, {"predictedTime", "Predicted time", "datetime", "", ""}, {"delaySeconds", "Delay", "duration", "", ""}, {"status", "Status", "text", "", ""}, {"platform", "Platform", "text", "", ""}, {"freshness", "Updated", "datetime", "", ""}, {"routeColor", "Route color", "text", "", ""}}
 }
 
 func transitAlertFields() []DataSourceField {

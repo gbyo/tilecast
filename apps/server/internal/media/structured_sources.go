@@ -88,6 +88,9 @@ func (p structuredSourceProvider) Normalize(ctx context.Context, raw json.RawMes
 	if !c.Fields.Title && !c.Fields.Subtitle && !c.Fields.Date && !c.Fields.Author && !c.Fields.Description && !c.Fields.Image && !c.Fields.Link {
 		c.Fields = StructuredFields{Title: true, Subtitle: true, Date: true}
 	}
+	if c.DownloadImages && !supportsSourceImages(p.provider) {
+		return nil, errors.New("pictures can be downloaded from RSS and Atom feeds only")
+	}
 	c.FilterKeyword = sanitizeCalendarText(c.FilterKeyword, 120)
 	if c.Sort == "" {
 		c.Sort = "newest"

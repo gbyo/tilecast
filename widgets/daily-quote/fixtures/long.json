@@ -1,0 +1,19 @@
+{
+  "name": "Long quote",
+  "description": "The longest built-in quote.",
+  "configuration": {
+    "collection": "quotes",
+    "dataSourceId": "",
+    "textField": "",
+    "authorField": "",
+    "change": "day",
+    "heading": "",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-21T16:50:00Z"
+  },
+  "expect": "ready"
+}

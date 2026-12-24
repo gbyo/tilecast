@@ -3,6 +3,8 @@ package media
 import (
 	"bytes"
 	"image"
+	"image/color"
+	"image/gif"
 	"image/png"
 	"io"
 	"os"
@@ -124,6 +126,47 @@ func TestInspectImageAndPixelLimit(t *testing.T) {
 	copy(data[20:24], []byte{0x00, 0x01, 0x86, 0xa0})
 	if _, err := InspectImage(bytes.NewReader(data)); err == nil {
 		t.Fatal("accepted image exceeding pixel limit")
+	}
+}
+
+func TestInspectImageCountsGIFFramesWithoutPixels(t *testing.T) {
+	palette := color.Palette{color.Black, color.White}
+	encode := func(frames int) []byte {
+		animation := gif.GIF{}
+		for range frames {
+			animation.Image = append(animation.Image, image.NewPaletted(image.Rect(0, 0, 40, 30), palette))
+			animation.Delay = append(animation.Delay, 10)
+		}
+		var encoded bytes.Buffer
+		if err := gif.EncodeAll(&encoded, &animation); err != nil {
+			t.Fatal(err)
+		}
+		return encoded.Bytes()
+	}
+	for _, frames := range []int{1, 7} {
+		info, err := InspectImage(bytes.NewReader(encode(frames)))
+		if err != nil || info.FrameCount != frames || info.Animated != (frames > 1) || info.Width != 40 {
+			t.Fatalf("%d frames: %#v %v", frames, info, err)
+		}
+	}
+	data := encode(3)
+	if info, err := InspectImage(bytes.NewReader(data[:len(data)-4])); err != nil || info.Animated {
+		t.Fatalf("an incomplete GIF: %#v %v", info, err)
+	}
+
+	// 4,000 frames of 5000 x 5000 pixels: a decoder needs 100 GB for them.
+	bomb := append([]byte("GIF89a"), 0x88, 0x13, 0x88, 0x13, 0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff)
+	for range 4000 {
+		bomb = append(bomb, 0x2c, 0, 0, 0, 0, 0x88, 0x13, 0x88, 0x13, 0, 2, 2, 0x4c, 1, 0)
+	}
+	bomb = append(bomb, 0x3b)
+	allocated := testing.AllocsPerRun(1, func() {
+		if info, err := InspectImage(bytes.NewReader(bomb)); err != nil || info.FrameCount != 4000 {
+			t.Fatalf("many frames: %#v %v", info, err)
+		}
+	})
+	if allocated > 20_000 {
+		t.Fatalf("%.0f allocations to count frames", allocated)
 	}
 }
 

@@ -97,6 +97,7 @@ func TestEventFingerprintClassifiesEveryFieldProperty(t *testing.T) {
 		// scalar controls it accepts, normalization does not read them.
 		"AcceptedDataSourceKinds": true, "RequiredFields": true, "DataSourceFieldTypes": true,
 		"DataSourceKey": true, "MediaTypes": true, "Personal": true, "Connections": true,
+		"PreserveWhitespace": true,
 	}
 	shape := map[string]bool{}
 	shapeType := reflect.TypeOf(eventFieldShape{})

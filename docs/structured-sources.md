@@ -18,6 +18,20 @@ Publisher presets are configuration for the Feed Data Source, not Widgets. A pre
 
 Feed content belongs to its publisher. Confirm the installation may display a feed before using it, and credit the publisher on screen; News shows the source name for this purpose. When a feed is unreachable, the source reports its unavailable state and Players keep the last-known-good records until the staleness deadline, then show the Widget's empty message.
 
+## Feed pictures
+
+A Feed source can store the pictures of its entries on the Server. The option is off by default. When `downloadImages` is on, the source gets a `picture` field of the `asset` type. JSON, CSV, and Manual Table sources refuse the option.
+
+- The Server stores the pictures of the first 16 entries that have one. A Player downloads them from the Server with the manifest, keeps them offline, and never contacts the publisher.
+- A download uses the fetch policy in [Security](#security) and the picture limits of plugin feeds. The Server checks the format and the dimensions, then processes the file like an uploaded picture.
+- One refresh spends a maximum of 20 seconds on pictures. The next refresh downloads the rest. A picture that fails to download or to process is tried again after six hours. A picture that cannot be stored leaves its entry without one and never fails the refresh.
+- One source can keep 256 MiB of pictures.
+- Each picture is a private asset. It does not show in the Media library and is available only to the Data Source that downloaded it. `data_source_images` records it.
+- The Server discards a picture 24 hours after the last entry that uses it is gone. It discards all pictures of a source when the source is deleted.
+- The files are in the media directory, so a backup that includes media includes them.
+
+The publisher owns the pictures. Confirm that its terms permit copies and public display before you turn on the option.
+
 ## Field detection
 
 Feed (including persisted RSS and Atom), JSON, and CSV Sources are inspected before they are mapped. Studio reads the connected data through `POST /api/v1/data-sources/{provider}/inspect` and offers what it found: CSV column names, JSON Pointer paths for the scalar fields of the detected record array, or the record fields a feed actually publishes — each with a few sanitized sample values. A mapping is suggested from those names and applied only while the author has not mapped anything themselves.

@@ -38,5 +38,13 @@ func (c *Catalog) WidgetDataSourceIDs(provider string, raw json.RawMessage) []uu
 		value, _ := values["dataSourceId"].(string)
 		appendID(value)
 	}
+	// A definition with the legacy editor flag still declares its sources in
+	// its schema. A Widget outside the list above, such as News, has no other
+	// way to reach its data.
+	if definition, ok := c.Widget(provider); ok {
+		for _, value := range DataSourceFieldValues(definition.ConfigurationSchema.Fields, values) {
+			appendID(value)
+		}
+	}
 	return ids
 }

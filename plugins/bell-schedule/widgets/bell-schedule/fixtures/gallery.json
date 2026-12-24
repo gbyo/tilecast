@@ -1,0 +1,200 @@
+{
+  "name": "Gallery",
+  "description": "A block schedule in the middle of second period.",
+  "frame": {
+    "width": 960,
+    "height": 540
+  },
+  "configuration": {
+    "dataSourceId": "33333333-3333-4333-8333-333333333333",
+    "nameField": "name",
+    "startField": "start",
+    "endField": "end",
+    "kindField": "kind",
+    "dayTypeField": "dayType",
+    "timeZoneField": "timezone",
+    "countdown": "seconds",
+    "showDay": true,
+    "passingLabel": "Passing period",
+    "beforeLabel": "Before school",
+    "afterLabel": "School is out",
+    "nextLabel": "Next",
+    "backgroundColor": "#FFFFFF",
+    "foregroundColor": "#14213D",
+    "accentColor": "#1D4ED8"
+  },
+  "context": {
+    "now": "2026-12-16T10:30:42Z",
+    "timeZone": "UTC"
+  },
+  "documents": {
+    "33333333-3333-4333-8333-333333333333": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "periods",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "name",
+              "label": "Name",
+              "type": "text"
+            },
+            {
+              "key": "kind",
+              "label": "Kind",
+              "type": "text"
+            },
+            {
+              "key": "start",
+              "label": "Start",
+              "type": "datetime"
+            },
+            {
+              "key": "end",
+              "label": "End",
+              "type": "datetime"
+            },
+            {
+              "key": "dayType",
+              "label": "Day type",
+              "type": "text"
+            }
+          ],
+          "records": [
+            {
+              "id": "2026-12-16-01",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "1st Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T08:00:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T09:25:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-02",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "2nd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T09:30:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T10:55:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-03",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "Lunch"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "lunch"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T10:55:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:30:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-04",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "3rd Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T11:35:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T13:00:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            },
+            {
+              "id": "2026-12-16-05",
+              "values": {
+                "name": {
+                  "kind": "text",
+                  "text": "4th Period"
+                },
+                "kind": {
+                  "kind": "text",
+                  "text": "class"
+                },
+                "start": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T13:05:00Z"
+                },
+                "end": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T14:30:00Z"
+                },
+                "dayType": {
+                  "kind": "text",
+                  "text": "Regular day"
+                }
+              }
+            }
+          ],
+          "cache": {
+            "usingCachedData": false,
+            "unavailable": false
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

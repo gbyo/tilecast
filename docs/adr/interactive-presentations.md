@@ -7,7 +7,8 @@ and Browser Player hosts run visitor sessions and hold an ordinary change for th
 visitor. macOS shares the Windows implementation and waits for its renderer.
 Studio authors tap actions, Widget events, details pages, and session limits, and
 its preview runs the visitor session of the Player. Level 2 is implemented: details
-pages, five Widgets that accept input, the on-screen keyboard, and bridge 2.
+pages, six Widgets that accept input, a search in the Directory Widget, the
+on-screen keyboard, and bridge 2.
 Its page map lists what visitors can open, and a starter makes a touch menu. The
 Screen page says when a screen cannot use the tap actions of its content. Players
 report visitor sessions, and Studio Activity shows them.
@@ -136,7 +137,9 @@ has the same result as `home`, so a loop of links does not fill the history.
 
 The Runtime draws a Back and Home control when a page has no visible `back` or
 `home` action. It always draws the control for a Playlist, a Website, a form, and a
-page that failed. A Layout can select the corner with `interaction.wayBack`:
+page that failed. The second page of a visit has only Home, because Back does the
+same. It gets Back also when a Widget on the first page keeps a search or a scroll
+position, because Home starts over. A Layout can select the corner with `interaction.wayBack`:
 `bottom_left` (the default), `bottom_right`, `top_left`, or `top_right`. A page
 without a value uses the value of the start page. An author cannot remove the
 control from a page that has no other way back.

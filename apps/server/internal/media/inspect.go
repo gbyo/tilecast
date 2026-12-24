@@ -1,13 +1,14 @@
 package media
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
-	"image/gif"
+	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
 	"io"
@@ -61,18 +62,80 @@ func InspectImage(r io.Reader) (ImageInfo, error) {
 	if format == "gif" {
 		info.FrameCount = 0
 		if seeker, ok := r.(io.ReadSeeker); ok {
-			end, seekErr := seeker.Seek(0, io.SeekEnd)
-			if seekErr == nil && end <= 32<<20 {
-				_, _ = seeker.Seek(0, io.SeekStart)
-				decoded, decodeErr := gif.DecodeAll(seeker)
-				if decodeErr == nil {
-					info.FrameCount = len(decoded.Image)
-					info.Animated = info.FrameCount > 1
-				}
+			if _, err := seeker.Seek(0, io.SeekStart); err != nil {
+				return ImageInfo{}, fmt.Errorf("read image: %w", err)
+			}
+			if frames, err := countGIFFrames(seeker); err == nil {
+				info.FrameCount, info.Animated = frames, frames > 1
 			}
 		}
 	}
 	return info, nil
+}
+
+// countGIFFrames reads the block structure of a GIF and skips the pixels. A few
+// compressed kilobytes can stand for gigabytes of frames, so nothing here may
+// decode them.
+func countGIFFrames(r io.Reader) (int, error) {
+	reader := bufio.NewReader(r)
+	skip := func(count int) error {
+		_, err := reader.Discard(count)
+		return err
+	}
+	colorTable := func(flags byte) int {
+		if flags&0x80 == 0 {
+			return 0
+		}
+		return 3 << ((flags & 7) + 1)
+	}
+	skipSubBlocks := func() error {
+		for {
+			size, err := reader.ReadByte()
+			if err != nil || size == 0 {
+				return err
+			}
+			if err := skip(int(size)); err != nil {
+				return err
+			}
+		}
+	}
+	// The signature and the logical screen descriptor.
+	header := make([]byte, 13)
+	if _, err := io.ReadFull(reader, header); err != nil {
+		return 0, err
+	}
+	if err := skip(colorTable(header[10])); err != nil {
+		return 0, err
+	}
+	descriptor := make([]byte, 9)
+	frames := 0
+	for {
+		block, err := reader.ReadByte()
+		if err != nil {
+			return 0, err
+		}
+		switch block {
+		case 0x21: // An extension: its label, then its data.
+			if err := skip(1); err != nil {
+				return 0, err
+			}
+		case 0x2c: // An image: its descriptor, colors, code size, then its data.
+			if _, err := io.ReadFull(reader, descriptor); err != nil {
+				return 0, err
+			}
+			if err := skip(colorTable(descriptor[8]) + 1); err != nil {
+				return 0, err
+			}
+			frames++
+		case 0x3b:
+			return frames, nil
+		default:
+			return 0, errors.New("the GIF has an unknown block")
+		}
+		if err := skipSubBlocks(); err != nil {
+			return 0, err
+		}
+	}
 }
 
 type ProbeResult struct {

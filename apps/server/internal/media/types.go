@@ -252,6 +252,9 @@ type TypedRecordData struct {
 	// Only Player projections of a date-aware structured Source set it.
 	MaxItems    int    `json:"maxItems,omitempty"`
 	Attribution string `json:"attribution,omitempty"`
+	// Series are further named datasets that travel beside the records, so a
+	// Widget that reads the records does not see rows it did not ask for.
+	Series []TypedDataset `json:"series,omitempty"`
 }
 
 // TypedDatasetPayload is the cached provider-neutral boundary used by live
@@ -452,6 +455,8 @@ type StructuredSourceConfig struct {
 	StalenessLimitHours    int                `json:"stalenessLimitHours"`
 	EmptyState             string             `json:"emptyState"`
 	DateSelection          DateSelection      `json:"dateSelection"`
+	// DownloadImages stores the pictures of a feed on the Server for Players.
+	DownloadImages bool `json:"downloadImages,omitempty"`
 }
 
 type DateSelection struct {
@@ -692,16 +697,18 @@ type WeatherWidgetConfig struct {
 }
 
 type StructuredRecord struct {
-	ID          string            `json:"id"`
-	Title       string            `json:"title"`
-	Subtitle    string            `json:"subtitle,omitempty"`
-	Date        string            `json:"date,omitempty"`
-	Author      string            `json:"author,omitempty"`
-	Description string            `json:"description,omitempty"`
-	Source      string            `json:"source,omitempty"`
-	ImageURL    string            `json:"imageUrl,omitempty"`
-	Link        string            `json:"link,omitempty"`
-	Values      map[string]string `json:"values,omitempty"`
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Subtitle    string `json:"subtitle,omitempty"`
+	Date        string `json:"date,omitempty"`
+	Author      string `json:"author,omitempty"`
+	Description string `json:"description,omitempty"`
+	Source      string `json:"source,omitempty"`
+	ImageURL    string `json:"imageUrl,omitempty"`
+	// ImageAssetID is the stored picture, once media processing accepted it.
+	ImageAssetID string            `json:"imageAssetId,omitempty"`
+	Link         string            `json:"link,omitempty"`
+	Values       map[string]string `json:"values,omitempty"`
 }
 
 type StructuredPreparedData struct {

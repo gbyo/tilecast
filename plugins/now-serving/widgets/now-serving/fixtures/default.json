@@ -1,0 +1,176 @@
+{
+  "name": "Default",
+  "description": "The latest call and the calls before it.",
+  "configuration": {
+    "dataSourceId": "55555555-5555-4555-8555-555555555555",
+    "ticketField": "ticket",
+    "counterField": "counter",
+    "timeField": "calledAt",
+    "view": "latest",
+    "heading": "Now serving",
+    "showRecent": true,
+    "recentLabel": "Called before",
+    "waitingText": "Please take a number",
+    "backgroundColor": "",
+    "foregroundColor": "",
+    "accentColor": ""
+  },
+  "context": {
+    "now": "2026-12-16T15:20:30Z",
+    "timeZone": "UTC"
+  },
+  "documents": {
+    "55555555-5555-4555-8555-555555555555": {
+      "schemaVersion": 1,
+      "datasets": [
+        {
+          "id": "calls",
+          "kind": "records",
+          "fields": [
+            {
+              "key": "ticket",
+              "label": "Number",
+              "type": "text"
+            },
+            {
+              "key": "counter",
+              "label": "Counter",
+              "type": "text"
+            },
+            {
+              "key": "calledAt",
+              "label": "Called at",
+              "type": "datetime"
+            }
+          ],
+          "records": [
+            {
+              "id": "c0",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A47"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 2"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:18:40Z"
+                }
+              }
+            },
+            {
+              "id": "c1",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A46"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 1"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:16:05Z"
+                }
+              }
+            },
+            {
+              "id": "c2",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A45"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 3"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:12:10Z"
+                }
+              }
+            },
+            {
+              "id": "c3",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A44"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 2"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:09:00Z"
+                }
+              }
+            },
+            {
+              "id": "c4",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A43"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 1"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T15:04:00Z"
+                }
+              }
+            },
+            {
+              "id": "c5",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A42"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 3"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T14:58:00Z"
+                }
+              }
+            },
+            {
+              "id": "c6",
+              "values": {
+                "ticket": {
+                  "kind": "text",
+                  "text": "A41"
+                },
+                "counter": {
+                  "kind": "text",
+                  "text": "Window 2"
+                },
+                "calledAt": {
+                  "kind": "datetime",
+                  "datetime": "2026-12-16T14:51:00Z"
+                }
+              }
+            }
+          ],
+          "cache": {
+            "usingCachedData": false,
+            "unavailable": false
+          }
+        }
+      ]
+    }
+  },
+  "expect": "ready"
+}

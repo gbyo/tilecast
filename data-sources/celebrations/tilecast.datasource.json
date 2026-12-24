@@ -1,0 +1,123 @@
+{
+  "$schema": "../../packages/data-source-sdk/schema/tilecast-datasource.schema.json",
+  "apiVersion": 1,
+  "id": "celebrations",
+  "version": 1,
+  "name": "Celebrations",
+  "description": "Keep a list of birthdays, work anniversaries and new people.",
+  "category": "Structured",
+  "icon": "users",
+  "configurationSchema": {
+    "fields": [
+      {
+        "key": "records",
+        "label": "People",
+        "description": "One row for each person and occasion. Birthdays and anniversaries repeat every year.",
+        "control": "repeating_group",
+        "maximumItems": 100,
+        "itemFields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "control": "text",
+            "required": true,
+            "minLength": 1,
+            "maxLength": 120,
+            "default": "Name"
+          },
+          {
+            "key": "type",
+            "label": "Occasion",
+            "control": "select",
+            "required": true,
+            "default": "birthday",
+            "options": [
+              {
+                "value": "birthday",
+                "label": "Birthday"
+              },
+              {
+                "value": "anniversary",
+                "label": "Work anniversary"
+              },
+              {
+                "value": "welcome",
+                "label": "New person"
+              }
+            ]
+          },
+          {
+            "key": "date",
+            "label": "Date",
+            "description": "The start date for an anniversary or a new person. For a birthday, any year works.",
+            "control": "date",
+            "required": true
+          },
+          {
+            "key": "note",
+            "label": "Note",
+            "description": "A team, role or department.",
+            "control": "text",
+            "default": "",
+            "maxLength": 120
+          },
+          {
+            "key": "photo",
+            "label": "Photo",
+            "description": "Shown in a circle beside the name.",
+            "control": "media_asset",
+            "mediaTypes": ["image"]
+          }
+        ]
+      }
+    ]
+  },
+  "defaultConfiguration": {
+    "records": []
+  },
+  "outputSchema": {
+    "kind": "records",
+    "fields": [
+      {
+        "key": "name",
+        "label": "Name",
+        "type": "text",
+        "required": true
+      },
+      {
+        "key": "type",
+        "label": "Occasion",
+        "type": "text"
+      },
+      {
+        "key": "date",
+        "label": "Date",
+        "type": "date"
+      },
+      {
+        "key": "note",
+        "label": "Note",
+        "type": "text"
+      },
+      {
+        "key": "photo",
+        "label": "Photo",
+        "type": "asset"
+      }
+    ]
+  },
+  "adapterId": "manual_records",
+  "refreshBehavior": "manual",
+  "recordOrder": "next_yearly",
+  "requiresManifestV13": true,
+  "setup": {
+    "eyebrow": "Maintained in Studio",
+    "tip": "Names and dates are sent to every screen that uses this list. Leave out birth years: the Celebrations Widget never shows an age.",
+    "steps": [
+      "Add a row for each person.",
+      "Choose the occasion and its date.",
+      "Select it from a Celebrations Widget."
+    ]
+  },
+  "deprecation": {}
+}

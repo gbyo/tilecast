@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 	packagemanifest "github.com/tilecast/tilecast/packages/package-sdk/go/package"
@@ -893,6 +894,17 @@ func (s *Service) feedProviders() []plugin.DataSourceProvider {
 		}
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ProviderID() < out[j].ProviderID() })
+	return out
+}
+
+// FeedDefinitions describes every feed of a bundled plugin for Studio's
+// catalog of Data Source types.
+func (s *Service) FeedDefinitions() []contentdefs.DataSourceDefinition {
+	out := []contentdefs.DataSourceDefinition{}
+	for _, provider := range s.feedProviders() {
+		feed := provider.(feedProvider)
+		out = append(out, contentdefs.PluginFeedDefinition(feed.pluginID, feed.pluginName, feed.feed))
+	}
 	return out
 }
 

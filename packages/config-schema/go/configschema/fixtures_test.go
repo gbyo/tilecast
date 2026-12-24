@@ -19,11 +19,13 @@ type schemaFixture struct {
 }
 
 type valueFixture struct {
-	Name   string         `json:"name"`
-	Fields []Field        `json:"fields"`
-	Input  map[string]any `json:"input"`
-	Valid  bool           `json:"valid"`
-	Output map[string]any `json:"output"`
+	Name string `json:"name"`
+	// Profile is the plugin profile when a fixture names none.
+	Profile Profile        `json:"profile"`
+	Fields  []Field        `json:"fields"`
+	Input   map[string]any `json:"input"`
+	Valid   bool           `json:"valid"`
+	Output  map[string]any `json:"output"`
 }
 
 func readFixtures(t *testing.T, name string, out any) {
@@ -58,7 +60,11 @@ func TestValueFixtures(t *testing.T) {
 	var fixtures []valueFixture
 	readFixtures(t, "values.json", &fixtures)
 	for _, fixture := range fixtures {
-		if err := ValidateFields(fixture.Fields, ProfilePlugin); err != nil {
+		profile := fixture.Profile
+		if profile == "" {
+			profile = ProfilePlugin
+		}
+		if err := ValidateFields(fixture.Fields, profile); err != nil {
 			t.Fatalf("%s: fixture schema is invalid: %v", fixture.Name, err)
 		}
 		output, err := Normalize(context.Background(), fixture.Fields, fixture.Input, nil)

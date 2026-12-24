@@ -33,6 +33,7 @@ import {
   type WidgetTheme,
 } from "@tilecast/widget-sdk";
 import { VisitorController } from "./controllers/visitor.ts";
+import type { LibraryFontData } from "./library-font.ts";
 import { emptyState, statusStyles } from "./templates.ts";
 import {
   BUNDLED_FONT_STACK,
@@ -111,11 +112,12 @@ export abstract class TilecastWidgetElement<Config, Data>
 
   /**
    * A library family that resolveData() received from
-   * `resources.font()`, or null for the bundled face. Only generated
-   * `tcf-<id>` names are applied; the bundled stack stays the fallback.
+   * `resources.font()`, or null for the bundled face. The default is what
+   * withLibraryFont() resolved. Only generated `tcf-<id>` names are applied;
+   * the bundled stack stays the fallback.
    */
   protected libraryFont(): string | null {
-    return null;
+    return (this.data as Partial<LibraryFontData> | null)?.font ?? null;
   }
 
   /** A visitor can use this Widget, not only read it. */
@@ -138,7 +140,10 @@ export abstract class TilecastWidgetElement<Config, Data>
 
   protected resumeView(_view: Record<string, unknown>): void {}
 
-  /** The items are others now, so a visitor starts at the top. */
+  /**
+   * The items are others now, so a visitor starts at the top. Call it after a
+   * change of what `visitorView` returns, because it also reports the view.
+   */
   protected resetPosition(): void {
     this.visitor.reset();
   }
@@ -251,8 +256,10 @@ export abstract class TilecastWidgetElement<Config, Data>
         "--tc-font-family",
         `"${font}", ${BUNDLED_FONT_STACK}`,
       );
+      this.style.setProperty("--tc-tracking-scale", "0");
     } else {
       this.style.removeProperty("--tc-font-family");
+      this.style.removeProperty("--tc-tracking-scale");
     }
   }
 

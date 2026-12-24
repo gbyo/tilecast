@@ -370,7 +370,8 @@ inactive key that a role holds shows as checked and locked, with the text
 `useStudioSession().can("plugin.<id>.<name>")`. A standalone plugin page can
 declare `capability`. Then the host shows the page only to an account that
 holds the capability. A staff page, such as a counter keypad, uses this with
-`topLevel: true`.
+`topLevel: true`. The host sends a signed-out visitor of such a page to sign in
+and then back to the page.
 
 ## Compatibility and migration
 

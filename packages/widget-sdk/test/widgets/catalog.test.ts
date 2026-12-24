@@ -146,13 +146,21 @@ describe("Widget catalog", () => {
       it("maps every compatibility provider onto its current version", () => {
         for (const alias of aliases.values()) {
           if (alias.component!.type !== widget.definition.type) continue;
-          expect(alias.component!.version).toBe(widget.definition.version);
+          // An older provider may name the configVersions base, which the
+          // current definition still accepts.
+          const base =
+            widget.manifest.component.configVersions?.base ??
+            widget.definition.version;
+          expect(alias.component!.version).toBeGreaterThanOrEqual(base);
+          expect(alias.component!.version).toBeLessThanOrEqual(
+            widget.definition.version,
+          );
           const config = compileComponentConfig(
             alias.component!.configTemplate,
             {},
           );
           expect(
-            widget.definition.parseConfig(config, widget.definition.version),
+            widget.definition.parseConfig(config, alias.component!.version),
           ).toMatchObject({ ok: true });
         }
       });

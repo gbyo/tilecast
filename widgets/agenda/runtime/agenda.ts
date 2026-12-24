@@ -30,6 +30,7 @@ import {
 import {
   boundText,
   ClockController,
+  GeometryController,
   formatDate,
   formatTime,
   formatWidgetValue,
@@ -40,6 +41,7 @@ import {
   optionalBoolean,
   type HourCycle,
   cssProps,
+  zonedMidnight,
 } from "@tilecast/widget-kit";
 
 export const AGENDA_STYLES = ["agenda", "now-next", "schedule-board"] as const;
@@ -114,37 +116,6 @@ export function isDateOnly(value: WidgetValue | null | undefined): boolean {
     typeof value.datetime !== "string" &&
     typeof value.date === "string"
   );
-}
-
-/** Milliseconds `timeZone` is ahead of UTC at `epochMs`. */
-function zoneOffset(epochMs: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-    second: "numeric",
-  }).formatToParts(epochMs);
-  const part = (type: string) =>
-    Number(parts.find((entry) => entry.type === type)?.value ?? 0);
-  const local = Date.UTC(
-    part("year"),
-    part("month") - 1,
-    part("day"),
-    part("hour"),
-    part("minute"),
-    part("second"),
-  );
-  return local - Math.floor(epochMs / 1000) * 1000;
-}
-
-/** Local midnight in `timeZone` of the UTC calendar day holding `utcMidnight`. */
-export function zonedMidnight(utcMidnight: number, timeZone: string): number {
-  const guess = utcMidnight - zoneOffset(utcMidnight, timeZone);
-  return utcMidnight - zoneOffset(guess, timeZone);
 }
 
 /**
@@ -484,6 +455,116 @@ export function groupAgendaEvents(
   }));
 }
 
+export interface AgendaPlanInput {
+  readonly width: number;
+  readonly height: number;
+  readonly heading: boolean;
+  /** Events in each day, in order; one entry when days are not grouped. */
+  readonly days: readonly number[];
+  readonly grouped: boolean;
+  /** Whether any event has a second line. */
+  readonly detail: boolean;
+  /** The least height of a row that a visitor can select. */
+  readonly touch?: number;
+}
+
+export interface AgendaPlan {
+  /** Title size in pixels; everything else in a row follows from it. */
+  readonly line: number;
+  readonly pad: number;
+  /** Dates in their own column, or above their events. */
+  readonly rail: boolean;
+  /** How many events fit whole. */
+  readonly shown: number;
+}
+
+const clamp = (value: number, low: number, high: number): number =>
+  Math.min(Math.max(value, low), high);
+
+const LINE_HEIGHT = 1.2;
+const DETAIL_HEIGHT = 0.89;
+const ROW_PAD = 0.35;
+
+const isWide = (width: number, height: number): boolean =>
+  width > height * 1.25;
+
+/**
+ * Size the rows so the events fill the box. The type grows until a title of
+ * ordinary length fills its column, and shrinks to a floor that still reads
+ * across a room; events that do not fit at the floor are left out whole.
+ */
+export function planAgenda(input: AgendaPlanInput): AgendaPlan | null {
+  const { width, height, days } = input;
+  if (width <= 0 || height <= 0) return null;
+  const small = Math.min(width, height);
+  const gutter = clamp(small * 0.06, 8, 120);
+  const heading = input.heading ? agendaHeadingSize(width, height) * 1.75 : 0;
+  const rail = input.grouped && isWide(width, height);
+  const lines =
+    LINE_HEIGHT + (input.detail || rail ? DETAIL_HEIGHT : 0) + ROW_PAD * 2;
+  const dayLines = input.grouped && !rail ? LINE_HEIGHT + ROW_PAD : 0;
+  const count = days.reduce((sum, events) => sum + events, 0);
+  // The rules between rows take a little of the height.
+  const room = height - gutter * 2 - heading - count * 2;
+  const touch = input.touch ?? 0;
+  const floor = Math.max(12, small * 0.034, touch / lines);
+  const widest = width * (rail ? 0.038 : 0.05);
+  const line = clamp(
+    room / (count * lines + days.length * dayLines),
+    Math.min(floor, widest),
+    widest,
+  );
+  const row = Math.max(lines * line, touch);
+  let used = 0;
+  let shown = 0;
+  let shownDays = 0;
+  for (const events of days) {
+    if (used + dayLines * line + row > room + 1) break;
+    used += dayLines * line;
+    shownDays += 1;
+    const fit = Math.min(events, Math.floor((room + 1 - used) / row));
+    shown += fit;
+    used += fit * row;
+    if (fit < events) break;
+  }
+  shown = Math.max(shown, 1);
+  // Few events: open the rows up instead of leaving the space below them.
+  const spare =
+    Math.max(room - used, 0) / (shown * 2 + (dayLines ? shownDays : 0));
+  return {
+    line,
+    pad:
+      line * ROW_PAD + (row - lines * line) / 2 + Math.min(spare, line * 0.4),
+    rail,
+    shown,
+  };
+}
+
+function agendaHeadingSize(width: number, height: number): number {
+  return clamp(Math.min(height * 0.07, width * 0.046), 14, 120);
+}
+
+/** "Today" and "tomorrow" in the Widget's language; other days by name. */
+function dayLabel(
+  epochMs: number,
+  nowMs: number,
+  options: { locale: string; timeZone: string },
+): string {
+  const day = (ms: number) =>
+    Date.parse(`${localDayKey(ms, options.timeZone)}T00:00:00Z`);
+  const away = Math.round((day(epochMs) - day(nowMs)) / 86_400_000);
+  if (away === 0 || away === 1) {
+    try {
+      return new Intl.RelativeTimeFormat(options.locale, {
+        numeric: "auto",
+      }).format(away, "day");
+    } catch {
+      // The weekday below names the day as well.
+    }
+  }
+  return formatDate(epochMs, { ...options, style: "weekday" });
+}
+
 export class TilecastAgendaWidget extends TilecastWidgetElement<
   AgendaConfig,
   AgendaData
@@ -505,86 +586,100 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
         font-weight: 650;
         letter-spacing: -0.01em;
         line-height: 1.2;
-        margin-bottom: min(2.4cqh, 2.4cqw);
+        margin-bottom: 0.55em;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      /* One grid for every row, so dates, times and titles share columns.
+         --tc-line is the title size that planAgenda chose. */
       .days {
-        display: flex;
-        flex-direction: column;
-        gap: min(3cqh, 3cqw);
+        --tc-line: min(4.6cqh, 3.3cqw);
+        --tc-row-pad: calc(var(--tc-line) * 0.35);
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr) max-content;
         min-height: 0;
         overflow: hidden;
+        font-size: var(--tc-line);
+        line-height: 1.2;
       }
-      .day-name {
-        font-size: clamp(11px, min(4.6cqh, 3.2cqw), 84px);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.08em;
-        color: var(--tc-color-fg-subtle);
-        margin-bottom: min(1.2cqh, 1.2cqw);
-        overflow: hidden;
-        text-overflow: ellipsis;
+      .days[data-rail] {
+        grid-template-columns:
+          max-content max-content minmax(0, 1fr)
+          max-content;
+      }
+      .day,
+      .event {
+        display: contents;
+      }
+      .day-name,
+      .time,
+      .body,
+      .tag {
+        min-width: 0;
+        padding: var(--tc-row-pad) 0;
+      }
+      .day-name,
+      .time {
+        padding-right: 1.1em;
         white-space: nowrap;
       }
-      .event {
+      .day + .day .day-name,
+      .days[data-rail] .day + .day .event:nth-child(2) > *,
+      .days[data-flat] .event + .event > * {
+        border-top: var(--tc-stroke) solid var(--tc-color-separator);
+      }
+      .days:not([data-rail]) .day-name {
         display: flex;
+        grid-column: 1 / -1;
         align-items: baseline;
-        gap: min(2cqh, 2cqw);
-        min-width: 0;
-        padding: min(1.2cqh, 1.2cqw) 0;
+        gap: 0.5em;
+        padding-bottom: 0;
+      }
+      .weekday {
+        font-weight: 650;
+      }
+      .weekday::first-letter {
+        text-transform: uppercase;
+      }
+      .date,
+      .meta,
+      .status,
+      .tag {
+        color: var(--tc-color-fg-muted);
+        font-size: 0.68em;
+        font-weight: 500;
+        line-height: 1.3;
       }
       .time {
-        flex: none;
-        min-width: 12cqi;
-        font-size: clamp(11px, min(4.8cqh, 3.2cqw), 76px);
-        font-weight: 650;
+        color: var(--tc-color-fg-muted);
         font-variant-numeric: tabular-nums;
-        color: var(--tc-color-fg-subtle);
+        font-weight: 500;
       }
-      .event[data-now] .time {
+      .event[data-now] .time,
+      .event[data-now] .status {
         color: var(--tc-color-accent-contrast, var(--tc-color-accent));
+        font-weight: 650;
       }
-      .body {
-        flex: 1 1 auto;
-        min-width: 0;
+      .status::first-letter {
+        text-transform: uppercase;
       }
       .title {
-        font-size: clamp(12px, min(5.4cqh, 3.6cqw), 92px);
         font-weight: 600;
-        line-height: 1.25;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
       }
-      .meta {
-        font-size: clamp(10px, min(4.2cqh, 2.9cqw), 68px);
-        font-weight: 500;
-        color: var(--tc-color-fg-muted);
-        line-height: 1.35;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .status {
-        flex: none;
-        font-size: clamp(10px, min(4cqh, 2.8cqw), 64px);
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        color: var(--tc-color-accent-contrast, var(--tc-color-accent));
-        white-space: nowrap;
-      }
+      .title,
+      .meta,
       .tag {
-        flex: none;
-        font-size: clamp(9px, min(3.6cqh, 2.6cqw), 56px);
-        font-weight: 600;
-        color: var(--tc-color-fg-muted);
-        border: var(--tc-stroke) solid var(--tc-color-separator);
-        border-radius: 0.6em;
-        padding: 0.15em 0.6em;
+        overflow: hidden;
+        text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /* The tag's text stands on the title's line. */
+      .tag {
+        max-width: 14em;
+        padding-top: calc(var(--tc-row-pad) + var(--tc-line) * 0.2);
+        padding-left: 1.6em;
+        text-align: right;
       }
 
       .now-next,
@@ -745,34 +840,15 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
       :host([data-interactive]) :is(.heading, .schedule-heading) {
         flex: none;
       }
-
-      /* Wide frame: days flow side by side. */
-      @container tc-widget (min-width: 900px) {
-        .days {
-          flex-direction: row;
-          align-items: start;
-          gap: 5cqw;
-        }
-        .day {
-          flex: 1 1 0;
-          min-width: 0;
-        }
-        :host([data-interactive]) .day {
-          min-width: 28cqw;
-        }
+      /* A visitor selects a whole row, so the row is a box of its own. */
+      :host([data-interactive]) .event {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: 5.6em minmax(0, 1fr) max-content;
+        grid-template-columns: subgrid;
       }
-
-      /* Small Layout zone: times and titles only. */
-      @container tc-widget (max-height: 150px) or (max-width: 200px) {
-        .meta,
-        .day-name,
-        .status,
-        .tag {
-          display: none;
-        }
-        :host(:not([data-interactive])) .event:nth-child(n + 4) {
-          display: none;
-        }
+      :host([data-interactive]) .days[data-rail] .event {
+        grid-column: 2 / -1;
       }
     `,
   ];
@@ -793,6 +869,8 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
             )
           : null,
   });
+
+  private readonly geometry = new GeometryController(this);
 
   protected override themeOverrides(config: AgendaConfig) {
     return {
@@ -860,44 +938,98 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
         hourCycle,
       );
     }
-    const groups = groupAgendaEvents(visible, timeZone, this.config.groupByDay);
     const cell = (event: AgendaEvent, key: string): string => {
       if (key === "") return "";
       return formatWidgetValue(event.values[key], data.fields[key], {
         locale,
       });
     };
+    const { width, height } = this.geometry.size;
+    // A tag column would take the title's room on a tall screen, so the tag
+    // joins the line below the title there.
+    const tall = width > 0 && !isWide(width, height);
+    const rows = visible
+      .map((event) => ({
+        event,
+        title: cell(event, this.config.titleField),
+        meta: [
+          cell(event, this.config.locationField),
+          cell(event, this.config.descriptionField),
+          tall ? cell(event, this.config.categoryField) : "",
+        ]
+          .filter((part) => part !== "")
+          .join(" · "),
+        category: tall ? "" : cell(event, this.config.categoryField),
+      }))
+      .filter((row) => row.title !== "" || row.meta !== "");
+    // A small Layout zone has room for times and titles only.
+    const tiny = width > 0 && (height <= 150 || width <= 200);
+    const grouped = this.config.groupByDay && !tiny;
+    const detail = !tiny && rows.some((row) => row.meta !== "");
+    const group = (events: readonly AgendaEvent[]) =>
+      groupAgendaEvents(events, timeZone, grouped);
+    const plan = planAgenda({
+      width,
+      height,
+      heading: this.config.heading !== "",
+      days: group(rows.map((row) => row.event)).map((day) => day.events.length),
+      grouped,
+      detail,
+      touch: this.offers("select") ? 56 : 0,
+    });
+    // A visitor can scroll to the events that do not fit.
+    const shown = plan && !this.interactive ? rows.slice(0, plan.shown) : rows;
+    const rowOf = new Map(shown.map((row) => [row.event, row]));
     return html`<div class="agenda" data-style=${this.config.style}>
       ${
         this.config.heading
           ? html`<div class="heading">${this.config.heading}</div>`
           : nothing
       }
-      <div class="days" data-tc-scroller data-tc-rows>
-        ${groups.map(
-          (group) =>
+      <div
+        class="days"
+        data-tc-scroller
+        data-tc-rows
+        ?data-rail=${plan?.rail ?? false}
+        ?data-flat=${!grouped}
+        style=${cssProps({
+          "--tc-line": plan ? `${plan.line.toFixed(2)}px` : null,
+          "--tc-row-pad": plan ? `${plan.pad.toFixed(2)}px` : null,
+        })}
+      >
+        ${group(shown.map((row) => row.event)).map(
+          (day) =>
             html`<section class="day">
               ${
-                group.day
-                  ? html`<div class="day-name">
-                      ${formatDate(group.firstStartMs, {
-                        locale,
-                        timeZone,
-                        style: "medium",
+                day.day
+                  ? html`<div
+                      class="day-name"
+                      style=${cssProps({
+                        "grid-row": plan?.rail
+                          ? `span ${day.events.length}`
+                          : null,
                       })}
+                    >
+                      <div class="weekday">
+                        ${dayLabel(day.firstStartMs, nowMs, {
+                          locale,
+                          timeZone,
+                        })}
+                      </div>
+                      <div class="date">
+                        ${formatDate(day.firstStartMs, {
+                          locale,
+                          timeZone,
+                          style: "day-month",
+                        })}
+                      </div>
                     </div>`
                   : nothing
               }
-              ${group.events.map((event) => {
-                const title = cell(event, this.config.titleField);
-                const location = cell(event, this.config.locationField);
-                const description = cell(event, this.config.descriptionField);
-                const category = cell(event, this.config.categoryField);
-                const meta = [location, description]
-                  .filter((part) => part !== "")
-                  .join(" · ");
+              ${day.events.map((event) => {
+                const row = rowOf.get(event);
+                if (!row) return nothing;
                 const now = isNow(event, nowMs, timeZone);
-                if (!title && !meta) return nothing;
                 return html`<div
                   class="event"
                   data-tc-item=${event.id}
@@ -913,17 +1045,25 @@ export class TilecastAgendaWidget extends TilecastWidgetElement<
                             hourCycle,
                           })
                     }
+                    ${
+                      now && !tiny
+                        ? html`<div class="status">${nowLabel(locale)}</div>`
+                        : nothing
+                    }
                   </div>
                   <div class="body">
-                    ${title ? html`<div class="title">${title}</div>` : nothing}
-                    ${meta ? html`<div class="meta">${meta}</div>` : nothing}
+                    ${
+                      row.title
+                        ? html`<div class="title">${row.title}</div>`
+                        : nothing
+                    }
+                    ${
+                      row.meta && !tiny
+                        ? html`<div class="meta">${row.meta}</div>`
+                        : nothing
+                    }
                   </div>
-                  ${
-                    now
-                      ? html`<div class="status">${nowLabel(locale)}</div>`
-                      : nothing
-                  }
-                  ${category ? html`<div class="tag">${category}</div>` : nothing}
+                  <div class="tag">${tiny ? nothing : row.category}</div>
                 </div>`;
               })}
             </section>`,

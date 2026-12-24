@@ -1,0 +1,526 @@
+{
+  "apiVersion": 1,
+  "plugin": "bell_schedule",
+  "operations": [
+    {
+      "operationId": "listBellSchedules",
+      "method": "get",
+      "path": "/api/v1/plugins/bell-schedule/schools",
+      "risk": "read",
+      "cliPath": ["bell-schedule", "school", "list"],
+      "mcpAction": "list_schools",
+      "pathParams": [],
+      "queryParams": [],
+      "description": "List the schedules."
+    },
+    {
+      "operationId": "getBellSchedule",
+      "method": "get",
+      "path": "/api/v1/plugins/bell-schedule/schools/{id}",
+      "risk": "read",
+      "cliPath": ["bell-schedule", "school", "get"],
+      "mcpAction": "get_school",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Show one schedule."
+    },
+    {
+      "operationId": "createBellSchedule",
+      "method": "post",
+      "path": "/api/v1/plugins/bell-schedule/schools",
+      "risk": "routine",
+      "cliPath": ["bell-schedule", "school", "create"],
+      "mcpAction": "create_school",
+      "pathParams": [],
+      "queryParams": [],
+      "input": "document",
+      "description": "Create a schedule from a JSON document.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": ["name", "targetScope", "targetIds", "timezone"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "Bell times are local times in this zone."
+            },
+            "closedLabel": {
+              "type": "string",
+              "description": "Shown on a day without classes when the calendar gives no other name.",
+              "default": "No school",
+              "maxLength": 60
+            },
+            "dayTypes": {
+              "type": "array",
+              "description": "The kinds of school day, for example Regular, Early release, and 2-hour delay.",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name",
+                    "maxLength": 40
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "description": "The days that normally use this day type.",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "periods": {
+              "type": "array",
+              "description": "Periods",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "dayType": {
+                    "type": "string",
+                    "description": "Day type",
+                    "maxLength": 40
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Name",
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Kind",
+                    "default": "class",
+                    "enum": ["class", "lunch", "break", "activity"]
+                  },
+                  "start": {
+                    "type": "string",
+                    "description": "Start",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  },
+                  "end": {
+                    "type": "string",
+                    "description": "End",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "rotation": {
+              "type": "array",
+              "description": "Day types that take turns on school days, in order, for example A day and B day.",
+              "maxItems": 10,
+              "items": {
+                "type": "string"
+              }
+            },
+            "rotationStart": {
+              "type": "string",
+              "format": "date",
+              "description": "A school day that uses the first rotating day type."
+            },
+            "rotationDays": {
+              "type": "array",
+              "description": "Rotation weekdays",
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              }
+            },
+            "calendar": {
+              "type": "array",
+              "description": "Holidays and days that use another day type.",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "First day"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Empty for one day."
+                  },
+                  "dayType": {
+                    "type": "string",
+                    "description": "Empty for no school.",
+                    "maxLength": 40
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "For example Winter break.",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "barEnabled": {
+              "type": "boolean",
+              "description": "Show a countdown bar on the selected screens"
+            },
+            "barWhen": {
+              "type": "string",
+              "description": "When to show the bar",
+              "default": "always",
+              "enum": ["always", "ending"]
+            },
+            "barMinutes": {
+              "type": "integer",
+              "description": "Minutes before a bell",
+              "minimum": 1,
+              "maximum": 120
+            },
+            "barWarnMinutes": {
+              "type": "integer",
+              "description": "0 keeps one color.",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "barNext": {
+              "type": "boolean",
+              "description": "Show the next period"
+            },
+            "barMode": {
+              "type": "string",
+              "description": "Mode",
+              "default": "overlay",
+              "enum": ["overlay", "push"]
+            },
+            "barHeight": {
+              "type": "integer",
+              "description": "Bar height (px)",
+              "minimum": 40,
+              "maximum": 320
+            },
+            "barEndsText": {
+              "type": "string",
+              "description": "Words before the time left",
+              "default": "ends in",
+              "maxLength": 40
+            },
+            "barStartsText": {
+              "type": "string",
+              "description": "Words before the time to the next period",
+              "default": "starts in",
+              "maxLength": 40
+            },
+            "barNextText": {
+              "type": "string",
+              "description": "Word before the next period",
+              "default": "Next",
+              "maxLength": 40
+            },
+            "targetScope": {
+              "type": "string",
+              "enum": ["all", "screens", "sync_groups", "locations"]
+            },
+            "targetIds": {
+              "type": "array",
+              "maxItems": 250,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "updateBellSchedule",
+      "method": "put",
+      "path": "/api/v1/plugins/bell-schedule/schools/{id}",
+      "risk": "routine",
+      "cliPath": ["bell-schedule", "school", "update"],
+      "mcpAction": "update_school",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "input": "document",
+      "description": "Replace a schedule from a JSON document that names the expectedRevision it read.",
+      "requestBody": {
+        "required": true,
+        "schema": {
+          "type": "object",
+          "required": [
+            "name",
+            "targetScope",
+            "targetIds",
+            "expectedRevision",
+            "timezone"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "Defaults to true on create and keeps its value on update."
+            },
+            "timezone": {
+              "type": "string",
+              "description": "Bell times are local times in this zone."
+            },
+            "closedLabel": {
+              "type": "string",
+              "description": "Shown on a day without classes when the calendar gives no other name.",
+              "default": "No school",
+              "maxLength": 60
+            },
+            "dayTypes": {
+              "type": "array",
+              "description": "The kinds of school day, for example Regular, Early release, and 2-hour delay.",
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Name",
+                    "maxLength": 40
+                  },
+                  "weekdays": {
+                    "type": "array",
+                    "description": "The days that normally use this day type.",
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "periods": {
+              "type": "array",
+              "description": "Periods",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "dayType": {
+                    "type": "string",
+                    "description": "Day type",
+                    "maxLength": 40
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Name",
+                    "maxLength": 60
+                  },
+                  "kind": {
+                    "type": "string",
+                    "description": "Kind",
+                    "default": "class",
+                    "enum": ["class", "lunch", "break", "activity"]
+                  },
+                  "start": {
+                    "type": "string",
+                    "description": "Start",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  },
+                  "end": {
+                    "type": "string",
+                    "description": "End",
+                    "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "rotation": {
+              "type": "array",
+              "description": "Day types that take turns on school days, in order, for example A day and B day.",
+              "maxItems": 10,
+              "items": {
+                "type": "string"
+              }
+            },
+            "rotationStart": {
+              "type": "string",
+              "format": "date",
+              "description": "A school day that uses the first rotating day type."
+            },
+            "rotationDays": {
+              "type": "array",
+              "description": "Rotation weekdays",
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              }
+            },
+            "calendar": {
+              "type": "array",
+              "description": "Holidays and days that use another day type.",
+              "maxItems": 100,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "First day"
+                  },
+                  "end": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Empty for one day."
+                  },
+                  "dayType": {
+                    "type": "string",
+                    "description": "Empty for no school.",
+                    "maxLength": 40
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "For example Winter break.",
+                    "maxLength": 60
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "barEnabled": {
+              "type": "boolean",
+              "description": "Show a countdown bar on the selected screens"
+            },
+            "barWhen": {
+              "type": "string",
+              "description": "When to show the bar",
+              "default": "always",
+              "enum": ["always", "ending"]
+            },
+            "barMinutes": {
+              "type": "integer",
+              "description": "Minutes before a bell",
+              "minimum": 1,
+              "maximum": 120
+            },
+            "barWarnMinutes": {
+              "type": "integer",
+              "description": "0 keeps one color.",
+              "minimum": 0,
+              "maximum": 60
+            },
+            "barNext": {
+              "type": "boolean",
+              "description": "Show the next period"
+            },
+            "barMode": {
+              "type": "string",
+              "description": "Mode",
+              "default": "overlay",
+              "enum": ["overlay", "push"]
+            },
+            "barHeight": {
+              "type": "integer",
+              "description": "Bar height (px)",
+              "minimum": 40,
+              "maximum": 320
+            },
+            "barEndsText": {
+              "type": "string",
+              "description": "Words before the time left",
+              "default": "ends in",
+              "maxLength": 40
+            },
+            "barStartsText": {
+              "type": "string",
+              "description": "Words before the time to the next period",
+              "default": "starts in",
+              "maxLength": 40
+            },
+            "barNextText": {
+              "type": "string",
+              "description": "Word before the next period",
+              "default": "Next",
+              "maxLength": 40
+            },
+            "targetScope": {
+              "type": "string",
+              "enum": ["all", "screens", "sync_groups", "locations"]
+            },
+            "targetIds": {
+              "type": "array",
+              "maxItems": 250,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "expectedRevision": {
+              "type": "integer",
+              "description": "The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428.",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "operationId": "deleteBellSchedule",
+      "method": "delete",
+      "path": "/api/v1/plugins/bell-schedule/schools/{id}",
+      "risk": "sensitive",
+      "cliPath": ["bell-schedule", "school", "delete"],
+      "mcpAction": "delete_school",
+      "pathParams": [
+        {
+          "name": "id",
+          "required": true,
+          "type": "string",
+          "format": "uuid"
+        }
+      ],
+      "queryParams": [],
+      "description": "Delete a schedule from its target screens."
+    }
+  ],
+  "exclusions": []
+}

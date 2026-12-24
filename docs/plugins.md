@@ -1,6 +1,6 @@
 # Installable built-in plugins
 
-Tilecast plugins are release-owned optional capabilities. Installing one activates code that ships with the Tilecast release; it does not download executable code. This release offers Countdown Bar, Emergency Alerts, Forms, Room Sign, and Square Menu Board.
+Tilecast plugins are release-owned optional capabilities. Installing one activates code that ships with the Tilecast release; it does not download executable code. This release offers Bell Schedule, Countdown Bar, Emergency Alerts, Forms, Now Serving, Planning Center, Room Sign, and Square Menu Board.
 
 ## Catalog, installation, and removal
 
@@ -123,17 +123,77 @@ Emergency Alerts uses Plugin Manifest API 3. The monitor is the plugin's organiz
 ## Room Sign
 
 Room Sign (`room_sign`) is a Plugin Manifest API 3 plugin. A room is an
-instance with a Google Calendar `oauth2` connection and a calendar ID, or with
-sample meetings. A `tick` timer schedules a sync timer for each enabled room
-every five minutes. A sync reads Google Calendar `events.list` through
+instance with a calendar service, an `oauth2` connection for it, and a
+calendar address, or with sample meetings. A `tick` timer schedules a sync timer for each enabled room
+every five minutes. A sync of a Google room reads Google Calendar `events.list` through
 `http.fetch@1`: a full read without `timeMin` or `timeMax`, then incremental
-reads with the sync token, and a bounded full read after a 410. The room's
+reads with the sync token, and a bounded full read after a 410. A sync of a
+Microsoft 365 room reads the look-ahead in full from the Microsoft Graph
+`calendarView` of the room, and removes the subject of a private event. A room
+without `provider` in its configuration is a Google room. The room's
 state (calendar, sync token, coverage, and at most 250 events) is one
 `storage.kv@1` value. The room publishes the feed `events@1` (title, start,
 end, all day, status) with `validUntil` 30 minutes ahead. The title is
 personal data with a retention of 7 days. The Room Sign Widget
 (`room_sign_room-sign`) reads the feed and the corrected Player clock. The
-connection asks only for `calendar.events.readonly`.
+Google connection asks only for `calendar.events.readonly`. The Microsoft
+connection asks for `Calendars.Read.Shared` and `offline_access`.
+
+## Bell Schedule
+
+Bell Schedule (`bell_schedule`) is a Plugin Manifest API 3 plugin. A school is
+an instance with day types, periods, a rotation, and a calendar. The Server
+finds the day type of a date in this order: a staff change, the calendar, the
+rotation, the weekdays. Staff changes are one `storage.kv@1` value for each
+school. `GET /plugins/bell-schedule/overview` returns the days ahead. `PUT` and
+`DELETE` on `/plugins/bell-schedule/schools/{id}/days/{date}` set and remove a
+change. They need the capability `plugin.bell_schedule.change_day`.
+
+The school publishes the feed `periods@1` with eight days of periods. A closed
+day is one record of the kind `closed`. A timer publishes again when a day
+starts, and only when the periods changed. The Bell Schedule Widget
+(`bell_schedule_bell-schedule`) reads the feed and the corrected Player clock.
+
+A school can also show a countdown bar on its target screens. The Player state
+`bell_schedule_bar@1` holds the same eight days, as a name, a start, and an end
+for each period. A staff change refreshes the feed and the target screens. The
+bar claims `strip.bottom` with priority -1, so a Countdown Bar with the default
+priority wins the strip. There is no Plugin API v1 entry for the bar.
+
+## Now Serving
+
+Now Serving (`now_serving`) is a Plugin Manifest API 3 plugin. A queue is an
+instance with a prefix, a number range, a list of counters, and a time zone.
+`storage.kv@1` holds the date, the next number, and the latest 30 calls of
+each queue. Each action changes them with a compare-and-set, so two counters
+never call the same number, and then publishes the feed `calls@1` at once. A
+timer publishes each queue every hour and after the local midnight of a queue
+that starts over each day. The host writes an audit event for each
+publication. The plugin adds one for a change of the next number.
+
+The capability `call` allows the routes that call, repeat, and undo. The
+capability `reset` allows the route that sets the next number. The counter page
+is the standalone Studio route `/now-serving` with the capability `call`. The
+Now Serving Widget (`now_serving_now-serving`) reads the feed. It marks a call
+as new for 15 seconds, from the time of the call and the Player's corrected
+clock.
+
+## Planning Center
+
+Planning Center (`planning_center`) is a Plugin Manifest API 3 plugin with
+one `oauth2` connection and two instance kinds. An event list reads Calendar
+event instances and publishes the feed `events@1`. A service list reads
+Services service types, plans, and plan times, and publishes the feed
+`services@1`. A `tick` timer schedules a sync of each enabled list every ten
+minutes. A sync reads the full look-ahead through `http.fetch@1` and publishes
+at most 200 records, the earliest first, with `validUntil` one hour ahead. A
+failed read publishes nothing, so the last list stays.
+
+An event list leaves out cancelled events, events that are not approved, and,
+by default, events that are not published on Church Center. It uses the
+published times when an event has them. The connection asks for the scopes
+`calendar` and `services`. Planning Center has no read-only scope. The plugin
+sends only `GET` requests, and the connected account decides what they return.
 
 ## Square Menu Board
 
@@ -148,7 +208,9 @@ description are `local_until_changed`; the sign label, sign order, and
 visibility are `local`. Pictures are remote feed images through the
 `square_images` connection, so the Square bearer token never goes to the
 image host. `storage.kv@1` holds only the metadata of the last read. The Menu
-Widget (`menu_board_menu`) reads the feed.
+Widget (`menu_board_menu`) reads the feed. A visitor can scroll the Widget
+and select an item. If the Layout gives the selection no action, the Widget
+shows the item details.
 
 ## Player behavior
 

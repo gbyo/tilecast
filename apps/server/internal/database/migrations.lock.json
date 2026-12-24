@@ -1050,6 +1050,12 @@
     "sha256": "bea37f541abd84e9ee6b27beb5f6ba555f3efb3668fd86fd766812b45f611c74"
   },
   {
+    "version": 180,
+    "file": "00180_data_source_images.sql",
+    "owner": "core",
+    "sha256": "844615f1e52f717135d174e989b1106c9c40ad57bcd0818c2a1be956233e45b7"
+  },
+  {
     "version": 181,
     "file": "00181_layout_templates.sql",
     "owner": "core",

@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "保存",
+    "cancel": "取消"
+  },
+  "page": {
+    "new": "新建队列",
+    "emptyTitle": "添加您的第一个队列",
+    "emptyBody": "让队列与您的号码纸一致，然后用任意电脑、平板或手机叫号。",
+    "off": "已关闭",
+    "oneCounter": "一个柜台",
+    "now": "正在办理",
+    "next": "下一位",
+    "before": "之前的叫号",
+    "noneBefore": "今天没有更早的叫号。",
+    "noneToday": "今天还没有叫号。",
+    "openCounter": "打开柜台页面",
+    "addWidget": "添加到屏幕",
+    "edit": "编辑",
+    "editNamed": "编辑“{{name}}”"
+  },
+  "next": {
+    "open": "更改下一个号码",
+    "body": "“{{name}}”将从此号码继续。",
+    "number": "下一个号码",
+    "range": "{{first}} 到 {{last}}，不含字母。",
+    "clear": "从屏幕上移除之前的叫号",
+    "saved": "下一个号码是 {{number}}。"
+  },
+  "counter": {
+    "title": "叫号",
+    "queue": "队列",
+    "counter": "柜台",
+    "choose": "选择您的柜台",
+    "chooseFirst": "请先在上方选择您的柜台。",
+    "studio": "返回 Studio",
+    "serving": "正在办理",
+    "servingAt": "{{counter}} 正在办理",
+    "callNext": "叫号 {{number}}",
+    "again": "再次叫号",
+    "againNamed": "再次叫号 {{number}}",
+    "undo": "撤销叫号",
+    "other": "叫其他号码",
+    "call": "叫号",
+    "recent": "最近的叫号",
+    "noneTitle": "没有已开启的队列",
+    "noneBody": "请让管理 Tilecast 的人员添加或开启队列。"
+  }
+}

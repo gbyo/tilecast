@@ -102,8 +102,11 @@ export const displayTokens = css`
     --tc-leading-tight: 1.02;
     --tc-leading-snug: 1.18;
     --tc-leading-body: 1.35;
-    --tc-tracking-display: -0.035em;
-    --tc-tracking-label: 0.08em;
+    /* Letter spacing is tuned for Geist. A library font keeps its own, so a
+       script face stays joined: the element sets the scale to 0. */
+    --tc-tracking-scale: 1;
+    --tc-tracking-display: calc(-0.035em * var(--tc-tracking-scale));
+    --tc-tracking-label: calc(0.08em * var(--tc-tracking-scale));
 
     --tc-space-1: clamp(2px, 0.8cqmin, 16px);
     --tc-space-2: clamp(4px, 1.6cqmin, 32px);
@@ -184,7 +187,7 @@ export const hostStyles = css`
     font-size: var(--tc-type-headline);
     font-weight: var(--tc-weight-strong);
     line-height: var(--tc-leading-snug);
-    letter-spacing: -0.02em;
+    letter-spacing: calc(-0.02em * var(--tc-tracking-scale));
   }
   .tc-title {
     font-size: var(--tc-type-title);
