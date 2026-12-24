@@ -28,11 +28,6 @@
       "audit": "অডিট লগ"
     },
     "filtersForTab": "{{tab}} ফিল্টার",
-    "moreFilters": "আরও ফিল্টার",
-    "advancedFilters": "উন্নত ফিল্টার",
-    "advancedFiltersActive": "উন্নত ফিল্টার, {{active}}টি সক্রিয়",
-    "advancedHint": "নির্দিষ্ট রিসোর্স ID দিয়ে ফিল্টার করুন।",
-    "clear": "মুছুন",
     "resourceId": "{{label}} ID",
     "filters": {
       "searchActivity": "অ্যাক্টিভিটি খুঁজুন",
@@ -187,6 +182,7 @@
         "hint": "শ্রেণিবদ্ধ করার জন্য এখনও পর্যাপ্ত তথ্য নেই"
       }
     },
+    "uptimeTitle": "ফ্লিট আপটাইম",
     "uptimeDescription": "একটি নির্দিষ্ট সময়সীমায় প্লেয়ারের সংযোগ ও প্লেব্যাকের সময়।",
     "metrics": {
       "confirmedPlayback": "স্ক্রিনের নিশ্চিত প্লেব্যাক",
@@ -385,11 +381,6 @@
       "endedUnexpectedly_other": "{{value}}টি অপ্রত্যাশিতভাবে শেষ হয়েছে"
     },
     "viewBreakdown": "{{dimension}} অনুযায়ী বিবরণ দেখুন",
-    "confirmedRecords_one": "{{count}}টি নিশ্চিত রেকর্ড",
-    "confirmedRecords_other": "{{count}}টি নিশ্চিত রেকর্ড",
-    "percentCompleted": "{{value}}% সম্পন্ন",
-    "failures_one": "{{count}}টি ব্যর্থতা",
-    "failures_other": "{{count}}টি ব্যর্থতা",
     "tableTitle": "প্লেব্যাক রেকর্ড",
     "headers": {
       "started": "শুরু হয়েছে",

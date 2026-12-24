@@ -31,17 +31,9 @@
     "card": {
       "actionsFor": "Acciones para {{name}}",
       "archive": "Archivar",
-      "archiveAsset": "Archivar {{name}}",
       "duplicate": "Duplicar",
-      "duplicateAsset": "Duplicar {{name}}",
       "editAsset": "Editar {{name}}",
-      "layoutUsage_many": " · {{count}} de diseños",
-      "layoutUsage_one": " · {{count}} diseño",
-      "layoutUsage_other": " · {{count}} diseños",
       "openMenu": "Abrir",
-      "playlistUsage_many": "{{count}} de listas de reproducción",
-      "playlistUsage_one": "{{count}} lista de reproducción",
-      "playlistUsage_other": "{{count}} listas de reproducción",
       "restoreToLibrary": "Restaurar a la biblioteca",
       "selectAsset": "Seleccionar {{name}}",
       "selectItem": "Seleccionar",
@@ -86,7 +78,10 @@
       "organizationFailed": "No se pudo actualizar la organización del recurso.",
       "statusField": "Estado",
       "tags": "Etiquetas",
-      "unfiled": "Sin carpeta"
+      "unfiled": "Sin carpeta",
+      "availability": "Disponibilidad",
+      "fileInfo": "Detalles del archivo",
+      "uploaded": "Subido"
     },
     "dialog": {
       "cannotUndo": "Esta acción no se puede deshacer."
@@ -97,7 +92,10 @@
       "chooseFiles": "Elegir archivos",
       "dropHint": "Arrastra imágenes o videos aquí, o elige archivos para empezar tu biblioteca.",
       "libraryTitle": "Aún no hay contenido multimedia",
-      "uploadRoles": "Un propietario, administrador o editor puede subir multimedia."
+      "uploadRoles": "Un propietario, administrador o editor puede subir multimedia.",
+      "filteredTitle": "No hay multimedia que coincida",
+      "filteredDescription": "Prueba otra búsqueda o borra los filtros.",
+      "clearSearchAndFilters": "Borrar búsqueda y filtros"
     },
     "errors": {
       "archiveFailed": "No se pudo archivar el elemento.",
@@ -120,6 +118,16 @@
       "viewArchive": "Archivo",
       "viewLabel": "Vista de la biblioteca",
       "viewLibrary": "Biblioteca"
+    },
+    "list": {
+      "columns": {
+        "name": "Nombre",
+        "type": "Tipo",
+        "size": "Tamaño",
+        "labels": "Organización",
+        "updated": "Actualizado",
+        "actions": "Acciones"
+      }
     },
     "manage": {
       "collectionsTitle": "Colecciones",
@@ -314,7 +322,7 @@
     "dialog": {
       "addContent": "Agregar contenido",
       "chooseContent": "Elegir contenido",
-      "chooseDescription": "Selecciona contenido existente o sube multimedia. Las apps se gestionan en su propia biblioteca.",
+      "chooseDescription": "Elija de su biblioteca o suba multimedia.",
       "closePicker": "Cerrar el selector de contenido",
       "createWidget": "Crear widget"
     },
@@ -1009,7 +1017,9 @@
         "custom": "Personalizado",
         "chooseSourceFirst": "Elige datos primero",
         "noFieldMatch": "Ningún campo coincide.",
-        "shared": "El plugin publica estos datos. Todos los widgets que los usan muestran los mismos registros; los demás ajustes solo se aplican a este widget."
+        "shared": "El plugin publica estos datos. Todos los widgets que los usan muestran los mismos registros; los demás ajustes solo se aplican a este widget.",
+        "firstDataset": "El primero ({{name}})",
+        "missingDataset": "{{name}} (ya no está disponible)"
       },
       "media": {
         "none": "Nada seleccionado",
@@ -1196,6 +1206,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Buscar tipos",
+      "noMatches": "Ningún tipo coincide con la búsqueda.",
+      "categories": {
+        "feeds": "Canales",
+        "structured": "Datos y tablas",
+        "information": "Información",
+        "live": "Información en directo"
+      },
       "backAll": "Todos los proveedores",
       "connectDescription": "Elige de dónde vienen los datos de este contenido. Permanecerás en este editor.",
       "createTitle": "Crear fuente de datos de {{label}}",
@@ -1312,8 +1330,7 @@
         "name": "Nombre",
         "provider": "Proveedor",
         "status": "Estado",
-        "updated": "Actualización",
-        "usedBy": "En uso por"
+        "updated": "Actualización"
       },
       "createButton": "Crear fuente de datos",
       "deleteDescription": "Los widgets que lean esta fuente de datos mostrarán su estado vacío. Esto no se puede deshacer.",
@@ -1327,11 +1344,21 @@
       "providerFilter": "Filtrar por proveedor de fuente de datos",
       "rowActions": "Acciones para {{name}}",
       "searchLabel": "Buscar fuentes de datos",
-      "sortLabel": "Ordenar por actualización",
-      "subtitle": "Conexiones reutilizables que obtienen, procesan y almacenan datos en caché.",
       "title": "Fuentes de datos",
-      "updatedButton": "Actualización",
-      "viewLink": "Ver"
+      "count_one": "{{count}} fuente de datos",
+      "count_many": "{{count}} fuentes de datos",
+      "count_other": "{{count}} fuentes de datos",
+      "createShort": "Crear",
+      "toolbarLabel": "Controles de la lista de fuentes de datos",
+      "filteredEmptyTitle": "No hay fuentes de datos que coincidan",
+      "filteredEmptyHint": "Prueba otra búsqueda u otro tipo.",
+      "clearFilters": "Borrar búsqueda y filtros",
+      "sort": {
+        "menuTitle": "Ordenar",
+        "updated": "Actualizadas recientemente",
+        "oldest": "Actualizadas hace más tiempo",
+        "buttonLabel": "Orden: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "Estándar AQI",

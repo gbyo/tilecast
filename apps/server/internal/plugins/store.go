@@ -198,7 +198,7 @@ func (s *Service) Store(ctx context.Context) (Store, error) {
 	}
 	items := []StoreEntry{}
 	for _, hosted := range s.hosted {
-		status, reported, err := reportedStatus(ctx, hosted)
+		status, reported, err := s.statusFor(ctx, hosted)
 		if err != nil {
 			return Store{}, err
 		}
@@ -340,7 +340,7 @@ func (s *Service) StoreEntry(ctx context.Context, id string) (StoreEntry, error)
 		if err != nil {
 			return StoreEntry{}, err
 		}
-		status, reported, err := reportedStatus(ctx, hosted)
+		status, reported, err := s.statusFor(ctx, hosted)
 		if err != nil {
 			return StoreEntry{}, err
 		}

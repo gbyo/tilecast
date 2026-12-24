@@ -229,7 +229,10 @@ export function ScreenFleetTable({
                 .join(" · ") || t("table.noDevice");
             return (
               <div className="min-w-0">
-                <div className="truncate">
+                <div
+                  className="truncate"
+                  title={screenPlayerLabel(row.original, t)}
+                >
                   {screenPlayerLabel(row.original, t)}
                   {row.original.playerVersion && (
                     <span className="2xl:hidden">
@@ -390,7 +393,7 @@ const columnLayout: Record<string, string> = {
   status: "w-[10rem]",
   playing: "w-[11rem]",
   location: "hidden w-[10rem] xl:table-cell",
-  platform: "w-[12rem]",
+  platform: "w-[15rem]",
   version: "hidden w-[7rem] 2xl:table-cell",
   lastSeen: "w-[6.5rem]",
   actions: "w-10",

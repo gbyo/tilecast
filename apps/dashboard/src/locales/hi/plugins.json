@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "प्लगइन्स",
-    "subtitle": "इस इंस्टॉलेशन में वैकल्पिक Tilecast सुविधाएँ और एकीकरण जोड़ें।",
     "addAction": "प्लगइन जोड़ें",
     "browseAction": "प्लगइन्स ब्राउज़ करें",
     "loadError": "प्लगइन्स लोड नहीं किये जा सके.",
@@ -44,7 +43,9 @@
     "emptyTitle": "कोई प्लगइन्स स्थापित नहीं है",
     "emptyDescription": "केवल वे वैकल्पिक सुविधाएँ जोड़ें जिनकी इस Tilecast स्थापना को आवश्यकता है।",
     "openAction": "खुला",
-    "openLabel": "{{name}} खोलें"
+    "openLabel": "{{name}} खोलें",
+    "count_one": "{{count}} प्लगइन इंस्टॉल है",
+    "count_other": "{{count}} प्लगइन इंस्टॉल हैं"
   },
   "status": {
     "attention": "ध्यान दें",
@@ -233,7 +234,8 @@
     "enabledLabel": "सक्षम",
     "enabledBadge": "सक्षम",
     "disabledBadge": "विकलांग",
-    "targetsSection": "लक्ष्य"
+    "targetsSection": "लक्ष्य",
+    "actionsFor": "{{name}} के लिए कार्रवाइयाँ"
   },
   "weekdays": {
     "sunday": {

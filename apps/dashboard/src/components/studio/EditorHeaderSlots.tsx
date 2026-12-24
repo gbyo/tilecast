@@ -9,8 +9,13 @@ import {
 import { createPortal } from "react-dom";
 
 type EditorHeaderState = {
+  back: HTMLElement | null;
   left: HTMLElement | null;
   right: HTMLElement | null;
+  setBack: (element: HTMLElement | null) => void;
+  /** An editor supplies its own Back control, so the shell draws none. */
+  hasBack: boolean;
+  setHasBack: (hasBack: boolean) => void;
   setLeft: (element: HTMLElement | null) => void;
   setRight: (element: HTMLElement | null) => void;
   rename: (() => void) | null;
@@ -27,12 +32,18 @@ const EditorHeaderContext = createContext<EditorHeaderState | null>(null);
  * slots and may name the resource it is editing.
  */
 export function EditorHeaderProvider({ children }: { children: ReactNode }) {
+  const [back, setBack] = useState<HTMLElement | null>(null);
+  const [hasBack, setHasBack] = useState(false);
   const [left, setLeft] = useState<HTMLElement | null>(null);
   const [right, setRight] = useState<HTMLElement | null>(null);
   const [rename, setRename] = useState<(() => void) | null>(null);
   const [title, setTitle] = useState<string | null>(null);
   const value = useMemo(
     () => ({
+      back,
+      setBack,
+      hasBack,
+      setHasBack,
       left,
       right,
       setLeft,
@@ -42,7 +53,7 @@ export function EditorHeaderProvider({ children }: { children: ReactNode }) {
       title,
       setTitle,
     }),
-    [left, right, rename, title],
+    [back, hasBack, left, right, rename, title],
   );
   return (
     <EditorHeaderContext.Provider value={value}>
@@ -90,16 +101,27 @@ export function useEditorHeaderTitle(title: string | null) {
  * embedding) it draws its own bar so the controls still exist.
  */
 export function EditorHeaderPortal({
+  back,
   left,
   right,
 }: {
-  left: ReactNode;
-  right: ReactNode;
+  /** Returns to where the author came from. Phones show it first. */
+  back?: ReactNode;
+  left?: ReactNode;
+  right?: ReactNode;
 }) {
   const context = useContext(EditorHeaderContext);
+  const setHasBack = context?.setHasBack;
+  const providesBack = Boolean(back);
+  useEffect(() => {
+    if (!setHasBack || !providesBack) return;
+    setHasBack(true);
+    return () => setHasBack(false);
+  }, [setHasBack, providesBack]);
   if (!context) {
     return (
       <div className="flex h-13 shrink-0 items-center gap-2 border-b bg-background pr-2.5 pl-3">
+        {back}
         {left}
         <div className="flex-1" />
         {right}
@@ -108,6 +130,7 @@ export function EditorHeaderPortal({
   }
   return (
     <>
+      {context.back && createPortal(back, context.back)}
       {context.left && createPortal(left, context.left)}
       {context.right && createPortal(right, context.right)}
     </>

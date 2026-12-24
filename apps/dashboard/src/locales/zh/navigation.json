@@ -32,6 +32,7 @@
   },
   "header": {
     "toggleNavigation": "切换导航栏",
+    "backTo": "返回{{name}}",
     "search": "搜索 Tilecast",
     "notifications": "通知",
     "notificationsWithCount_other": "通知，{{count}} 条待处理",

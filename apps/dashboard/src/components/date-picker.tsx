@@ -220,7 +220,7 @@ export function DateTimeInput({
     onChange(`${nextDate}T${timePart || "00:00"}`);
   };
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5">
+    <span className="flex flex-wrap items-center gap-1.5 sm:inline-flex">
       <DateInput
         id={id}
         value={datePart ?? ""}
@@ -260,7 +260,7 @@ export function DateTimeInput({
             datePart ? `${datePart}T${event.target.value || "00:00"}` : "",
           )
         }
-        className="w-36 shrink-0"
+        className="min-w-28 flex-1 sm:w-36 sm:flex-none"
       />
     </span>
   );

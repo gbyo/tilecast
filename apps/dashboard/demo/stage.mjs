@@ -74,5 +74,20 @@ self.fetch = (input, init) => {
   if (!isStaticRequest(request)) return Promise.resolve(Response.error())
   return staticFetch(request, { credentials: "omit", redirect: "error" })
 }
-` + worker,
+` +
+    worker +
+    `
+// MSW stops mocking once a page starts to unload, but that page can still send
+// requests. MSW leaves those unanswered, which would send them to Pages. This
+// listener runs after MSW's and refuses whatever nothing else answered. It
+// answers with a status because WebKit reports Response.error() as a page error.
+self.addEventListener("fetch", event => {
+  if (isStaticRequest(event.request)) return
+  try {
+    event.respondWith(new Response(null, { status: 503 }))
+  } catch {
+    // An earlier listener already answered.
+  }
+})
+`,
 );

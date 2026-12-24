@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
+import { cn } from "../lib/utils";
 import { CircleAlert, Plus, Puzzle } from "lucide-react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { PluginStoreEntry, PluginSummary } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { useConfirm } from "../components/ConfirmDialog";
-import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -98,21 +98,23 @@ export function PluginsPage() {
 
   return (
     <main className="grid gap-4">
-      <PageHeader
-        title={t("list.title")}
-        description={t("list.subtitle")}
-        actions={
-          installed.length > 0 || installedPackages.length > 0 ? (
-            <Link
-              to="/plugins/store"
-              className={buttonVariants({ variant: "default" })}
-            >
-              <Plus data-icon="inline-start" aria-hidden="true" />
-              {canInstall ? t("list.addAction") : t("list.browseAction")}
-            </Link>
-          ) : undefined
-        }
-      />
+      <h1 className="sr-only">{t("list.title")}</h1>
+      {(installed.length > 0 || installedPackages.length > 0) && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {t("list.count", {
+              count: installed.length + installedPackages.length,
+            })}
+          </p>
+          <Link
+            to="/plugins/store"
+            className={cn(buttonVariants({ variant: "default" }), "ml-auto")}
+          >
+            <Plus data-icon="inline-start" aria-hidden="true" />
+            {canInstall ? t("list.addAction") : t("list.browseAction")}
+          </Link>
+        </div>
+      )}
 
       {store.isError && (
         <Alert variant="destructive">
@@ -240,9 +242,11 @@ function InstalledPackageRow({ entry }: { entry: PluginStoreEntry }) {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{external.name}</ItemTitle>
-        <ItemDescription>{external.description}</ItemDescription>
+        <ItemDescription className="max-sm:line-clamp-none">
+          {external.description}
+        </ItemDescription>
       </ItemContent>
-      <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
+      <ItemFooter className="flex-wrap justify-start gap-2 text-sm text-muted-foreground">
         <PluginSourceBadge source={entry.source} />
         <span className="tabular-nums">
           {t("store.detail.version", {
@@ -269,9 +273,32 @@ function InstalledPlugin({ entry }: { entry: PluginStoreEntry }) {
       </ItemMedia>
       <ItemContent>
         <ItemTitle>{plugin.name}</ItemTitle>
-        <ItemDescription>{plugin.description}</ItemDescription>
+        <ItemDescription className="max-sm:line-clamp-none">
+          {plugin.description}
+        </ItemDescription>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          <span className="tabular-nums">{instanceSummary(plugin)}</span>
+          <span aria-hidden="true">·</span>
+          {statusKey === "status.attention" ? (
+            <Badge variant="outline">
+              <CircleAlert aria-hidden="true" />
+              {t(statusKey)}
+            </Badge>
+          ) : (
+            <span>{t(statusKey)}</span>
+          )}
+          {plugin.attention[0] && (
+            <span className="flex items-center gap-1">
+              {statusKey !== "status.attention" && (
+                <CircleAlert className="size-3.5" aria-hidden="true" />
+              )}
+              {plugin.attention[0].message}
+            </span>
+          )}
+        </div>
       </ItemContent>
-      <ItemActions>
+      {/* A phone row gives the description the full width. */}
+      <ItemActions className="max-sm:basis-full max-sm:justify-end">
         {hasStudioRoute(plugin.managementPath) && (
           <Link
             to={plugin.managementPath}
@@ -282,27 +309,6 @@ function InstalledPlugin({ entry }: { entry: PluginStoreEntry }) {
           </Link>
         )}
       </ItemActions>
-      <ItemFooter className="justify-start gap-2 text-sm text-muted-foreground">
-        <PluginSourceBadge source={entry.source} />
-        <span className="tabular-nums">{instanceSummary(plugin)}</span>
-        <span aria-hidden="true">·</span>
-        <Badge
-          variant={statusKey === "status.attention" ? "outline" : "secondary"}
-        >
-          {statusKey === "status.attention" && (
-            <CircleAlert aria-hidden="true" />
-          )}
-          {t(statusKey)}
-        </Badge>
-        {plugin.attention[0] && (
-          <span className="flex items-center gap-1 text-xs">
-            {statusKey !== "status.attention" && (
-              <CircleAlert className="size-3.5" aria-hidden="true" />
-            )}
-            {plugin.attention[0].message}
-          </span>
-        )}
-      </ItemFooter>
     </Item>
   );
 }

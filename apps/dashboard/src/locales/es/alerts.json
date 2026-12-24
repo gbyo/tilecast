@@ -2,12 +2,10 @@
   "campaigns": {
     "library": {
       "title": "Campañas",
-      "description": "Coordina publicaciones inmutables de contenido entre pantallas y grupos. Una publicación reutiliza el programador y nunca cambia lo que está en vivo hasta publicarse.",
       "loadError": "No se pudieron cargar las campañas.",
       "createButton": "Crea la campaña",
       "emptyTitle": "Sin campañas todavía",
       "emptyBody": "Crea una campaña para coordinar contenido y destinos en una sola publicación revisada.",
-      "noDescription": "Sin descripción",
       "blockCount_one": "{{count}} bloque",
       "blockCount_many": "{{count}} de bloques",
       "blockCount_other": "{{count}} bloques",
@@ -19,21 +17,23 @@
       "createDescription": "Ponle nombre a la campaña; los bloques y destinos siguen después.",
       "nameLabel": "Nombre",
       "creating": "Creando…",
-      "createSubmit": "Crea la campaña"
+      "createSubmit": "Crea la campaña",
+      "count_one": "{{count}} campaña",
+      "count_other": "{{count}} campañas",
+      "count_many": "{{count}} de campañas"
     },
     "editor": {
       "notFound": "Campaña no encontrada.",
-      "subtitle": "{{status}} · borrador {{revision}}. Los cambios siguen privados hasta que este borrador se envíe y publique.",
-      "preflightButton": "Verificación",
+      "subtitle": "{{status}} · Los cambios se emiten solo al publicar.",
+      "preflightButton": "Comprobar",
       "saveDraft": "Guarda el borrador",
-      "submitPublish": "Envía / publica",
+      "submitPublish": "Publicar",
       "archiveButton": "Archiva",
       "archiveTitle": "¿Archiva {{name}}?",
       "archiveBody": "Archivar detiene sus programaciones. No se puede deshacer.",
       "archiveConfirm": "Archiva la campaña",
-      "publishedNotice": "La campaña se envió o publicó. Revisa el estado del envío en Revisión de contenido.",
-      "draftTitle": "Definición del borrador",
-      "draftHint": "Cada campo forma parte de la próxima publicación inmutable de la campaña.",
+      "publishedNotice": "La campaña se envió o se publicó. Consulte su estado en Revisión de contenido.",
+      "draftTitle": "Detalles",
       "nameLabel": "Nombre",
       "timezoneLabel": "Zona horaria",
       "startLabel": "Inicio de la campaña",
@@ -41,8 +41,8 @@
       "endLabel": "Fin de la campaña",
       "endTimeLabel": "Hora de finalización de la campaña",
       "descriptionLabel": "Descripción",
-      "blocksTitle": "Bloques de contenido",
-      "blocksHint": "Los bloques se convierten en programaciones normales al publicarse su versión.",
+      "blocksTitle": "Contenido",
+      "blocksHint": "Cada bloque reproduce una lista o un diseño con su propia programación.",
       "scheduleTypes": {
         "oneTime": "Hora fija",
         "weekly": "Ventana semanal"
@@ -75,13 +75,13 @@
       "selectContent": "Elige el contenido",
       "addBlock": "Agrega el bloque",
       "destinationsTitle": "Destinos",
-      "destinationsHint": "Elige las pantallas o grupos que reciben esta publicación.",
+      "destinationsHint": "Las pantallas y grupos que reproducen esta campaña.",
       "destinationTypeLabel": "Tipo de destino",
       "destinationLabel": "Destino",
       "selectDestination": "Elige el destino",
       "addDestination": "Agrega el destino",
-      "preflightTitle": "Verificación",
-      "preflightHint": "La publicación revisa el contenido referenciado, las ventanas de programación y los miembros de destino antes de confirmar cambios.",
+      "preflightTitle": "Comprobación de publicación",
+      "preflightHint": "Comprueba el contenido, los horarios y las pantallas antes de cambiar nada.",
       "blockCount_one": "{{count}} bloque",
       "blockCount_many": "{{count}} de bloques",
       "blockCount_other": "{{count}} bloques",
@@ -90,8 +90,8 @@
       "destinationCount_other": "{{count}} destinos",
       "readySummary": "Listo: {{blocks}} para {{destinations}}.",
       "notReady": "La campaña aún no se puede publicar.",
-      "releasesTitle": "Historial de versiones",
-      "releasesHint": "Las versiones son inmutables. Restaurar una la devuelve al borrador para revisarla; nunca reescribe el historial.",
+      "releasesTitle": "Versiones",
+      "releasesHint": "Restaurar copia una versión en el borrador. Las versiones publicadas no cambian.",
       "releaseTitle": "Versión {{number}}",
       "releaseMeta": "{{status}} · {{date}}",
       "notPublished": "sin publicar",
@@ -100,10 +100,50 @@
       "screenCount_other": "{{count}} pantallas",
       "restoreDraft": "Restaura al borrador",
       "publicationsTitle": "Historial de publicaciones",
-      "publicationsHint": "El historial de despliegue es independiente del registro de auditoría. Restaurar crea un borrador; revertir crea una versión nueva.",
+      "publicationsHint": "Restaurar copia una en el borrador. Revertir la publica de nuevo como versión nueva.",
       "publicationMeta": "{{method}} · {{date}} · {{screens}}",
       "restoreAsDraft": "Restaura como borrador",
-      "rollbackToRelease": "Revierte a esta versión"
+      "rollbackToRelease": "Revierte a esta versión",
+      "preflightUnsaved": "Guarde el borrador para comprobarlo.",
+      "addBlockTitle": "Añadir un bloque",
+      "releasesEmpty": "Aún no se ha publicado nada.",
+      "issue": {
+        "error": "Error: {{message}}",
+        "warning": "Advertencia: {{message}}"
+      }
+    },
+    "status": {
+      "draft": "Borrador",
+      "scheduled": "Programada",
+      "live": "En emisión",
+      "ended": "Finalizada",
+      "archived": "Archivada"
+    },
+    "releaseStatus": {
+      "in_review": "En revisión",
+      "changes_requested": "Cambios solicitados",
+      "approved": "Aprobada",
+      "scheduled": "Programada",
+      "published": "Publicada",
+      "superseded": "Sustituida",
+      "cancelled": "Cancelada",
+      "publication_failed": "Error al publicar"
+    },
+    "method": {
+      "manual": "Publicación manual",
+      "automatic_after_approval": "Publicada tras la aprobación",
+      "scheduled": "Publicada según la programación",
+      "rollback": "Reversión",
+      "migration": "Migrada",
+      "backfill": "Añadida desde datos anteriores"
+    },
+    "toast": {
+      "created": "Campaña creada.",
+      "saved": "Borrador guardado.",
+      "published": "Campaña publicada.",
+      "restored": "Restaurada en el borrador.",
+      "rolledBack": "Publicación revertida.",
+      "archived": "Campaña archivada."
     }
   },
   "quickPresent": {

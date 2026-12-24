@@ -250,6 +250,9 @@ import { hasCapability } from "../auth/capabilities";
 // (12px inset + 46px wide) and the zoom bar at the bottom (12px inset + 32px
 // tall), each plus a 16px gap. Also the stage padding, so fit and layout agree.
 const STAGE_PADDING = { top: 48, right: 48, bottom: 60, left: 74 };
+// The stacked layout docks the tools along the top, so only the top is reserved
+// and the canvas can use the full width.
+const STACKED_STAGE_PADDING = { top: 72, right: 16, bottom: 60, left: 16 };
 // Reserve the floating desktop inspector (280px + 12px inset) and 28px
 // for the resize target and focus ring, even before a layer is selected.
 const DESKTOP_STAGE_PADDING_RIGHT = 320;
@@ -980,16 +983,17 @@ function LayoutEditor({ id }: { id: string }) {
       const viewport = getViewport();
       if (!viewport || !canvasWidth || !canvasHeight) return;
       if (!viewport.clientWidth || !viewport.clientHeight) return;
+      const padding = desktop ? STAGE_PADDING : STACKED_STAGE_PADDING;
       const rightPadding = desktop
         ? DESKTOP_STAGE_PADDING_RIGHT
-        : STAGE_PADDING.right;
+        : padding.right;
       const availW = Math.max(
         1,
-        viewport.clientWidth - STAGE_PADDING.left - rightPadding,
+        viewport.clientWidth - padding.left - rightPadding,
       );
       const availH = Math.max(
         1,
-        viewport.clientHeight - STAGE_PADDING.top - STAGE_PADDING.bottom,
+        viewport.clientHeight - padding.top - padding.bottom,
       );
       const fitValue = Math.max(
         MIN_ZOOM,
@@ -997,8 +1001,8 @@ function LayoutEditor({ id }: { id: string }) {
       );
       const next = {
         zoom: fitValue,
-        panX: STAGE_PADDING.left + (availW - canvasWidth * fitValue) / 2,
-        panY: STAGE_PADDING.top + (availH - canvasHeight * fitValue) / 2,
+        panX: padding.left + (availW - canvasWidth * fitValue) / 2,
+        panY: padding.top + (availH - canvasHeight * fitValue) / 2,
       };
       if (animate) animateViewport(next);
       else setViewport(next);
@@ -3224,7 +3228,8 @@ function LayoutEditor({ id }: { id: string }) {
             <SheetHeader className="sr-only">
               <SheetTitle>{t("editor.sectionLayers")}</SheetTitle>
             </SheetHeader>
-            {layersPanel}
+            {/* The heading's layer count stays clear of the close button. */}
+            <div className="[&>div:first-child]:pe-12">{layersPanel}</div>
           </SheetContent>
         </Sheet>
       )}
@@ -3916,14 +3921,12 @@ function LayoutEditor({ id }: { id: string }) {
               <DropdownMenuContent side="top" align="end" className="min-w-44">
                 <DropdownMenuItem onClick={() => setSnap((value) => !value)}>
                   <Magnet aria-hidden="true" />
-                  {t("editor.snapLabel")}:{" "}
                   {t(snap ? "editor.snapOn" : "editor.snapOff")}
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => setSafeArea((value) => !value)}
                 >
                   <SquareDashed aria-hidden="true" />
-                  {t("editor.safeAreaLabel")}:{" "}
                   {t(safeArea ? "editor.safeAreaOn" : "editor.safeAreaOff")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -4681,7 +4684,15 @@ function LayoutEditor({ id }: { id: string }) {
           </AlertDescription>
         </Alert>
       )}
-      <div className={cn("min-h-0 flex-1", !desktop && "min-h-[70vh]")}>
+      <div
+        className={cn(
+          "min-h-0 flex-1",
+          // The stacked layout has no fixed height for the stage to resolve
+          // against, so flex gives it the rest of the screen.
+          !desktop &&
+            "flex min-h-[70vh] flex-col [&>.layout-stage]:flex [&>.layout-stage]:flex-1 [&>.layout-stage]:flex-col [&_.layout-stage-scroll]:flex-1",
+        )}
+      >
         {stage}
       </div>
       {/* Keep the selected picker mounted until its generated Dialog completes closing. */}

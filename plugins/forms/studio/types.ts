@@ -130,7 +130,17 @@ export type FormDataSource = {
   workflow: FormWorkflow;
   views: FormView[];
   grantedCapabilities: FormCapability[];
+  // Every account may submit to the published form, without a grant for each user.
+  everyoneCanSubmit?: boolean;
+  // An account that has a draft or a response cannot start another one.
+  oneResponsePerPerson?: boolean;
 };
+
+/** Settings of who can respond. One that is left out does not change. */
+export type FormAudienceInput = Pick<
+  FormDataSource,
+  "everyoneCanSubmit" | "oneResponsePerPerson"
+>;
 
 // --- Studio 2C: views, outputs, access ---
 
@@ -185,6 +195,8 @@ export type FormOutputView = {
 
 export type FormOutputs = {
   views: FormOutputView[];
+  /** One entry for each choice question, with a record for each choice. */
+  results: FormOutputView[];
   lastSuccessAt?: string | null;
   nextRefreshAt?: string | null;
   usingCachedData: boolean;
@@ -213,7 +225,11 @@ export type CreateFormInput = {
   name: string;
   description: string;
   draftSchema: FormSchema;
+  preset?: FormPreset;
 };
+
+/** `poll`: no review, no views, and one response per person. */
+export type FormPreset = "poll";
 
 export type FormMetadataInput = { name: string; description: string };
 
@@ -261,6 +277,8 @@ export type FormRecordPage = {
   total: number;
   page: number;
   pageSize: number;
+  /** Records in each state for the same search, whatever the state filter. */
+  stateCounts?: Record<string, number>;
 };
 
 export type FormRecordEvent = {

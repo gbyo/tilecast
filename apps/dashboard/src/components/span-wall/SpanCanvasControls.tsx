@@ -23,7 +23,7 @@ export function SpanCanvasControls({
 }) {
   const { t } = useTranslation("layouts");
   const sizeField = (key: keyof SpanCanvas, label: string) => (
-    <Field className="w-44">
+    <Field className="w-44 max-sm:w-auto max-sm:flex-1 max-sm:basis-2/5">
       <FieldLabel htmlFor={`span-canvas-${key}`}>{label}</FieldLabel>
       <InputGroup>
         <InputGroupInput

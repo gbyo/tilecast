@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,7 +15,7 @@ import (
 )
 
 // RebuildProjection recomputes the cached typed-dataset payload for a form (one dataset per
-// saved view) and invalidates affected manifests. Only records that are both in a view's
+// saved view, then the results of each choice question) and invalidates affected manifests. Only records that are both in a view's
 // included states and output-eligible reach the payload, so unapproved records and their
 // attachments never enter a manifest. Time-window filtering is applied at projection time and the
 // refresh state is rescheduled to the next boundary so signage updates without a Player round trip
@@ -26,16 +27,26 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
+	// Rebuilds of one form take turns. Otherwise a rebuild that read before another response arrived
+	// could write last and leave that response out.
+	if err := s.syncConfiguration(ctx, tx, formID, nil); err != nil {
+		return err
+	}
 	views, err := s.listViews(ctx, tx, formID)
 	if err != nil {
 		return err
 	}
-	fieldTypes, fieldLabels, err := s.outputFieldMaps(ctx, tx, formID)
+	schema, specs, err := s.publishedOutput(ctx, tx, formID)
 	if err != nil {
 		return err
 	}
 
-	now := time.Now().UTC()
+	// One time for every filter and for the next wake, taken after the lock. now() is when the
+	// transaction began, so a date that passed during the wait would count as neither.
+	var now time.Time
+	if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+		return err
+	}
 	var nextBoundary *time.Time
 	noteBoundary := func(candidate *time.Time) {
 		if candidate == nil || !candidate.After(now) {
@@ -49,26 +60,35 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 
 	payload := plugin.TypedDatasetPayload{Datasets: []plugin.TypedDataset{}}
 	for _, view := range views {
-		dataset, err := s.projectView(ctx, tx, formID, view, fieldTypes, fieldLabels, now, noteBoundary)
+		dataset, err := s.projectView(ctx, tx, formID, view, specs, now, noteBoundary)
 		if err != nil {
 			return err
 		}
 		payload.Datasets = append(payload.Datasets, dataset)
 	}
-
-	// Schedule a wake at the next expiry among eligible records so the worker can auto-expire them
-	// even when no view carries a relative time filter.
-	var nextExpiry *time.Time
-	if err := tx.QueryRow(ctx, `SELECT min(expires_at) FROM form_records
-		WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible AND expires_at IS NOT NULL AND expires_at>now()`, formID).Scan(&nextExpiry); err != nil {
+	// Results come after the views, because a Widget that names no dataset reads the first one.
+	results, err := s.projectResults(ctx, tx, formID, schema, len(views), now)
+	if err != nil {
 		return err
 	}
+	payload.Datasets = append(payload.Datasets, results...)
+
+	// Schedule a wake at the next start or end among eligible records, so the worker can expire
+	// them and results count them on time even when no view includes them.
+	var nextStart, nextExpiry *time.Time
+	var ready int
+	if err := tx.QueryRow(ctx, `SELECT min(display_at) FILTER (WHERE display_at>$2), min(expires_at) FILTER (WHERE expires_at>$2),
+			count(*) FILTER (WHERE (display_at IS NULL OR display_at<=$2) AND (expires_at IS NULL OR expires_at>$2))
+		FROM form_records WHERE data_source_id=$1 AND deleted_at IS NULL AND eligible`, formID, now).Scan(&nextStart, &nextExpiry, &ready); err != nil {
+		return err
+	}
+	noteBoundary(nextStart)
 	noteBoundary(nextExpiry)
 
 	if err := s.host.DataSources.WriteProjectionInTx(ctx, tx, formID, plugin.ProjectionWrite{
-		Payload:      payload,
-		DatasetCount: len(payload.Datasets),
-		NextRefresh:  nextBoundary,
+		Payload:     payload,
+		ItemCount:   ready,
+		NextRefresh: nextBoundary,
 	}); err != nil {
 		return err
 	}
@@ -85,41 +105,47 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 	return nil
 }
 
-// outputFieldMaps returns the key→type and key→label maps for a form's output fields, derived from
-// its published revision (empty when nothing is published yet).
-func (s *Service) outputFieldMaps(ctx context.Context, q rowQuerier, formID uuid.UUID) (map[string]string, map[string]string, error) {
-	fieldTypes := map[string]string{}
-	fieldLabels := map[string]string{}
+// publishedOutput returns a form's published questions and its output fields in form order. A form
+// without a published revision has neither.
+func (s *Service) publishedOutput(ctx context.Context, q rowQuerier, formID uuid.UUID) (FormSchema, []FormFieldSpec, error) {
 	revision, err := s.loadPublishedRevision(ctx, q, formID)
+	if errors.Is(err, ErrNotFound) {
+		return FormSchema{}, nil, nil
+	}
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return fieldTypes, fieldLabels, nil
+		return FormSchema{}, nil, err
+	}
+	return revision.Schema, outputFieldSpecs(revision.Schema), nil
+}
+
+// viewOutputKeys resolves the fields a view's dataset carries. A selected field that the form has not
+// published yet is left out. An automatic view takes the form's
+// own fields first, then the synthetic record fields, up to the most one dataset can carry.
+func viewOutputKeys(view View, specs []FormFieldSpec) []string {
+	available := specKeys(specs)
+	if len(view.OutputFields) == 0 {
+		return available[:min(len(available), maxViewOutputFields)]
+	}
+	keys := make([]string, 0, len(view.OutputFields))
+	for _, key := range view.OutputFields {
+		if slices.Contains(available, key) {
+			keys = append(keys, key)
 		}
-		return nil, nil, err
 	}
-	for _, spec := range outputFieldSpecs(revision.Schema) {
-		fieldTypes[spec.Key] = spec.Type
-		fieldLabels[spec.Key] = spec.Label
-	}
-	return fieldTypes, fieldLabels, nil
+	return keys
 }
 
 // projectView builds one typed dataset for a saved view. noteBoundary is called with every future
 // display/expiry timestamp among candidate records so the caller can schedule the next rebuild.
-func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, fieldTypes, fieldLabels map[string]string, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
-	dataset := plugin.TypedDataset{ID: view.Key, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
-	outputFields := view.OutputFields
-	if len(outputFields) == 0 {
-		// Default to every available field, in a stable order.
-		keys := make([]string, 0, len(fieldTypes))
-		for key := range fieldTypes {
-			keys = append(keys, key)
-		}
-		sort.Strings(keys)
-		outputFields = keys
+func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, specs []FormFieldSpec, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
+	dataset := plugin.TypedDataset{ID: view.Key, Label: view.Name, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
+	outputFields := viewOutputKeys(view, specs)
+	byKey := make(map[string]FormFieldSpec, len(specs))
+	for _, spec := range specs {
+		byKey[spec.Key] = spec
 	}
 	for _, key := range outputFields {
-		dataset.Fields = append(dataset.Fields, plugin.DataSourceField{Key: key, Label: fieldLabels[key], Type: fieldTypes[key]})
+		dataset.Fields = append(dataset.Fields, byKey[key].dataSourceField())
 	}
 
 	// Candidate records: in the view's included states AND output-eligible. This is the safety
@@ -205,6 +231,17 @@ func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUI
 
 	filtered := candidates[:0]
 	for _, c := range candidates {
+		// A response shows only between its own dates, whatever the view filters. The worker moves
+		// an overdue response to the expired state, but a workflow may not have that state. A view
+		// that includes the expired state shows what already ended on purpose.
+		noteBoundary(c.displayAt)
+		noteBoundary(c.expiresAt)
+		if c.displayAt != nil && c.displayAt.After(now) {
+			continue
+		}
+		if c.expiresAt != nil && !c.expiresAt.After(now) && c.state != expiredStateKey {
+			continue
+		}
 		// Record every future window boundary so the worker can reschedule a rebuild.
 		if view.TimeFilter.Enabled {
 			if view.TimeFilter.StartBeforeNow && view.TimeFilter.StartField != "" {

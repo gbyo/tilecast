@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "仅适用于未来处理"
   },
-  "fallback": {
-    "configureSetting": "配置{{title}}为Tilecast。"
-  },
   "shell": {
     "sectionsLabel": "设置部分",
     "sectionLabel": "设置部分",
@@ -1047,7 +1044,7 @@
         "description": "当您不看 Studio 时，Tilecast 会告诉您什么。"
       },
       "appearance": {
-        "title": "外观"
+        "title": "密度与动效"
       },
       "dates": {
         "title": "日期和表格"
@@ -1081,8 +1078,6 @@
     "loading": "正在加载设置...",
     "loadError": "无法加载设置。",
     "leaveWarning": "保留未保存的更改设置吗？",
-    "leaveSectionTitle": "此部分有未保存的更改。保留它们并打开另一个“设置”部分？",
-    "leaveSectionAction": "放弃更改",
     "saved": "设置已保存。",
     "conflict": "这些设置在其他地方发生了变化。保存前重新加载最新设置。",
     "reviewQueue": {
@@ -1217,7 +1212,6 @@
     "create": "创建备份",
     "lastSuccessful": "上次成功备份：",
     "nextScheduled": "· 下一个预定：{{date}}",
-    "available": "可用备份",
     "availableHint": "在依赖存档或开始还原之前验证存档。",
     "empty": "无备份",
     "emptyHint": "尚未创建任何备份。",
@@ -1240,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "只有所有者可以管理集成令牌。",
-    "title": "集成代币",
-    "description": "授予选定的集成而不共享 Studio 密码。",
     "secretNotice": "<strong> 立即复制此令牌。</strong> 显示一次。",
     "copied": "我已经复制了",
     "loading": "正在加载令牌...",
     "tokensLoadError": "令牌数据加载失败。",
     "empty": "没有代币",
-    "emptyHint": "不存在集成令牌。",
     "revokeTitle": "撤销“{{name}}”？",
     "revokeBody": "任何使用它的东西都会立即停止工作，并且撤销的令牌无法重新启用。",
     "revokeAction": "撤销",
@@ -1290,7 +1281,8 @@
     "creating": "创造……",
     "createAction": "创建代币",
     "created": "创建集成令牌。",
-    "revoked": "集成令牌已撤销。"
+    "revoked": "集成令牌已撤销。",
+    "count_other": "{{count}} 个令牌"
   },
   "locations": {
     "searchLabel": "搜索地点",
@@ -1394,8 +1386,6 @@
       "deployments": "部署",
       "releases": "发布",
       "workspaceViews": "Player 更新视图",
-      "fleetCount": "{{count}} 屏幕",
-      "fleetCount_other": "{{count}} 屏幕",
       "targetCount": "{{count}} 屏幕",
       "targetCount_other": "{{count}} 屏幕",
       "selectedCount": "{{count}} 屏幕已选择",
@@ -1890,12 +1880,10 @@
     "deleted": "演示网络已删除。",
     "saveError": "无法保存演示网络。",
     "manageOnly": "管理演示网络需要管理演示网络功能和对每个屏幕的访问权限。",
-    "title": "用于本地演示的临时 Wi-Fi",
     "description": "仅当 AirPlay 会话需要 Wi-Fi 时，Presentation Networks 才允许受支持的 Linux 播放器加入 Wi-Fi。以太网仍然是 Tilecast 流量、下载和组视频扇出的正常路径。",
     "credentialsUnavailable": "凭据在此服务器上不可用。",
     "credentialsHint": "在保存网络之前配置演示网络加密密钥。",
     "loadError": "无法加载演示网络。",
-    "listTitle": "演示网络",
     "listHint": "凭证是只写的。在不输入新凭据的情况下编辑网络会保留已保存的凭据。",
     "add": "添加网络",
     "loading": "正在加载演示网络...",
@@ -2082,7 +2070,9 @@
       "applyAction": "应用导入的设置",
       "imported": "已导入设置。",
       "noDocument": "在验证之前选择一个设置文件。",
-      "invalidDocument": "该文件不是 Tilecast 设置导出。"
+      "invalidDocument": "该文件不是 Tilecast 设置导出。",
+      "chooseFile": "选择文件",
+      "noFile": "未选择文件"
     }
   },
   "fonts": {

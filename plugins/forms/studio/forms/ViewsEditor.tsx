@@ -213,7 +213,8 @@ function ViewList({
       ) : (
         <div className="overflow-x-auto rounded-xl border border-border">
           <Table className="w-full text-sm">
-            <TableHeader>
+            {/* A phone shows each view as a stacked row. */}
+            <TableHeader className="max-sm:sr-only">
               <TableRow className="border-b border-border text-left text-xs text-muted-foreground">
                 <TableHead scope="col" className="px-3 py-2 font-medium">
                   {t("views.tableName")}
@@ -233,17 +234,19 @@ function ViewList({
               {form.views.map((view) => (
                 <TableRow
                   key={view.id}
-                  className="border-b border-border last:border-0"
+                  className="border-b border-border last:border-0 max-sm:grid max-sm:py-2"
                 >
-                  <TableCell className="px-3 py-2">{view.name}</TableCell>
-                  <TableCell className="px-3 py-2">
+                  <TableCell className="px-3 py-2 max-sm:py-0.5 max-sm:font-medium max-sm:whitespace-normal">
+                    {view.name}
+                  </TableCell>
+                  <TableCell className="px-3 py-2 max-sm:py-0.5 max-sm:whitespace-normal">
                     <code className="text-xs">{view.key}</code>
                   </TableCell>
-                  <TableCell className="px-3 py-2">
+                  <TableCell className="px-3 py-2 max-sm:py-0.5 max-sm:whitespace-normal">
                     {view.includedStates.join(", ") || "—"}
                   </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <div className="flex flex-wrap justify-end gap-1">
+                  <TableCell className="px-3 py-2 max-sm:py-0.5 max-sm:whitespace-normal">
+                    <div className="flex flex-wrap justify-end gap-1 max-sm:justify-start max-sm:-ms-3">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -426,21 +429,26 @@ function ViewForm({
             }
           />
         </Field>
-        <Field>
-          <FieldLabel htmlFor="form-view-position">
-            {t("views.orderLabel")}
-          </FieldLabel>
-          <Input
-            id="form-view-position"
-            type="number"
-            value={String(draft.position)}
-            onChange={(e) => update({ position: Number(e.target.value) || 0 })}
-          />
-        </Field>
+        {/* The Server puts a new view after the others. */}
+        {!isNew && (
+          <Field>
+            <FieldLabel htmlFor="form-view-position">
+              {t("views.orderLabel")}
+            </FieldLabel>
+            <Input
+              id="form-view-position"
+              type="number"
+              value={String(draft.position)}
+              onChange={(e) =>
+                update({ position: Number(e.target.value) || 0 })
+              }
+            />
+          </Field>
+        )}
       </div>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">
-        <FieldLegend variant="label" className="mb-0">
+        <FieldLegend variant="label" className="mb-2">
           {t("views.statesLegend")}
         </FieldLegend>
         <div className="flex flex-wrap gap-2">
@@ -467,7 +475,7 @@ function ViewForm({
       </FieldSet>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">
-        <FieldLegend variant="label" className="mb-0">
+        <FieldLegend variant="label" className="mb-2">
           {t("views.fieldsLegend")}
         </FieldLegend>
         <div>
@@ -563,7 +571,7 @@ function ViewForm({
       </FieldSet>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">
-        <FieldLegend variant="label" className="mb-0">
+        <FieldLegend variant="label" className="mb-2">
           {t("views.filtersLegend")}
         </FieldLegend>
         {draft.fieldFilters.map((filter, index) => {
@@ -684,7 +692,7 @@ function ViewForm({
       </FieldSet>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">
-        <FieldLegend variant="label" className="mb-0">
+        <FieldLegend variant="label" className="mb-2">
           {t("views.sortLegend")}
         </FieldLegend>
         {draft.sort.map((rule, index) => (
@@ -771,7 +779,7 @@ function ViewForm({
       </FieldSet>
 
       <FieldSet className="grid gap-3 rounded-xl border border-border p-4">
-        <FieldLegend variant="label" className="mb-0">
+        <FieldLegend variant="label" className="mb-2">
           {t("views.timeLegend")}
         </FieldLegend>
         <Field orientation="horizontal" className="items-center">

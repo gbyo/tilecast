@@ -229,12 +229,14 @@ resource so ordinary Widget and Layout projection can consume approved views.
 The plugin owns immutable published revisions, submissions, record history and
 comments, saved views, per-form grants, and image attachments. It projects
 approved output into `data_source_refresh_states.cached_payload` and invalidates
-affected manifests through the normal Data Source path. The Player therefore
+affected manifests through the normal Data Source path. Each saved view and the
+results of each choice question are one dataset. The Player therefore
 needs no Forms-specific renderer or protocol.
 
 Published revisions remain immutable. The Server enforces per-form grants.
 Unapproved records and their attachments never enter a manifest, and form
-attachments are not selectable as ordinary public Media.
+attachments are not selectable as ordinary public Media. A Player gets an
+attachment only while the current projection names it.
 
 Compatibility is evaluated per assigned presentation across direct assignments, groups, schedules, Layout and playlist dependencies, and takeovers. A future catalog capability does not affect existing content unless an assigned presentation requires it. The presentation-catalog fingerprint is generated from embedded definition files, definition versions and schemas, templates, and the compiler version; catalog changes increment manifest versions and ETags.
 

@@ -1,15 +1,15 @@
 {
   "count": {
     "items_one": "{{count}} item",
-    "items_other": "{{count}} items"
+    "items_other": "{{count}} items",
+    "playlists_one": "{{count}} playlist",
+    "playlists_other": "{{count}} playlists"
   },
   "units": {
     "secondsShort": "s"
   },
   "library": {
     "title": "Playlists",
-    "noDescription": "No description",
-    "subtitle": "Find, preview, and organize fullscreen playback for your screens.",
     "loadError": "Playlists could not be loaded.",
     "create": "Create playlist",
     "searchLabel": "Search playlists",
@@ -26,13 +26,8 @@
     "noMatchTitle": "No matching playlists",
     "noMatchDescription": "Try a different search or clear the playlist filter.",
     "clearFilters": "Clear filters",
-    "openPlaylist": "Open {{name}}",
-    "tagDrivenBadge": "Tag-driven playlist",
-    "revision": "Revision {{revision}}",
     "status": {
-      "empty": "Empty",
-      "tag": "Tag-driven",
-      "standard": "Standard"
+      "tag": "Tag-driven"
     },
     "filters": {
       "all": "All playlists",
@@ -62,7 +57,13 @@
       "open": "Open playlist",
       "duplicate": "Duplicate"
     },
-    "actionsFor": "Actions for {{name}}"
+    "actionsFor": "Actions for {{name}}",
+    "columns": {
+      "name": "Name",
+      "items": "Items",
+      "updated": "Updated",
+      "actions": "Actions"
+    }
   },
   "preview": {
     "preparingWidget": "Preparing Widget…",
@@ -365,7 +366,6 @@
     "emptyTagDescription": "No ready media currently matches this playlist’s tags.",
     "emptyManualDescription": "Add ready images, videos, Widgets, or Layouts to begin playback.",
     "listLabel": "Playlist content timeline",
-    "totalDuration": "Total playlist duration",
     "overrideBadge": "Override",
     "audioOn": "Audio on",
     "audioOff": "Audio off",
@@ -395,7 +395,6 @@
     "noRevisionsHint": "Revisions will appear here after the playlist is saved.",
     "panelLabel": "Playlist revision history",
     "revision": "Revision {{revision}}",
-    "revisionCurrent": "Revision {{revision}} (current)",
     "revisionMeta": "{{date}} · {{items}}",
     "deletedSince_one": "{{count}} deleted since",
     "deletedSince_other": "{{count}} deleted since",

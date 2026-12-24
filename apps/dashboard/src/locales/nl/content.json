@@ -28,15 +28,9 @@
     "card": {
       "actionsFor": "Acties voor {{name}}",
       "archive": "Archiveren",
-      "archiveAsset": "{{name}} archiveren",
       "duplicate": "Dupliceren",
-      "duplicateAsset": "Dupliceer {{name}}",
       "editAsset": "Bewerk {{name}}",
-      "layoutUsage_one": " · {{count}}-indeling",
-      "layoutUsage_other": " · {{count}}-indelingen",
       "openMenu": "Openen",
-      "playlistUsage_one": "{{count}}-afspeellijst",
-      "playlistUsage_other": "{{count}}-afspeellijsten",
       "restoreToLibrary": "Herstellen naar bibliotheek",
       "selectAsset": "Selecteer {{name}}",
       "selectItem": "Selecteer",
@@ -81,7 +75,10 @@
       "organizationFailed": "Kan de itemorganisatie niet bijwerken.",
       "statusField": "Status",
       "tags": "Labels",
-      "unfiled": "Niet-gearchiveerd"
+      "unfiled": "Niet-gearchiveerd",
+      "availability": "Beschikbaarheid",
+      "fileInfo": "Bestandsgegevens",
+      "uploaded": "Geüpload"
     },
     "dialog": {
       "cannotUndo": "Dit kan niet ongedaan worden gemaakt."
@@ -92,7 +89,10 @@
       "chooseFiles": "Kies bestanden",
       "dropHint": "Sleep afbeeldingen of video's hierheen, of kies bestanden om uw bibliotheek te beginnen.",
       "libraryTitle": "Nog geen media",
-      "uploadRoles": "Een eigenaar, beheerder of redacteur kan media uploaden."
+      "uploadRoles": "Een eigenaar, beheerder of redacteur kan media uploaden.",
+      "filteredTitle": "Geen overeenkomende media",
+      "filteredDescription": "Probeer een andere zoekopdracht of wis de filters.",
+      "clearSearchAndFilters": "Zoekopdracht en filters wissen"
     },
     "errors": {
       "archiveFailed": "Kan het item niet archiveren.",
@@ -113,6 +113,16 @@
       "viewArchive": "Archief",
       "viewLabel": "Bibliotheekweergave",
       "viewLibrary": "Bibliotheek"
+    },
+    "list": {
+      "columns": {
+        "name": "Naam",
+        "type": "Type",
+        "size": "Grootte",
+        "labels": "Organisatie",
+        "updated": "Bijgewerkt",
+        "actions": "Acties"
+      }
     },
     "manage": {
       "collectionsTitle": "Collecties",
@@ -304,7 +314,7 @@
     "dialog": {
       "addContent": "Voeg inhoud toe",
       "chooseContent": "Kies inhoud",
-      "chooseDescription": "Selecteer bestaande inhoud of upload media. Apps worden beheerd in hun eigen bibliotheek.",
+      "chooseDescription": "Kies uit uw bibliotheek of upload media.",
       "closePicker": "Sluit de inhoudkiezer",
       "createWidget": "Widget maken"
     },
@@ -978,7 +988,9 @@
         "custom": "Aangepast",
         "chooseSourceFirst": "Kies eerst gegevens",
         "noFieldMatch": "Geen overeenkomende velden.",
-        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget."
+        "shared": "De plug-in publiceert deze gegevens. Elke widget die ze gebruikt, toont dezelfde records; de andere instellingen gelden alleen voor deze widget.",
+        "firstDataset": "De eerste ({{name}})",
+        "missingDataset": "{{name}} (niet meer beschikbaar)"
       },
       "media": {
         "none": "Geen geselecteerd",
@@ -1162,6 +1174,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Typen zoeken",
+      "noMatches": "Geen typen komen overeen met uw zoekopdracht.",
+      "categories": {
+        "feeds": "Feeds",
+        "structured": "Gegevens en tabellen",
+        "information": "Informatie",
+        "live": "Actuele informatie"
+      },
       "backAll": "Alle aanbieders",
       "connectDescription": "Kies waar de gegevens van deze inhoud vandaan komen. Je blijft in deze editor.",
       "createTitle": "Maak een {{label}}-gegevensbron",
@@ -1275,8 +1295,7 @@
         "name": "Naam",
         "provider": "Aanbieder",
         "status": "Status",
-        "updated": "Bijgewerkt",
-        "usedBy": "Gebruikt door"
+        "updated": "Bijgewerkt"
       },
       "createButton": "Gegevensbron maken",
       "deleteDescription": "Als Widgets deze gegevensbron leest, wordt de lege status weergegeven. Dit kan niet ongedaan worden gemaakt.",
@@ -1290,11 +1309,20 @@
       "providerFilter": "Filter op gegevensbronprovider",
       "rowActions": "Acties voor {{name}}",
       "searchLabel": "Zoek gegevensbronnen",
-      "sortLabel": "Sorteer op bijgewerkt",
-      "subtitle": "Herbruikbare verbindingen die gegevens ophalen, parseren en in de cache opslaan.",
       "title": "Gegevensbronnen",
-      "updatedButton": "Bijgewerkt",
-      "viewLink": "Bekijk"
+      "count_one": "{{count}} gegevensbron",
+      "count_other": "{{count}} gegevensbronnen",
+      "createShort": "Maken",
+      "toolbarLabel": "Bediening van de lijst met gegevensbronnen",
+      "filteredEmptyTitle": "Geen overeenkomende gegevensbronnen",
+      "filteredEmptyHint": "Probeer een andere zoekopdracht of een ander type.",
+      "clearFilters": "Zoekopdracht en filters wissen",
+      "sort": {
+        "menuTitle": "Sorteren",
+        "updated": "Recent bijgewerkt",
+        "oldest": "Minst recent bijgewerkt",
+        "buttonLabel": "Sorteren: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "AQI-standaard",

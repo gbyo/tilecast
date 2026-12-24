@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "插件",
-    "subtitle": "为此安装添加可选的 Tilecast 功能和集成。",
     "addAction": "添加插件",
     "browseAction": "浏览插件",
     "loadError": "无法加载插件。",
@@ -42,7 +41,8 @@
     "emptyTitle": "尚未安装插件",
     "emptyDescription": "只添加此 Tilecast 安装需要的可选功能。",
     "openAction": "打开",
-    "openLabel": "打开 {{name}}"
+    "openLabel": "打开 {{name}}",
+    "count_other": "已安装 {{count}} 个插件"
   },
   "status": {
     "attention": "需要注意",
@@ -230,7 +230,8 @@
     "enabledLabel": "已启用",
     "enabledBadge": "已启用",
     "disabledBadge": "已禁用",
-    "targetsSection": "目标"
+    "targetsSection": "目标",
+    "actionsFor": "{{name}} 的操作"
   },
   "weekdays": {
     "sunday": {

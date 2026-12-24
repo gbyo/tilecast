@@ -13845,12 +13845,12 @@ paths:
   /api/v1/forms:
     get:
       operationId: listForms
-      description: Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created or hold a grant on. Backs the Forms portal and operator navigation.
+      description: Returns every Form Data Source the current user can access, each with name, description, published revision number, the caller's effective capabilities, and the caller's own submission counts (drafts, submitted, changes requested). A global Owner sees all forms; everyone else sees forms they created, hold a grant on, or that are published and open to every account. Backs the Forms portal and operator navigation.
       responses:
         "200": { description: Accessible Form summaries under data.items }
     post:
       operationId: createForm
-      description: Creates a Form Data Source (a Data Source provider). The server publishes the supplied draft schema as the form's first immutable revision and the creator becomes its manager. Requires the editor+ global role.
+      description: Creates a Form Data Source (a Data Source provider). The form is an unpublished draft that accepts no submissions until publishForm runs; the draft schema may have no fields. The creator becomes its manager. Requires the editor+ global role.
       requestBody:
         required: true
         content:
@@ -13862,12 +13862,13 @@ paths:
                 name: { type: string }
                 description: { type: string }
                 draftSchema: { type: object, additionalProperties: true }
+                preset:
+                  type: string
+                  enum: [poll]
+                  description: "What the form starts with. `poll` starts without review, without views, and with one response for each person, so Widgets get only the results of its choice questions. Without a preset, responses are reviewed and one view publishes the approved ones."
       responses:
-        "201":
-          {
-            description: Form Data Source created with its first published revision,
-          }
-        "422": { description: "Name, description, or schema rejected" }
+        "201": { description: Form Data Source created as an unpublished draft }
+        "422": { description: "Name, description, schema, or preset rejected" }
   /api/v1/data-sources/{id}/form:
     get:
       operationId: getForm
@@ -13907,6 +13908,72 @@ paths:
         "200": { description: Refreshed Form detail }
         "403": { description: Manage capability required }
         "422": { description: Name or description rejected }
+    delete:
+      operationId: deleteForm
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      description: Soft-deletes a form. Its submissions leave every list, inbox, and output, and stay in the database. A form that a Widget or Layout uses is refused, and the error names them. Requires the manage capability.
+      responses:
+        "204": { description: Form deleted }
+        "403": { description: Manage capability required }
+        "404": { description: Form not found }
+        "409": { description: A Widget or Layout uses the form }
+  /api/v1/data-sources/{id}/form/duplicate:
+    post:
+      operationId: duplicateForm
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      description: Copies a form's description, draft schema, workflow, and saved views into a new unpublished form that the caller owns. Submissions, published revisions, grants, and open access are not copied. Requires the manage capability on the form and the editor+ global role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201": { description: Form detail of the new draft }
+        "403":
+          {
+            description: Manage capability and the editor+ global role required,
+          }
+        "422": { description: Name rejected }
+  /api/v1/data-sources/{id}/form/audience:
+    put:
+      operationId: updateFormAudience
+      parameters:
+        - {
+            name: id,
+            in: path,
+            required: true,
+            schema: { type: string, format: uuid },
+          }
+      description: Sets who can respond to a form and how often. While `everyoneCanSubmit` is true and the form is published, each signed-in account has the submit capability and sees only its own submissions. Closing the form keeps the grants of individual users. While `oneResponsePerPerson` is true, an account that has a draft or a response cannot start another one. Existing responses stay. A setting that is left out does not change. Requires the manage capability.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                everyoneCanSubmit: { type: boolean }
+                oneResponsePerPerson: { type: boolean }
+      responses:
+        "200": { description: Refreshed Form detail }
+        "403": { description: Manage capability required }
+        "422": { description: No setting was sent }
   /api/v1/data-sources/{id}/form/draft:
     patch:
       operationId: updateFormDraft
@@ -13941,7 +14008,7 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Snapshots the current draft into a new immutable revision after conservative compatibility checks (a previously published output field cannot be removed or change its output type). Existing submissions remain tied to their original revisions. Requires the manage capability.
+      description: Snapshots the current draft into a new immutable revision after compatibility checks. A field that a Widget, a Layout, or a saved view uses cannot be removed, and a field key cannot take another output type than an earlier revision gave it. Saved views without selected output fields include new fields. Existing submissions remain tied to their original revisions. Requires the manage capability.
       responses:
         "200": { description: The newly published revision }
         "403": { description: Manage capability required }
@@ -13998,7 +14065,7 @@ paths:
       responses:
         "200":
           {
-            description: "Paginated record page (items, total, page, pageSize)",
+            description: "Paginated record page (items, total, page, pageSize, stateCounts). stateCounts maps each state key to its number of records for the caller and the search, whatever the states filter.",
           }
         "403": { description: No visibility into this form's records }
     post:
@@ -14010,10 +14077,14 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Creates a draft submission bound to the form's current published revision. Requires the submit capability. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
+      description: Creates a draft submission bound to the form's current published revision. Requires the submit capability. Without displayTitle, the title comes from the first short text answer, else the first long text, else the first single choice. Image field values are never accepted here — they are set only by the attachment upload/remove endpoints — and a client-supplied image value is rejected. Display metadata dates are tri-state (omitted preserves, null clears, a value sets).
       responses:
         "201": { description: Draft record created }
         "403": { description: Submit capability required }
+        "409":
+          {
+            description: "The form takes one response for each person and the caller has one (already_responded)",
+          }
         "422": { description: Values rejected or no published revision }
   /api/v1/data-sources/{id}/records/{recordId}:
     get:
@@ -14050,7 +14121,7 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
+      description: Edits a record's values and display metadata under optimistic concurrency (a version is required). Image field values are preserved server-side and cannot be changed here (a client-supplied image value is rejected); only the attachment endpoints modify them. Display dates are tri-state. An omitted or unchanged displayTitle follows the answers unless a person wrote the stored title; null or an empty value returns to the derived title. A manager may edit any record; a submitter may edit their own record only while it is in a submitter-editable state.
       responses:
         "200": { description: Updated record }
         "409": { description: Version conflict }
@@ -14253,7 +14324,7 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output, and sort keys against declared sortables. Requires the manage capability and CSRF.
+      description: Creates or replaces one saved view of a Form Data Source by key, validating included states against the published workflow, output fields against published output (none selected means every field, up to 16), and sort keys against declared sortables. A new view always goes after the existing views, because a Widget that names no dataset reads the first one; a lower position is raised. Requires the manage capability and CSRF.
       requestBody:
         required: true
         content:
@@ -14319,7 +14390,7 @@ paths:
             required: true,
             schema: { type: string, format: uuid },
           }
-      description: Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
+      description: Returns the generated dataset for each saved view (dataset key, output fields and types, current record count, preview records) plus form-level projection status (last successful projection, next scheduled refresh/time-window boundary, using-cached/stale flag, projection error) and per-view Widget usage. `results` has the same shape for each single choice, multiple choice, and yes/no question, with the number and share of ready responses that picked each choice. Preview records come from the cached payload, so only output-eligible records appear. Available to view_all or manage.
       responses:
         "200": { description: Per-view datasets and projection status }
         "403": { description: view_all or manage required }
@@ -25807,6 +25878,21 @@ components:
         layoutId: { type: string, format: uuid }
         layoutName: { type: string }
         field: { type: string }
+    DataSourceDataset:
+      type: object
+      additionalProperties: false
+      required: [id, label, kind, fields]
+      properties:
+        id: { type: string }
+        label:
+          description: The name of the dataset for people. Empty when the source gives it none.
+          type: string
+        kind:
+          { type: string, enum: [scalar, records, time_series, list, object] }
+        fields:
+          description: The keys of the source fields that the dataset has.
+          type: array
+          items: { type: string }
     DataSourceDetail:
       type: object
       additionalProperties: false
@@ -25823,6 +25909,7 @@ components:
           status,
           diagnostics,
           fields,
+          datasets,
           cachedRecordCount,
           widgetUsage,
           bindingUsage,
@@ -25848,6 +25935,10 @@ components:
         fields:
           type: array
           items: { $ref: "#/components/schemas/DataSourceField" }
+        datasets:
+          description: The named datasets of the stored data, in stored order. A Widget that names none reads the first records dataset. Empty until the source has stored data.
+          type: array
+          items: { $ref: "#/components/schemas/DataSourceDataset" }
         dateSelection: { $ref: "#/components/schemas/DataSourceDateSelection" }
         cachedRecordCount: { type: integer, minimum: 0 }
         widgetUsage:

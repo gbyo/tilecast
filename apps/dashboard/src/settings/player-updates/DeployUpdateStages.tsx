@@ -653,7 +653,12 @@ export function DeployAlerts({
         <Alert variant="destructive">
           <AlertDescription>
             {apiErrorMessage(requestError)}
-            <Button variant="outline" size="sm" onClick={onRetry}>
+            <Button
+              variant="outline"
+              size="sm"
+              className="max-sm:mt-2 max-sm:flex max-sm:w-fit"
+              onClick={onRetry}
+            >
               {t("common:actions.retry")}
             </Button>
           </AlertDescription>

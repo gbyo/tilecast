@@ -5,7 +5,6 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ChevronRight,
   EllipsisVertical,
   LayoutGrid,
   LayoutTemplate,
@@ -19,7 +18,6 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { api } from "../api/client";
-import { PageHeader } from "../components/PageHeader";
 import { layoutKeys, layoutQueries, playsAlone } from "../data/layouts";
 import type {
   Layout,
@@ -30,7 +28,25 @@ import type {
 import { useAuth } from "../auth/AuthProvider";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
 import { FilterBar, type FilterDefinition } from "../components/FilterBar";
-import { LayoutPreview } from "../components/PresentationPreview";
+import { cn } from "cn";
+import { LayoutThumbnail } from "../components/PresentationPreview";
+import { Badge } from "../components/ui/badge";
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemGroup,
+  ItemMedia,
+  ItemTitle,
+} from "../components/ui/item";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import {
   buildTouchMenu,
@@ -49,6 +65,7 @@ import {
 } from "../components/studio/ActionMenu";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -63,7 +80,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../components/ui/empty";
-import { Field, FieldDescription, FieldLabel } from "../components/ui/field";
+import { Field, FieldLabel } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import {
   Select,
@@ -335,6 +352,173 @@ export function formatLayoutUpdatedAt(
   });
 }
 
+// Container queries follow the space the library gets, which shrinks with the
+// sidebar. Matches the playlist library.
+const gridClassName =
+  "grid grid-cols-1 gap-4 @md:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4 @7xl:grid-cols-5";
+
+type LayoutEntryProps = {
+  layout: LayoutSummary;
+  actions: StudioActionGroup[];
+  canManage: boolean;
+};
+
+function LayoutLink({
+  layout,
+  canManage,
+}: Pick<LayoutEntryProps, "layout" | "canManage">) {
+  const { t } = useTranslation("layouts");
+  return (
+    <Link
+      to={`/layouts/${layout.id}`}
+      title={layout.name}
+      className="outline-none after:absolute after:inset-0"
+      aria-label={
+        canManage
+          ? t("library.cardEdit", { name: layout.name })
+          : t("library.cardOpen", { name: layout.name })
+      }
+    >
+      {layout.name}
+    </Link>
+  );
+}
+
+/** Canvas size and last change, the facts every Layout has. */
+function LayoutFacts({ layout }: { layout: LayoutSummary }) {
+  const { t } = useTranslation("layouts");
+  const locale = useFormatLocale();
+  return (
+    <>
+      {layout.canvasWidth} × {layout.canvasHeight}
+      {" · "}
+      {formatLayoutUpdatedAt(layout.updatedAt, t, locale)}
+    </>
+  );
+}
+
+/** Badges only what sets a Layout apart; a published one has none. */
+function LayoutBadges({
+  layout,
+  className,
+}: {
+  layout: LayoutSummary;
+  className?: string;
+}) {
+  const { t } = useTranslation("layouts");
+  const unpublished = layoutPublicationState(layout) !== "published";
+  if (!unpublished && !layout.recordDataSourceId) return null;
+  return (
+    <div className={cn("flex min-w-0 flex-wrap items-center gap-1", className)}>
+      {unpublished && (
+        <Badge variant="secondary">{layoutPublicationLabel(layout, t)}</Badge>
+      )}
+      {layout.recordDataSourceId && (
+        <Badge variant="outline">{t("details.title")}</Badge>
+      )}
+    </div>
+  );
+}
+
+function LayoutMenu({
+  label,
+  actions,
+}: {
+  label: string;
+  actions: StudioActionGroup[];
+}) {
+  return (
+    <ActionMenuButton
+      label={label}
+      actions={actions}
+      variant="ghost"
+      size="icon-sm"
+      triggerIcon={<EllipsisVertical aria-hidden="true" />}
+    />
+  );
+}
+
+function LayoutCard({ layout, actions, canManage }: LayoutEntryProps) {
+  const { t } = useTranslation("layouts");
+  const label = t("library.cardActions", { name: layout.name });
+  return (
+    <ActionContextMenu
+      label={label}
+      title={layout.name}
+      actions={actions}
+      render={
+        <Card
+          role="article"
+          size="sm"
+          data-orientation={layout.orientation}
+          data-publication={layoutPublicationState(layout)}
+          className="relative min-w-0 gap-0 py-0 transition-shadow hover:ring-foreground/25 has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50"
+        />
+      }
+    >
+      <LayoutThumbnail layout={layout} />
+      {/* A container would hold the title link's overlay inside the header. */}
+      <CardHeader className="[container-type:normal]! flex-1 content-start rounded-none border-t py-3">
+        <CardTitle className="min-w-0 truncate">
+          <LayoutLink layout={layout} canManage={canManage} />
+        </CardTitle>
+        <CardDescription className="min-w-0 text-xs tabular-nums">
+          <LayoutFacts layout={layout} />
+        </CardDescription>
+        <CardAction className="relative z-10">
+          <LayoutMenu label={label} actions={actions} />
+        </CardAction>
+        {layout.description && (
+          <CardDescription
+            title={layout.description}
+            className="col-span-full line-clamp-2 min-w-0 wrap-anywhere"
+          >
+            {layout.description}
+          </CardDescription>
+        )}
+        <LayoutBadges layout={layout} className="col-span-full mt-1" />
+      </CardHeader>
+    </ActionContextMenu>
+  );
+}
+
+function LayoutRow({ layout, actions, canManage }: LayoutEntryProps) {
+  const { t } = useTranslation("layouts");
+  const label = t("library.cardActions", { name: layout.name });
+  return (
+    <ActionContextMenu
+      label={label}
+      title={layout.name}
+      actions={actions}
+      className="contents"
+    >
+      <Item
+        size="sm"
+        variant="outline"
+        className="relative flex-nowrap gap-3"
+        data-orientation={layout.orientation}
+        data-publication={layoutPublicationState(layout)}
+      >
+        <ItemMedia className="group-has-data-[slot=item-description]/item:translate-y-0 group-has-data-[slot=item-description]/item:self-center">
+          <LayoutThumbnail layout={layout} className="w-20 rounded-md" />
+        </ItemMedia>
+        <ItemContent className="min-w-0">
+          <ItemTitle className="max-w-full">
+            <LayoutLink layout={layout} canManage={canManage} />
+          </ItemTitle>
+          <ItemDescription className="line-clamp-1 text-xs tabular-nums">
+            <LayoutFacts layout={layout} />
+          </ItemDescription>
+          <LayoutBadges layout={layout} />
+        </ItemContent>
+        <ItemActions className="relative z-10">
+          <LayoutMenu label={label} actions={actions} />
+        </ItemActions>
+      </Item>
+    </ActionContextMenu>
+  );
+}
+
 export function LayoutsPage() {
   const { t } = useTranslation(["layouts", "common", "schedules"]);
   const formatLocale = useFormatLocale();
@@ -483,7 +667,7 @@ export function LayoutsPage() {
       ),
     onMutate: () => setActionError(""),
     onSuccess: () => {
-      toast.add({ title: "Layout renamed.", type: "success" });
+      toast.add({ title: t("library.toastRenamed"), type: "success" });
       setRenaming(undefined);
       setRenameName("");
       void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
@@ -695,20 +879,35 @@ export function LayoutsPage() {
     return [{ actions: primary }, { actions: scheduling }, { actions: danger }];
   };
 
+  const createButton = canManage ? (
+    <Button type="button" className="ms-auto" onClick={() => setCreating(true)}>
+      <Plus aria-hidden="true" />
+      {t("library.createLayout")}
+    </Button>
+  ) : null;
+
   return (
-    <section className="grid gap-4">
-      <PageHeader
-        title={t("library.title")}
-        description={t("library.description")}
-        actions={
-          canManage ? (
-            <Button type="button" onClick={() => setCreating(true)}>
-              <Plus size={16} aria-hidden="true" />
-              {t("library.createLayout")}
-            </Button>
-          ) : undefined
-        }
-      />
+    <section className="grid w-full min-w-0 gap-4">
+      <h1 className="sr-only">{t("library.title")}</h1>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        {layouts.data ? (
+          <p
+            className="text-sm text-muted-foreground tabular-nums"
+            aria-live="polite"
+          >
+            {visibleLayouts.length === totalLayouts
+              ? t("library.count", { count: totalLayouts })
+              : t("library.showingCount", {
+                  count: totalLayouts,
+                  shown: visibleLayouts.length,
+                  total: totalLayouts,
+                })}
+          </p>
+        ) : layouts.isLoading ? (
+          <Skeleton className="h-5 w-24" />
+        ) : null}
+        {createButton}
+      </div>
       <FilterBar
         definitions={filterDefinitions}
         values={{
@@ -763,16 +962,6 @@ export function LayoutsPage() {
         </ToggleGroup>
       </FilterBar>
 
-      {!layouts.isLoading && allLayouts.length > 0 && (
-        <div className="text-sm text-muted-foreground" aria-live="polite">
-          {t("library.showingCount", {
-            count: allLayouts.length,
-            shown: visibleLayouts.length,
-            total: totalLayouts,
-          })}
-        </div>
-      )}
-
       {layouts.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -800,11 +989,30 @@ export function LayoutsPage() {
       )}
 
       {layouts.isLoading ? (
-        <div className="grid gap-2">
-          <Skeleton className="h-12" />
-          <Skeleton className="h-12" />
+        <div role="status" aria-label={t("common:status.loading")}>
+          {view === "grid" ? (
+            <div className="@container" aria-hidden="true">
+              <div className={gridClassName}>
+                {Array.from({ length: 4 }, (_, index) => (
+                  <Card key={index} size="sm" className="gap-0 py-0">
+                    <Skeleton className="aspect-video rounded-none" />
+                    <CardHeader className="rounded-none border-t py-3">
+                      <Skeleton className="h-5 w-3/5" />
+                      <Skeleton className="h-3.5 w-4/5" />
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="grid gap-2" aria-hidden="true">
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+            </div>
+          )}
         </div>
-      ) : layouts.isError && !layouts.data ? null : allLayouts.length === 0 ? (
+      ) : layouts.isError && !layouts.data ? null : allLayouts.length === 0 &&
+        !search.trim() ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
@@ -844,100 +1052,35 @@ export function LayoutsPage() {
             </Button>
           </EmptyContent>
         </Empty>
-      ) : (
-        <div
-          className={
-            view === "grid"
-              ? "grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-              : "grid gap-2"
-          }
-        >
-          {visibleLayouts.map((layout) => {
-            const publicationState = layoutPublicationState(layout);
-            const menuLabel = t("library.cardActions", { name: layout.name });
-            return (
-              <ActionContextMenu
+      ) : view === "grid" ? (
+        <div className="@container">
+          <div className={gridClassName}>
+            {visibleLayouts.map((layout) => (
+              <LayoutCard
                 key={layout.id}
-                label={menuLabel}
-                title={layout.name}
+                layout={layout}
                 actions={actionsFor(layout)}
-                render={
-                  <article
-                    className="relative min-w-0"
-                    data-orientation={layout.orientation}
-                    data-publication={publicationState}
-                  />
-                }
-              >
-                <Link
-                  to={`/layouts/${layout.id}`}
-                  className="grid w-full gap-3 rounded-xl border border-border p-3 text-left hover:bg-muted"
-                  aria-label={
-                    canManage
-                      ? t("library.cardEdit", { name: layout.name })
-                      : t("library.cardOpen", { name: layout.name })
-                  }
-                >
-                  <span className="relative block">
-                    <LayoutPreview layout={layout} />
-                    <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium">
-                      {layoutPublicationLabel(layout, t)}
-                    </span>
-                    <span className="absolute right-2 bottom-2 rounded-full bg-background/90 px-2 py-0.5 text-xs tabular-nums">
-                      {layout.canvasWidth} × {layout.canvasHeight}
-                    </span>
-                  </span>
-                  <span className="grid gap-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <strong title={layout.name} className="truncate text-sm">
-                        {layout.name}
-                      </strong>
-                      <ChevronRight
-                        size={17}
-                        aria-hidden="true"
-                        className="shrink-0 text-muted-foreground"
-                      />
-                    </span>
-                    <span className="truncate text-xs text-muted-foreground">
-                      {layout.description || t("library.cardNoDescription")}
-                    </span>
-                    <span className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span>{orientationLabel(layout.orientation, t)}</span>
-                      {layout.recordDataSourceId && (
-                        <span>{t("details.title")}</span>
-                      )}
-                      <span>
-                        {t("library.cardDraftRevision", {
-                          revision: layout.draftRevision,
-                        })}
-                      </span>
-                      {layout.publishedRevision && (
-                        <span>
-                          {t("library.publicationPublished", {
-                            revision: layout.publishedRevision,
-                          })}
-                        </span>
-                      )}
-                    </span>
-                    <small className="text-xs text-muted-foreground">
-                      {formatLayoutUpdatedAt(layout.updatedAt, t, formatLocale)}
-                    </small>
-                  </span>
-                </Link>
-                <ActionMenuButton
-                  label={menuLabel}
-                  actions={actionsFor(layout)}
-                  variant="ghost"
-                  size="icon"
-                  triggerClassName="absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-xl bg-background/90 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground"
-                  triggerIcon={
-                    <EllipsisVertical size={16} aria-hidden="true" />
-                  }
-                />
-              </ActionContextMenu>
-            );
-          })}
+                canManage={canManage}
+              />
+            ))}
+          </div>
         </div>
+      ) : (
+        <ItemGroup
+          render={<ul />}
+          className="has-data-[size=sm]:gap-2"
+          data-density-surface="collection"
+        >
+          {visibleLayouts.map((layout) => (
+            <li key={layout.id}>
+              <LayoutRow
+                layout={layout}
+                actions={actionsFor(layout)}
+                canManage={canManage}
+              />
+            </li>
+          ))}
+        </ItemGroup>
       )}
 
       {layouts.hasNextPage && (
@@ -961,14 +1104,14 @@ export function LayoutsPage() {
           if (!open) closeCreate();
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-lg" scrollable>
           <DialogHeader>
             <DialogTitle>{t("library.createLayout")}</DialogTitle>
             <DialogDescription>
               {t("library.createDescription")}
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <DialogBody className="-mx-1 grid content-start gap-4 px-1">
             <Field>
               <FieldLabel htmlFor="layout-create-name">
                 {t("library.formName")}
@@ -992,9 +1135,6 @@ export function LayoutsPage() {
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
               />
-              <FieldDescription>
-                {t("library.formDescriptionHint")}
-              </FieldDescription>
             </Field>
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">
@@ -1111,7 +1251,7 @@ export function LayoutsPage() {
                 </AlertDescription>
               </Alert>
             )}
-          </div>
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={closeCreate}>
               {t("common:actions.cancel")}

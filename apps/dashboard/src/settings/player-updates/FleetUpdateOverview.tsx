@@ -26,13 +26,6 @@ import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Checkbox } from "../../components/ui/checkbox";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "../../components/ui/card";
-import {
   Item,
   ItemActions,
   ItemContent,
@@ -166,13 +159,11 @@ export function FleetUpdateOverview({
             variant={filter === value ? "secondary" : "outline"}
             aria-pressed={filter === value}
             onClick={() => changeFilter(filter === value ? "all" : value)}
-            className="h-auto min-w-0 flex-col items-start justify-start gap-2 whitespace-normal px-3 py-3 text-start aria-pressed:border-primary"
+            className="h-auto min-w-0 justify-start gap-2 whitespace-normal px-3 py-2 text-start aria-pressed:border-primary"
           >
-            <span className="flex w-full items-center justify-between gap-2">
-              <span className="text-2xl font-semibold tabular-nums">
-                {counts[value]}
-              </span>
-              <Icon className="text-muted-foreground" aria-hidden="true" />
+            <Icon className="text-muted-foreground" aria-hidden="true" />
+            <span className="text-base font-semibold tabular-nums">
+              {counts[value]}
             </span>
             <span className="text-xs text-muted-foreground">
               {value === "other"
@@ -182,18 +173,14 @@ export function FleetUpdateOverview({
           </Button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold">
-            {t("updates.console.screens")}
-          </h2>
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("screens:list.resultCount", {
-              filtered: matching.length,
-              total: rows.length,
-            })}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <h2 className="sr-only">{t("updates.console.screens")}</h2>
+        <p className="text-sm text-muted-foreground tabular-nums" role="status">
+          {t("screens:list.resultCount", {
+            filtered: matching.length,
+            total: rows.length,
+          })}
+        </p>
         <InputGroup className="w-full sm:max-w-64">
           <InputGroupAddon>
             <Search aria-hidden="true" />
@@ -230,8 +217,61 @@ export function FleetUpdateOverview({
           </Button>
         </div>
       )}
+      {bulk.length > 0 && (
+        <div className="grid gap-2">
+          <div className="grid gap-0.5">
+            <h3 className="text-sm font-semibold">
+              {t(
+                selection.size
+                  ? "updates.overview.selectedTitle"
+                  : "updates.overview.availableBuilds",
+              )}
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              {t("updates.overview.buildHint")}
+            </p>
+          </div>
+          <ItemGroup className="gap-2" render={<ul />}>
+            {bulk.map(({ release, ids }) => (
+              <Item
+                key={release.id}
+                render={<li />}
+                variant="muted"
+                className="flex-wrap"
+              >
+                <ItemMedia variant="icon">
+                  <Layers aria-hidden="true" />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{release.versionName}</ItemTitle>
+                  <ItemDescription
+                    id={`update-build-${release.id}`}
+                    className="line-clamp-none wrap-anywhere"
+                  >
+                    {artifactIdentity(release, t)}
+                  </ItemDescription>
+                </ItemContent>
+                <ItemActions className="max-w-full">
+                  <Button
+                    className="h-auto min-h-8 whitespace-normal"
+                    aria-describedby={`update-build-${release.id}`}
+                    onClick={() => onReview(release.id, ids)}
+                  >
+                    {ids.length === 1
+                      ? t("updates.overview.reviewScreen")
+                      : t("updates.overview.reviewScreens", {
+                          count: ids.length,
+                        })}
+                    <ArrowRight aria-hidden="true" />
+                  </Button>
+                </ItemActions>
+              </Item>
+            ))}
+          </ItemGroup>
+        </div>
+      )}
       {(eligible.length > 0 || (manageable && selection.size > 0)) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3">
           <label className="flex min-h-8 cursor-pointer items-center gap-3 text-sm any-pointer-coarse:min-h-11">
             <Checkbox
               aria-label={t("updates.overview.selectVisible")}
@@ -280,59 +320,6 @@ export function FleetUpdateOverview({
             </p>
           )}
         </div>
-      )}
-      {bulk.length > 0 && (
-        <Card size="sm">
-          <CardHeader>
-            <CardTitle>
-              {t(
-                selection.size
-                  ? "updates.overview.selectedTitle"
-                  : "updates.overview.availableBuilds",
-              )}
-            </CardTitle>
-            <CardDescription>{t("updates.overview.buildHint")}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ItemGroup className="gap-2" render={<ul />}>
-              {bulk.map(({ release, ids }) => (
-                <Item
-                  key={release.id}
-                  render={<li />}
-                  variant="muted"
-                  className="flex-wrap"
-                >
-                  <ItemMedia variant="icon">
-                    <Layers aria-hidden="true" />
-                  </ItemMedia>
-                  <ItemContent>
-                    <ItemTitle>{release.versionName}</ItemTitle>
-                    <ItemDescription
-                      id={`update-build-${release.id}`}
-                      className="line-clamp-none wrap-anywhere"
-                    >
-                      {artifactIdentity(release, t)}
-                    </ItemDescription>
-                  </ItemContent>
-                  <ItemActions className="max-w-full">
-                    <Button
-                      className="h-auto min-h-8 whitespace-normal"
-                      aria-describedby={`update-build-${release.id}`}
-                      onClick={() => onReview(release.id, ids)}
-                    >
-                      {ids.length === 1
-                        ? t("updates.overview.reviewScreen")
-                        : t("updates.overview.reviewScreens", {
-                            count: ids.length,
-                          })}
-                      <ArrowRight aria-hidden="true" />
-                    </Button>
-                  </ItemActions>
-                </Item>
-              ))}
-            </ItemGroup>
-          </CardContent>
-        </Card>
       )}
       {matching.length === 0 ? (
         <Empty className="border">

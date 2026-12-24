@@ -96,6 +96,46 @@ func TestWidgetAndDataSourceSeparation(t *testing.T) {
 		t.Fatalf("expected the legacy fields key to be refused, got %v", err)
 	}
 
+	// A field that goes away after the first check and before the save takes
+	// its lock is refused too.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	var before string
+	if err := tx.QueryRow(ctx, `SELECT configuration::text FROM data_sources WHERE id=$1 FOR UPDATE`, dataSource.ID).Scan(&before); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `UPDATE data_sources SET configuration=jsonb_set(configuration,'{fields,subtitle}','false') #- '{mapping,subtitle}' WHERE id=$1`, dataSource.ID); err != nil {
+		t.Fatal(err)
+	}
+	saved := make(chan error, 1)
+	go func() {
+		_, err := service.CreateWidget(ctx, user, WidgetInput{Provider: "menu", Name: "Racing", Configuration: menuRaw})
+		saved <- err
+	}()
+	for waiting := false; !waiting; time.Sleep(10 * time.Millisecond) {
+		select {
+		case err := <-saved:
+			t.Fatalf("the save did not wait for the lock: %v", err)
+		default:
+		}
+		if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FROM data_sources WHERE id=$1%FOR SHARE%')`).Scan(&waiting); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var invalid *ConfigurationError
+	if err := <-saved; !errors.As(err, &invalid) {
+		t.Fatalf("expected the removed field to be refused, got %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE data_sources SET configuration=$2::jsonb WHERE id=$1`, dataSource.ID, before); err != nil {
+		t.Fatal(err)
+	}
+
 	// Agenda maps any records source by field; an unmapped start field is refused.
 	rssRaw, _ := json.Marshal(StructuredSourceConfig{URL: "https://example.com/feed.xml", Presentation: "list", MaxItems: 10, Fields: StructuredFields{Title: true}, Sort: "source", RefreshIntervalSeconds: 3600, StalenessLimitHours: 168, EmptyState: "None"})
 	rss, err := service.CreateDataSource(ctx, user, DataSourceInput{Provider: "rss", Name: "News", Configuration: rssRaw})

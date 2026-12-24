@@ -53,7 +53,7 @@ Failures produce traces and diagnostic screenshots under `test-results/`.
 | live-preview-unavailable | `/screens/de300003-0000-4000-8000-000000000001`, actual Capture error panel crop                                   | Live preview / When preview is unavailable |
 | plugins                  | `/plugins`, installed Countdown Bar                                                                                | Plugins                                    |
 | users                    | `/settings/users`, seeded district accounts                                                                        | Users and roles                            |
-| backups                  | `/settings/operations/backups`, create and verify a real archive; Available backups crop                           | Backups                                    |
+| backups                  | `/settings/operations/backups`, create and verify a real archive; Installation backups crop                        | Backups                                    |
 
 Each inventory row has a light `<name>.png` and dark `<name>-dark.png` source:
 32 PNGs for 16 states. The docs figure switches with Starlight's selected theme,

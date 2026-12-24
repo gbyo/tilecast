@@ -67,7 +67,7 @@ export function MetricTile({
   const classes = (
     variant === "plain"
       ? `grid content-start gap-0.5 rounded-md ${to ? "-m-2 p-2 hover:bg-muted" : ""} ${className}`
-      : `grid gap-1 rounded-xl border border-border p-4 ${to ? "hover:bg-muted" : ""} ${className}`
+      : `grid content-start gap-1 rounded-xl border border-border p-4 ${to ? "hover:bg-muted" : ""} ${className}`
   ).trim();
   return to ? (
     <Link className={classes} to={to}>

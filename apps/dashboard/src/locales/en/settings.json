@@ -828,9 +828,6 @@
   "section": {
     "futureOnly": "Applies to future processing only"
   },
-  "fallback": {
-    "configureSetting": "Configure {{title}} for Tilecast."
-  },
   "shell": {
     "sectionsLabel": "Settings sections",
     "sectionLabel": "Settings section",
@@ -1047,7 +1044,7 @@
         "description": "What Tilecast tells you about when you are not looking at Studio."
       },
       "appearance": {
-        "title": "Appearance"
+        "title": "Density and motion"
       },
       "dates": {
         "title": "Dates and tables"
@@ -1081,8 +1078,6 @@
     "loading": "Loading settings…",
     "loadError": "Settings could not be loaded.",
     "leaveWarning": "Leave Settings with unsaved changes?",
-    "leaveSectionTitle": "This section has unsaved changes. Keep them and open another Settings section?",
-    "leaveSectionAction": "Discard changes",
     "saved": "Settings saved.",
     "conflict": "These settings changed elsewhere. Reload the latest settings before saving.",
     "reviewQueue": {
@@ -1217,7 +1212,6 @@
     "create": "Create backup",
     "lastSuccessful": "Last successful backup:",
     "nextScheduled": "· Next scheduled: {{date}}",
-    "available": "Available backups",
     "availableHint": "Verify an archive before relying on it or starting a restore.",
     "empty": "No backups",
     "emptyHint": "No backups have been created yet.",
@@ -1240,14 +1234,11 @@
   },
   "integrations": {
     "ownerOnly": "Only the Owner may manage integration tokens.",
-    "title": "Integration tokens",
-    "description": "Grant selected integrations without sharing a Studio password.",
     "secretNotice": "<strong>Copy this token now.</strong> Shown once.",
     "copied": "I have copied it",
     "loading": "Loading tokens…",
     "tokensLoadError": "Token data failed to load.",
     "empty": "No tokens",
-    "emptyHint": "No integration tokens exist.",
     "revokeTitle": "Revoke \"{{name}}\"?",
     "revokeBody": "Anything using it stops working immediately, and a revoked token cannot be re-enabled.",
     "revokeAction": "Revoke",
@@ -1291,7 +1282,9 @@
     "creating": "Creating…",
     "createAction": "Create token",
     "created": "Integration token created.",
-    "revoked": "Integration token revoked."
+    "revoked": "Integration token revoked.",
+    "count_one": "{{count}} token",
+    "count_other": "{{count}} tokens"
   },
   "locations": {
     "searchLabel": "Search locations",
@@ -1396,9 +1389,6 @@
       "deployments": "Deployments",
       "releases": "Releases",
       "workspaceViews": "Player update views",
-      "fleetCount": "{{count}} screens",
-      "fleetCount_one": "{{count}} screen",
-      "fleetCount_other": "{{count}} screens",
       "targetCount": "{{count}} screens",
       "targetCount_one": "{{count}} screen",
       "targetCount_other": "{{count}} screens",
@@ -1905,12 +1895,10 @@
     "deleted": "Presentation Network deleted.",
     "saveError": "The Presentation Network could not be saved.",
     "manageOnly": "Managing Presentation Networks needs the Manage Presentation Networks capability and access to every screen.",
-    "title": "Temporary Wi-Fi for local presentation",
     "description": "Presentation Networks let supported Linux players join Wi-Fi only while an AirPlay session needs it. Ethernet remains the normal path for Tilecast traffic, downloads, and group video fan-out.",
     "credentialsUnavailable": "Credentials are unavailable on this server.",
     "credentialsHint": "Configure the Presentation Network encryption key before saving a network.",
     "loadError": "Could not load Presentation Networks.",
-    "listTitle": "Presentation Networks",
     "listHint": "Credentials are write-only. Editing a network without entering a new credential keeps the saved one.",
     "add": "Add network",
     "loading": "Loading Presentation Networks…",
@@ -2099,7 +2087,9 @@
       "applyAction": "Apply imported settings",
       "imported": "Settings imported.",
       "noDocument": "Choose a settings file before validating.",
-      "invalidDocument": "That file is not a Tilecast settings export."
+      "invalidDocument": "That file is not a Tilecast settings export.",
+      "chooseFile": "Choose file",
+      "noFile": "No file chosen"
     }
   },
   "fonts": {

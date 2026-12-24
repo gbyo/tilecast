@@ -1193,7 +1193,9 @@
       "TILECAST_DATABASE_URL": "डेटाबेस कनेक्शन",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Presentation Network कुंजी",
       "TILECAST_SUPERVISOR_TOKEN": "Supervisor क्रेडेंशियल",
-      "TILECAST_SECRETS_KEY_FILE": "प्लगइन सीक्रेट कुंजी फ़ाइल"
+      "TILECAST_SECRETS_KEY_FILE": "प्लगइन सीक्रेट कुंजी फ़ाइल",
+      "TILECAST_LOCAL_PLAYER_URL": "स्थानीय Player पता",
+      "TILECAST_MAINTENANCE_MODE": "रखरखाव मोड"
     }
   },
   "email": {

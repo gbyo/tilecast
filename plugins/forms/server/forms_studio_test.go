@@ -14,7 +14,7 @@ func strptr(value string) *string { return &value }
 
 func TestUpdateMetadata(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Original", Description: "d", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Original", Description: "d", DraftSchema: announcementSchema()})
 
 	// Success: name and description are updated on the parent Data Source row.
 	updated, err := e.service.UpdateMetadata(e.ctx, form.ID, e.owner, formserver.MetadataInput{Name: "Staff Announcements", Description: strptr("By staff.")})
@@ -84,7 +84,7 @@ func TestPublishCompatibility(t *testing.T) {
 		}}
 	}
 	newForm := func(name string) uuid.UUID {
-		f, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: name, DraftSchema: base()})
+		f, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: name, DraftSchema: base()})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -98,11 +98,19 @@ func TestPublishCompatibility(t *testing.T) {
 		return err
 	}
 
-	// Removing a published output field is rejected.
+	// Removing a published field that nothing uses is allowed. Its key keeps its type: the answers
+	// already stored under it are integers.
 	id := newForm("remove")
 	removed := formserver.FormSchema{Fields: []formserver.FormField{{Key: "title", Label: "Title", Control: formserver.ControlShortText}}}
-	if err := publishDraft(id, removed); !errors.Is(err, formserver.ErrValidation) {
-		t.Fatalf("removing a published field must fail, got %v", err)
+	if err := publishDraft(id, removed); err != nil {
+		t.Fatalf("removing an unused published field must be allowed, got %v", err)
+	}
+	reused := formserver.FormSchema{Fields: append(removed.Fields, formserver.FormField{Key: "count", Label: "Count", Control: formserver.ControlShortText})}
+	if err := publishDraft(id, reused); !errors.Is(err, formserver.ErrValidation) {
+		t.Fatalf("a removed key must not return with another type, got %v", err)
+	}
+	if err := publishDraft(id, base()); err != nil {
+		t.Fatalf("a removed key may return with its own type, got %v", err)
 	}
 
 	// Changing a published field from text to number is rejected.
@@ -161,7 +169,7 @@ func TestPublishCompatibility(t *testing.T) {
 
 func TestNonManagerSeesPublishedSchemaOnly(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Shaped", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Shaped", DraftSchema: announcementSchema()})
 	// Add an unpublished draft-only field.
 	draft := announcementSchema()
 	draft.Fields = append(draft.Fields, formserver.FormField{Key: "secret", Label: "Draft only", Control: formserver.ControlShortText})

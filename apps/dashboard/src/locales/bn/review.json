@@ -1,8 +1,6 @@
 {
   "contentReview": {
     "title": "কনটেন্ট পর্যালোচনা",
-    "description": "কোনো প্লেলিস্ট বা লেআউট স্ক্রিনে দেওয়ার আগে বর্তমান সংস্করণে অনুমোদিত হতে হবে। অনুমোদিত কনটেন্ট সম্পাদনা করলে সেটি আবার এখানে ফিরে আসে।",
-    "openInbox": "জমা দেওয়ার ইনবক্স খুলুন",
     "notRequiredNotice": "এই ইনস্টলেশনে অনুমোদন বাধ্যতামূলক নয়, তাই এখানকার কিছুই কনটেন্ট স্ক্রিনে দেওয়া আটকাবে না। একজন মালিক বা প্রশাসক <settingsLink>সেটিংস, কনটেন্ট পর্যালোচনা</settingsLink> থেকে এটি চালু করতে পারেন।",
     "filterLabel": "পর্যালোচনার অবস্থা",
     "filterAll": "সব",
@@ -57,18 +55,21 @@
       "approved": "কনটেন্ট অনুমোদিত হয়েছে।",
       "sentBack": "কনটেন্ট ফেরত পাঠানো হয়েছে।",
       "decisionFailed": "সিদ্ধান্তটি সংরক্ষণ করা যায়নি।"
-    }
+    },
+    "requiredHint": "অনুমোদিত কনটেন্ট সম্পাদনা করলে তা আবার এখানে ফিরে আসে।",
+    "screenCount_one": "{{count}}টি স্ক্রিন",
+    "screenCount_other": "{{count}}টি স্ক্রিন"
   },
   "submissions": {
-    "title": "কনটেন্ট পর্যালোচনা",
-    "description": "প্রতিটি জমা পর্যালোচক যে নির্দিষ্ট খসড়াটি দেখেছেন সেটি সংরক্ষণ করে। প্রকাশ করলে নতুন অপরিবর্তনীয় রানটাইম সংস্করণ তৈরি হয়; পরের সম্পাদনাগুলো আবার জমা না দেওয়া পর্যন্ত ব্যক্তিগত থাকে।",
-    "openLegacyQueue": "পুরোনো সংস্করণ তালিকা খুলুন",
-    "policyNotice": "নীতি: <strong>{{policy}}</strong>। নিজের জমা অনুমোদন {{selfApproval}}; অনুমোদিত জমা {{behavior}}।",
+    "title": "জমা দেওয়া আইটেম",
     "policy": {
-      "selfApprovalAllowed": "অনুমোদিত",
-      "selfApprovalDisabled": "নিষ্ক্রিয়",
-      "behaviorAuto": "স্বয়ংক্রিয়ভাবে প্রকাশিত হবে",
-      "behaviorManual": "প্রকাশ বা সময়সূচি নির্ধারণের স্পষ্ট নির্দেশের অপেক্ষায় থাকবে"
+      "selfApprovalAllowed": "আপনি নিজের কাজ অনুমোদন করতে পারেন।",
+      "selfApprovalDisabled": "আপনি নিজের কাজ অনুমোদন করতে পারেন না।",
+      "behaviorAuto": "অনুমোদিত আইটেম স্বয়ংক্রিয়ভাবে প্রকাশিত হয়।",
+      "behaviorManual": "অনুমোদিত আইটেম কেউ প্রকাশ না করা পর্যন্ত অপেক্ষায় থাকে।",
+      "off": "অনুমোদন প্রয়োজন নেই।",
+      "contributors": "কন্ট্রিবিউটরদের কাজ অনুমোদন লাগে।",
+      "everyone": "সব পরিবর্তনে অনুমোদন লাগে।"
     },
     "filterLabel": "জমার অবস্থা",
     "filters": {
@@ -93,17 +94,16 @@
     "table": {
       "submission": "জমা",
       "status": "অবস্থা",
-      "impact": "প্রভাব",
-      "reviewAction": "পর্যালোচনা"
+      "reviewAction": "পর্যালোচনা",
+      "screens": "স্ক্রিন"
     },
     "loading": "জমাগুলো লোড হচ্ছে…",
     "loadErrorTitle": "জমাগুলো লোড করা যায়নি",
     "loadErrorDescription": "সমস্যাটি চলতে থাকলে পেজটি রিলোড করে দেখুন।",
     "emptyTitle": "এই দৃশ্যের সঙ্গে কোনো জমা মেলেনি",
     "emptyDescription": "পর্যালোচনার জন্য কনটেন্ট জমা দিলে তা এখানে দেখা যাবে।",
-    "itemMeta": "খসড়া সংস্করণ {{revision}} · জমা {{submittedAt}}",
-    "itemMetaWithSubmitter": "খসড়া সংস্করণ {{revision}} · {{submittedAt}}-এ {{submitter}} জমা দিয়েছেন",
-    "itemImpact": "প্রকাশিত সংস্করণ {{published}} · {{locations}}টি অবস্থানের {{screens}}টি স্ক্রিন",
+    "itemMeta": "{{type}} · খসড়া সংশোধন {{revision}} · জমা {{submittedAt}}",
+    "itemMetaWithSubmitter": "{{type}} · খসড়া সংশোধন {{revision}} · {{submitter}} জমা দিয়েছেন {{submittedAt}}",
     "detail": {
       "status": "অবস্থা",
       "publishedRevision": "প্রকাশিত সংস্করণ",
@@ -113,7 +113,7 @@
       "coverage": "{{locations}}টি অবস্থানের {{screens}}টি স্ক্রিন",
       "newerDraft": "আরও নতুন একটি ব্যক্তিগত খসড়া আছে।",
       "reviewNote": "পর্যালোচনার নোট: {{note}}",
-      "viewSnapshot": "জমা দেওয়া নির্দিষ্ট স্ন্যাপশট দেখুন",
+      "viewSnapshot": "জমা দেওয়া ডেটা দেখুন",
       "cancelSchedule": "সময়সূচি বাতিল করুন",
       "openContent": "কনটেন্ট খুলুন"
     },
@@ -149,6 +149,21 @@
       "publishFailed": "প্রকাশ করা যায়নি।",
       "scheduleFailed": "সময় নির্ধারণ করা যায়নি।",
       "cancelScheduleFailed": "সময়সূচি বাতিল করা যায়নি।"
-    }
+    },
+    "contentType": {
+      "playlist": "প্লেলিস্ট",
+      "layout": "লেআউট",
+      "campaign": "ক্যাম্পেইন"
+    },
+    "screenCount_one": "{{count}}টি স্ক্রিন",
+    "screenCount_other": "{{count}}টি স্ক্রিন",
+    "locationCount_one": "{{count}}টি অবস্থান",
+    "locationCount_other": "{{count}}টি অবস্থান",
+    "coverageSummary": "{{locations}} জুড়ে {{screens}}"
+  },
+  "views": {
+    "label": "পর্যালোচনার সারি",
+    "content": "প্লেলিস্ট ও লেআউট",
+    "submissions": "জমা দেওয়া আইটেম"
   }
 }

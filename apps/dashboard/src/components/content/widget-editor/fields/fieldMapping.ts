@@ -2,19 +2,27 @@
  * The Data Source behind a field mapping and the suggestion for a slot.
  * Shared by the mapping control and automatic mapping.
  */
+import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { suggestFieldMapping } from "@tilecast/widget-kit";
-import { api } from "@/api/client";
-import type { ContentDefinitionField, DataSourceField } from "@/api/types";
+import type {
+  ContentDefinitionField,
+  DataSourceDetail,
+  DataSourceField,
+} from "@/api/types";
 import { resolveDataSourceKey } from "@/content/dataSourceBindings";
+import { dataSourceDetail } from "./dataSourceLibrary";
 import { fieldText, type InspectorFieldProps } from "./fieldContext";
+import { chosenDataset, selectableFields } from "./sourceDatasets";
 
-export function useSourceFields(sourceId: string) {
+/** The fields a Widget can use from the dataset it reads. */
+export function useSourceFields(sourceId: string, dataset: string) {
   return useQuery({
-    queryKey: ["definition-form-data-source", sourceId],
-    queryFn: () => api.getDataSource(sourceId),
-    enabled: Boolean(sourceId),
-    select: (source) => source.fields ?? [],
+    ...dataSourceDetail(sourceId),
+    select: useCallback(
+      (source: DataSourceDetail) => selectableFields(source, dataset),
+      [dataset],
+    ),
   });
 }
 
@@ -54,4 +62,18 @@ export function mappingSourceId({
 >) {
   const key = resolveDataSourceKey(field, fields, rootFields);
   return key ? fieldText(values[key]) || fieldText(rootValues[key]) : "";
+}
+
+/** The dataset name that goes with the Data Source of a mapping control. */
+export function mappingDataset({
+  field,
+  fields,
+  rootValues,
+  rootFields,
+}: Pick<
+  InspectorFieldProps,
+  "field" | "fields" | "rootValues" | "rootFields"
+>) {
+  const key = resolveDataSourceKey(field, fields, rootFields);
+  return key ? chosenDataset(rootFields, rootValues, key) : "";
 }

@@ -7,22 +7,23 @@
       "contributor": "Bijdrager",
       "viewer": "Kijker"
     },
+    "loading": "Toegang laden…",
+    "loadError": "Kan toegang niet laden",
+    "changeFailed": "Toegangswijziging mislukt",
+    "managerCreator": "Beheerder (maker)",
+    "managerOwner": "Beheerder (Eigenaar)",
     "capabilities": {
       "manage": {
-        "label": "Beheer",
-        "implies": "Volledige controle — omvat alle onderstaande mogelijkheden."
+        "label": "Beheer"
       },
       "approve": {
-        "label": "Goedkeuren",
-        "implies": "Goedkeuren of afwijzen: omvat Alles bekijken en Bekijken."
+        "label": "Goedkeuren"
       },
       "review": {
-        "label": "Beoordeling",
-        "implies": "Wijzigingen aanvragen — inclusief Bekijk alles."
+        "label": "Beoordeling"
       },
       "viewAll": {
-        "label": "Bekijk alle reacties",
-        "implies": "Inclusief Bekijk eigen."
+        "label": "Bekijk alle reacties"
       },
       "viewOwn": {
         "label": "Bekijk eigen reacties"
@@ -31,137 +32,142 @@
         "label": "Dien reacties in"
       }
     },
-    "loading": "Toegang laden…",
-    "loadError": "Kan toegang niet laden",
-    "loadRetry": "Probeer het opnieuw.",
-    "updateError": "Kan de toegang niet updaten.",
-    "changeFailed": "Toegangswijziging mislukt",
-    "table": {
-      "user": "Gebruiker",
-      "globalRole": "Mondiale rol",
-      "access": "Toegang",
-      "actions": "Acties"
-    },
-    "managerCreator": "Beheerder (maker)",
-    "managerOwner": "Beheerder (Eigenaar)",
-    "alwaysManager": "Altijd een leidinggevende",
-    "editAccess": "Toegang bewerken",
     "grant": {
-      "title": "Toegang verlenen",
-      "findUser": "Zoek een gebruiker",
-      "searchPlaceholder": "Zoek gebruikers",
-      "searchHint": "Zoek op naam of gebruikersnaam.",
-      "grantingTo": "Toegang verlenen tot",
       "searching": "Zoeken…",
       "noMatch": "Geen overeenkomende gebruikers",
-      "noMatchHint": "Probeer een andere zoekopdracht.",
       "searchError": "Zoeken naar gebruiker is mislukt"
-    },
-    "includedByBroader": "Inbegrepen in een bredere capaciteit.",
-    "saveAccess": "Toegang opslaan"
+    }
   },
   "builder": {
     "actions": {
+      "move": "Verplaatsen",
       "moveUp": "Ga omhoog",
       "moveDown": "Ga naar beneden",
       "moveTop": "Ga naar boven",
       "moveBottom": "Verplaats naar beneden",
-      "deleteField": "Veld verwijderen",
-      "move": "Verplaatsen"
+      "duplicate": "Dupliceren",
+      "deleteQuestion": "Vraag verwijderen"
     },
     "row": {
-      "editField": "Bewerk {{name}}",
-      "actionsFor": "Acties voor {{name}}"
+      "edit": "{{name}} bewerken, {{type}}",
+      "editRequired": "{{name}} bewerken, {{type}}, verplicht",
+      "actionsFor": "Acties voor {{name}}",
+      "reorder": "{{name}} verplaatsen",
+      "reorderHint": "Sleep om te verplaatsen",
+      "duplicate": "{{name}} dupliceren",
+      "delete": "{{name}} verwijderen"
     },
-    "fieldsPanel": "Formuliervelden",
-    "emptyFields": "Nog geen velden. Voeg de eerste hieronder toe.",
-    "previewPanel": "Formuliervoorbeeld",
-    "formTitle": "Titel van formulier",
-    "formDescription": "Formulierbeschrijving",
-    "inspectorPanel": "Lokale instellingen",
-    "inspectorEyebrow": "Inspecteur",
-    "inspectorEmpty": "Selecteer een veld om de instellingen ervan te bewerken.",
+    "question": {
+      "label": "Vraag",
+      "heading": "Kop",
+      "text": "Tekst",
+      "textPlaceholder": "Schrijf je instructies",
+      "untitled": "Naamloze vraag",
+      "type": "Type: {{type}}",
+      "moreSettings": "Meer instellingen"
+    },
+    "types": {
+      "title": "Vraagtypen",
+      "search": "Vraagtypen zoeken",
+      "none": "Geen passende typen.",
+      "questions": "Vragen",
+      "layout": "Opmaak"
+    },
+    "problems": {
+      "summary": "Corrigeer eerst de gemarkeerde vraag.",
+      "sameOption": "Twee opties zijn hetzelfde.",
+      "range": "Het minimum is hoger dan het maximum.",
+      "length": "De minimale lengte is groter dan de maximale lengte."
+    },
+    "preview": {
+      "open": "Voorbeeld",
+      "title": "Voorbeeld",
+      "body": "Dit zien indieners. Antwoorden die je hier invult, worden niet opgeslagen."
+    },
+    "state": {
+      "published": "Gepubliceerd",
+      "changed": "Niet-gepubliceerde wijzigingen"
+    },
     "status": {
       "saving": "Opslaan…",
-      "saveFailed": "Opslaan mislukt",
-      "unsaved": "Niet-opgeslagen wijzigingen",
+      "saveFailed": "Niet opgeslagen",
       "saved": "Opgeslagen"
     },
-    "saveDraft": "Concept opslaan",
-    "publish": "Publiceren",
+    "questionList": "Vragen",
+    "addQuestion": "Vraag toevoegen",
+    "empty": "Nog geen vragen",
+    "emptyHint": "Voeg een vraag toe om je formulier te beginnen.",
+    "limit": "Een formulier kan maximaal {{max}} vragen hebben.",
+    "deleted": "{{name}} verwijderd.",
+    "undo": "Ongedaan maken",
+    "formTitle": "Titel van formulier",
+    "formDescription": "Formulierbeschrijving",
+    "descriptionPlaceholder": "Beschrijving (optioneel)",
     "leave": {
-      "title": "Vertrekken zonder te sparen?",
-      "body": "U heeft niet-opgeslagen wijzigingen in dit formulier. Als je nu weggaat, worden ze weggegooid."
+      "title": "Weggaan zonder op te slaan?",
+      "body": "Sommige wijzigingen in dit formulier konden niet worden opgeslagen. Als je nu weggaat, gaan ze verloren."
     },
     "draftError": "Concept niet opgeslagen",
     "draftFallback": "Kan het concept niet opslaan.",
-    "publishTitle": "Een nieuwe revisie publiceren?",
-    "publishBody": "Door te publiceren ontstaat er een nieuwe, onveranderlijke revisie. Bestaande inzendingen blijven gebonden aan de revisie waarvoor ze zijn gemaakt.",
-    "publishConfirm": "Revisie publiceren",
-    "publishConflict": "Elders veranderde de vorm. Herlaad en probeer het opnieuw.",
-    "publishFallback": "Kan niet publiceren.",
-    "layout": {
-      "group": "Formuliervelden, voorbeeld en infovenster",
-      "fields": "Formuliervelden",
-      "resizeFieldsPreview": "Wijzig het formaat van velden en voorbeeldvensters",
-      "preview": "Formuliervoorbeeld",
-      "resizePreviewInspector": "Formaat van voorbeeld- en infovensters wijzigen",
-      "inspector": "Lokale instellingen"
-    }
+    "retrySave": "Opnieuw proberen",
+    "publish": "Publiceren",
+    "publishTitle": "Dit formulier publiceren?",
+    "publishAgainTitle": "Je wijzigingen publiceren?",
+    "publishAgainBody": "Indieners zien de nieuwe versie. Reacties die je al hebt, veranderen niet.",
+    "publishFallback": "Kan het formulier niet publiceren",
+    "publishedTitle": "Formulier gepubliceerd",
+    "publishedEveryone": "Deel deze link. Iedereen met een Tilecast-account kan inloggen en indienen.",
+    "publishedChosen": "Deel deze link met de personen die je toevoegt in Instellingen.",
+    "addPeople": "Personen toevoegen"
   },
   "fieldEditor": {
-    "publishedTitle": "Gepubliceerd veld",
-    "publishedWithType": "Dit veld maakt deel uit van het gepubliceerde formulier, dus de sleutel en het uitvoertype zijn vergrendeld om Widgets en opgeslagen weergaven te laten werken. U kunt het label, de helptekst, de validatie en de bestelling nog steeds bewerken.",
-    "publishedBase": "Dit veld maakt deel uit van het gepubliceerde formulier, dus de sleutel ervan is vergrendeld om Widgets en opgeslagen weergaven te laten werken. U kunt het label, de helptekst, de validatie en de bestelling nog steeds bewerken.",
-    "label": "Label",
+    "options": "Opties",
+    "addOption": "Optie toevoegen",
+    "removeOption": "{{name}} verwijderen",
+    "optionLabel": "Optie {{n}}",
+    "optionValue": "Opgeslagen waarde voor optie {{n}}",
+    "storedValues": "Opgeslagen waarden",
+    "storedValuesHint": "Weergaven en Widgets gebruiken deze waarden. Normaal zijn ze gelijk aan de opties.",
     "key": "Veldsleutel",
-    "keyHint": "Stabiele identificatie gebruikt door Widgets en weergaven.",
-    "type": "Veldtype",
+    "keyHint": "Weergaven en Widgets gebruiken deze naam om het antwoord te vinden.",
+    "keyLocked": "Het gepubliceerde formulier of een weergave gebruikt deze sleutel, dus die kan niet veranderen.",
     "help": "Help-tekst",
-    "helpHint": "Getoond onder het veld.",
     "required": "Vereist",
-    "defaultValue": "Standaardwaarde",
+    "defaultValue": "Standaardantwoord",
+    "noDefault": "Geen",
+    "startsChecked": "Standaard aangevinkt",
     "minimum": "Minimaal",
     "maximum": "Maximaal",
     "minLength": "Minimale lengte",
-    "maxLength": "Maximale lengte",
-    "options": "Opties",
-    "remove": "Verwijderen",
-    "addOption": "Optie toevoegen",
-    "optionLabel": "Optie {{n}}-label",
-    "optionValue": "Optie {{n}}-waarde",
-    "newOptionLabel": "Optie {{index}}"
-  },
-  "palette": {
-    "title": "Voeg een veld toe"
+    "maxLength": "Maximale lengte"
   },
   "controls": {
     "shortText": {
-      "label": "Korte tekst",
-      "description": "Eén enkele regel tekst."
+      "label": "Kort antwoord",
+      "description": "Eén regel tekst."
     },
     "longText": {
-      "label": "Lange tekst",
-      "description": "Een alinea van meerdere regels."
+      "label": "Alinea",
+      "description": "Meerdere regels tekst."
     },
     "number": {
-      "label": "Nummer",
-      "description": "Een decimaal getal."
+      "label": "Getal",
+      "description": "Een getal, met of zonder decimalen."
     },
     "integer": {
       "label": "Geheel getal",
-      "description": "Een heel getal."
+      "description": "Een getal zonder decimalen."
     },
     "boolean": {
-      "label": "Ja / nee",
-      "description": "Een selectievakje-schakelaar."
+      "label": "Selectievakje",
+      "description": "Ja of nee."
     },
     "select": {
-      "label": "Selecteer",
+      "label": "Kies er één",
       "description": "Kies één optie."
     },
     "multiSelect": {
-      "label": "Meervoudig selecteren",
+      "label": "Kies er meer",
       "description": "Kies een of meer opties."
     },
     "date": {
@@ -169,31 +175,28 @@
       "description": "Een kalenderdatum."
     },
     "datetime": {
-      "label": "Datum & tijd",
+      "label": "Datum en tijd",
       "description": "Een date met een tijd."
     },
     "url": {
-      "label": "URL",
+      "label": "Link",
       "description": "Een weblink."
     },
     "image": {
-      "label": "Afbeelding uploaden",
+      "label": "Foto",
       "description": "Een geüploade afbeelding."
     },
     "section": {
-      "label": "Sectiekop",
-      "description": "Een kop naar groepsvelden."
+      "label": "Kop",
+      "description": "Een titel voor een groep vragen."
     },
     "helpText": {
-      "label": "Help-tekst",
-      "description": "Begeleiding voor indieners."
+      "label": "Tekst",
+      "description": "Instructies voor wie het formulier invult."
     }
   },
   "defaults": {
-    "sectionLabel": "Sectie",
-    "helpTextLabel": "Help-tekst",
-    "optionLabel": "Optie {{n}}",
-    "titleLabel": "Titel"
+    "optionLabel": "Optie {{n}}"
   },
   "renderer": {
     "empty": "Dit formulier heeft nog geen velden.",
@@ -235,35 +238,35 @@
     "usedByWidgets_one": "Gebruikt door {{count}}-widget",
     "usedByWidgets_other": "Gebruikt door {{count}}-widgets",
     "referencedBy": "Er wordt verwezen naar: {{names}}",
-    "noRecords": "Er zijn nog geen gegevens die overeenkomen met deze weergave."
+    "noRecords": "Er zijn nog geen gegevens die overeenkomen met deze weergave.",
+    "resultsTitle": "Resultaten",
+    "resultsHint": "Kies deze totalen in een Grafiek-widget om ze te tonen.",
+    "resultsOf": "Resultaten van {{question}}",
+    "choice": "Keuze",
+    "responses": "Reacties",
+    "percent": "Percentage"
   },
   "review": {
     "loading": "Inzending laden…",
     "unavailable": "Inzending niet beschikbaar",
     "unavailableBody": "Deze inzending kon niet worden geladen of u heeft er geen toegang meer toe.",
-    "decisionRecorded": "Beslissing vastgelegd.",
     "untitled": "Inzending zonder titel",
-    "submittedBy": "Ingezonden door {{name}}",
     "unknownSubmitter": "Onbekend",
-    "revision": "· Revisie {{number}}",
     "actionFailed": "Actie mislukt",
-    "displaySection": "Metagegevens weergeven",
-    "displayTitle": "Weergave-instellingen",
-    "titleLabel": "Titel weergeven",
+    "displayTitle": "Op schermen",
+    "titleLabel": "Titel",
     "priorityLabel": "Prioriteit",
-    "fromLabel": "Weergave van",
-    "expiresLabel": "Verloopt op",
-    "displayTime": "Tijd weergeven",
-    "expiryTime": "Vervaltijd",
+    "fromLabel": "Tonen vanaf",
+    "expiresLabel": "Tonen tot",
+    "displayTime": "Begintijd",
+    "expiryTime": "Eindtijd",
     "decisionSection": "Besluit",
-    "decisionTitle": "{{label}} deze inzending",
-    "decisionFallback": "Leg een besluit vast",
+    "decisionTitle": "{{label}}: deze reactie",
     "noteRequired": "Er is een notitie vereist voor {{label}}.",
     "noteLabel": "Let op",
     "notePlaceholder": "Wat is er veranderd of wat moet de auteur oplossen?",
     "noteHint": "Opgenomen bij de beslissing en getoond in de geschiedenis.",
     "commentsSection": "Opmerkingen",
-    "noComments": "Nog geen opmerkingen.",
     "addComment": "Voeg een opmerking toe",
     "commentButton": "Commentaar",
     "historySection": "Geschiedenis",
@@ -287,7 +290,23 @@
       "byActor": " door {{name}}"
     },
     "leaveTitle": "Vertrekken zonder te sparen?",
-    "leaveBody": "Deze recensie bevat niet-opgeslagen wijzigingen."
+    "leaveBody": "Deze recensie bevat niet-opgeslagen wijzigingen.",
+    "yes": "Ja",
+    "no": "Nee",
+    "noAnswer": "Geen antwoord",
+    "decided": "{{title}}: {{state}}",
+    "noteOptional": "De notitie is optioneel. De persoon die de reactie heeft verzonden, kan deze lezen.",
+    "displayBody": "Kies de titel en wanneer deze reactie kan worden getoond.",
+    "changeDisplay": "Wijzigen",
+    "editAnswers": "Antwoorden bewerken",
+    "priorityHint": "Reacties met een hoger getal worden eerst getoond.",
+    "display": {
+      "always": "Geen schermdatums ingesteld",
+      "from": "Op schermen vanaf {{start}}",
+      "until": "Op schermen tot {{end}}",
+      "range": "Op schermen van {{start}} tot {{end}}",
+      "ended": "Schermdatums geëindigd op {{end}}"
+    }
   },
   "editor": {
     "leaveTitle": "Vertrekken zonder te sparen?",
@@ -309,7 +328,7 @@
     "viewInUse": "Bekijk in gebruik",
     "deleteFallback": "Kan de weergave niet verwijderen.",
     "noViews": "Geen opgeslagen weergaven",
-    "noViewsHint": "Maak een weergave om een benoemde gegevensset voor Widgets te publiceren.",
+    "noViewsHint": "Maak een weergave om Widgets de reacties te geven. Zonder weergave krijgen ze alleen de resultaten van keuzevragen.",
     "tableName": "Naam",
     "tableKey": "Gegevenssetsleutel",
     "tableStates": "Staten",
@@ -361,85 +380,6 @@
     "removeLabel": "Verwijder {{label}}",
     "copyName": "{{name}} (kopie)"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Verzenden"
-      },
-      "review": {
-        "label": "Beoordeling"
-      },
-      "approve": {
-        "label": "Goedkeuren"
-      },
-      "manage": {
-        "label": "Beheer"
-      },
-      "viewAll": {
-        "label": "Bekijk alles"
-      },
-      "viewOwn": {
-        "label": "Bekijk eigen"
-      }
-    },
-    "leaveTitle": "Vertrekken zonder te sparen?",
-    "leaveBody": "De werkstroom bevat niet-opgeslagen wijzigingen.",
-    "notSaved": "Werkstroom niet opgeslagen",
-    "saveFallback": "Kan de werkstroom niet opslaan.",
-    "fixBefore": "Los deze op voordat u opslaat",
-    "statesSection": "Staten",
-    "statesTitle": "Staten",
-    "addState": "Staat toevoegen",
-    "stateLabel": "Etiket",
-    "stateKey": "Sleutel",
-    "lockedHint": "In gebruik - vergrendeld",
-    "keyHint": "Kleine letters, stabiel",
-    "stateRecords_one": "{{count}}-record",
-    "stateRecords_other": "{{count}}-records",
-    "initialOption": "Initieel",
-    "eligibleOption": "Geschikt voor output",
-    "terminalOption": "Terminal",
-    "moveUp": "Verplaats {{label}} omhoog",
-    "moveDown": "Verplaats {{label}} naar beneden",
-    "deleteState": "{{label}} verwijderen",
-    "deleteLockedTitle": "Er wordt verwezen naar records",
-    "deleteTitle": "Staat verwijderen",
-    "newStateLabel": "Nieuwe staat",
-    "transitionsSection": "Overgangen",
-    "transitionsTitle": "Overgangen",
-    "addTransition": "Overgang toevoegen",
-    "colFrom": "Van",
-    "colTo": "Aan",
-    "colLabel": "Etiket",
-    "colCapability": "Vereiste capaciteit",
-    "fromStateLabel": "Van staat",
-    "toStateLabel": "Om te vermelden",
-    "capabilityLabel": "Vereiste capaciteit",
-    "moveTransitionUp": "Verplaats de overgang naar boven",
-    "moveTransitionDown": "Verplaats de overgang naar beneden",
-    "removeTransition": "Overgang {{label}} verwijderen",
-    "newTransitionLabel": "Nieuwe transitie",
-    "impactTitle": "Deze wijziging is van invloed op de uitvoer- of indieningspaden",
-    "reviewAgain": "Opnieuw beoordelen",
-    "saveAnyway": "Toch sparen",
-    "saveWorkflow": "Werkstroom opslaan",
-    "validation": {
-      "noStates": "Voeg ten minste één staat toe.",
-      "invalidStateKey": "Staatssleutel \"{{key}}\" is ongeldig (kleine letters, cijfers, onderstrepingstekens).",
-      "emptyKey": "(leeg)",
-      "duplicateStateKey": "Dubbele statussleutel \"{{key}}\".",
-      "stateNeedsLabel": "Elke staat heeft een label nodig.",
-      "exactlyOneInitial": "Precies één toestand moet de begintoestand zijn.",
-      "needEligible": "Ten minste één staat moet in aanmerking komen voor uitvoer.",
-      "badReference": "Elke transitie moet verwijzen naar bestaande staten.",
-      "duplicateTransition": "Dupliceer de overgang {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "Staat \"{{key}}\" komt niet langer in aanmerking voor uitvoer; de gegevens zullen bewegwijzering achterlaten.",
-      "gainedEligible": "De status \"{{key}}\" komt nu in aanmerking voor uitvoer; de gegevens ervan kunnen op bewegwijzering verschijnen.",
-      "submissionPaths": "Inzendingspaden gewijzigd; dit heeft invloed op de manier waarop indieners records verplaatsen."
-    }
-  },
   "validation": {
     "imageRequired": "Voor {{label}} is een afbeelding vereist.",
     "required": "{{label}} is vereist.",
@@ -454,7 +394,7 @@
     "dateInvalid": "{{label}} moet een datum zijn.",
     "keyPattern": "Sleutels moeten beginnen met een letter en mogen alleen letters, cijfers en onderstrepingstekens bevatten.",
     "keyReserved": "\"{{key}}\" is een gereserveerde sleutel.",
-    "keyTaken": "Een ander veld gebruikt deze sleutel al."
+    "keyTaken": "Een andere vraag gebruikt deze sleutel al."
   },
   "outputFields": {
     "synthetic": {
@@ -479,35 +419,29 @@
     "breadcrumb": "Plug-ins",
     "title": "Formulieren",
     "subtitle": "Creëer formulieren, beheer reacties en maak goedgekeurde documenten beschikbaar voor bewegwijzering.",
-    "create": "Formulier maken",
+    "create": "Nieuw formulier",
     "loadError": "Kan formulieren niet laden",
     "loadFallback": "Formulieren konden niet worden geladen.",
     "empty": "Nog geen formulieren",
     "emptyCreate": "Maak een formulier om inzendingen te verzamelen.",
     "emptyDenied": "U heeft geen toegang tot formulieren.",
-    "publishedRevision": "Gepubliceerde revisie {{number}}",
-    "draft": "Diepgang",
+    "draft": "Concept",
     "noDescription": "Geen beschrijving",
-    "manage": "Beheer formulier"
+    "published": "Gepubliceerd"
   },
   "detail": {
     "tabs": {
       "responses": "Reacties",
-      "form": "Vorm",
-      "workflow": "Werkstroom",
+      "form": "Vragen",
       "views": "Bekeken",
       "outputs": "Uitgangen",
-      "access": "Toegang"
+      "settings": "Instellingen"
     },
     "loading": "Formulier laden…",
     "unavailable": "Formulier niet beschikbaar",
     "unavailableBody": "Dit formulier kon niet worden geladen.",
-    "pluginEyebrow": "Formulieren plug-in",
     "sectionsLabel": "Formulier secties",
     "filters": {
-      "needsReview": "Moet worden beoordeeld",
-      "allStates": "Alle staten",
-      "state": "Staat",
       "search": "Zoeken",
       "searchPlaceholder": "Titel of indiener",
       "sort": "Sorteren"
@@ -524,29 +458,9 @@
     "noResponses": "Geen reacties",
     "emptyNeedsReview": "Niets wacht momenteel op beoordeling.",
     "emptyFiltered": "Er zijn nog geen inzendingen die aan deze filters voldoen.",
-    "table": {
-      "submission": "Indiening",
-      "submitter": "Indiener",
-      "state": "Staat",
-      "priority": "Prioriteit",
-      "updated": "Bijgewerkt",
-      "window": "Weergavevenster",
-      "reviewAction": "Beoordeling"
-    },
     "untitled": "Inzending zonder titel",
     "unknown": "Onbekend",
-    "reviewLink": "Beoordeel {{title}}",
-    "untitledLink": "inzending zonder titel",
-    "pagination": "Pagina {{page}} van {{totalPages}} · {{total}} totaal",
     "pagesLabel": "Reactiepagina's",
-    "sheetLabel": "Reactiedetails",
-    "sheetEyebrow": "Reactie",
-    "sheetTitle": "Inzending beoordelen",
-    "sheetBody": "De lijst blijft achter dit paneel staan; sluiten keert ernaar terug.",
-    "backToResponses": "← Terug naar reacties",
-    "displayWindowRange": "{{start}} → {{end}}",
-    "displayWindowEmpty": "—",
-    "displayWindowNow": "nu",
     "editDetails": "Gegevens bewerken",
     "detailsError": "Gegevens niet opgeslagen",
     "detailsFallback": "Kan details niet updaten.",
@@ -555,60 +469,15 @@
     "saveDetails": "Bewaar gegevens",
     "readOnlyTitle": "Alleen-lezen",
     "readOnlyBody": "U kunt dit formulier bekijken, maar u heeft geen toestemming om het te bewerken.",
-    "publishedMeta": "Gepubliceerde revisie {{revision}} · {{date}}"
+    "publishedMeta": "Gepubliceerde revisie {{revision}} · {{date}}",
+    "editDetailsHint": "De naam en beschrijving in Studio. Indieners zien de titel van het formulier."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "Waar is dit formulier voor?",
-        "description": "De naam die wordt weergegeven in de Forms-plug-in en bij het selecteren van formulieruitvoer in Widgets.",
-        "label": "Formuliernaam"
-      },
-      "description": {
-        "title": "Beschrijf het doel",
-        "description": "Optioneel. Een korte opmerking voor andere Studio-auteurs over wat dit formulier verzamelt.",
-        "label": "Formulierbeschrijving"
-      },
-      "formTitle": {
-        "title": "Wat zien indieners als eerste?",
-        "description": "Optioneel. De titel die boven het formulier wordt weergegeven, is bestemd voor de persoon die het formulier invult.",
-        "label": "Naar de indiener gerichte titel"
-      },
-      "formDescription": {
-        "title": "Voeg richtlijnen toe voor indieners",
-        "description": "Optioneel. Korte instructies weergegeven onder de titel op het formulier zelf.",
-        "label": "Naar de indiener gerichte beschrijving"
-      }
-    },
-    "phasePurpose": "Doel",
-    "phaseDisplay": "Weergave",
-    "phaseReview": "Beoordeling",
-    "starterFieldLabel": "Titel",
-    "createFallback": "Kan het formulier niet maken.",
-    "nameRequired": "Er is een naam vereist.",
+    "title": "Nieuw formulier",
+    "subtitle": "Kies een beginpunt. Je kunt elke vraag aanpassen.",
+    "untitled": "Naamloos formulier",
     "deniedTitle": "Onvoldoende toegang",
-    "deniedBody": "U heeft geen toestemming om formulieren te maken.",
-    "reviewEyebrow": "Formulierenplug-in · Stap 3 van 3 · Review",
-    "reviewTitle": "Beoordeel en creëer",
-    "reviewBody": "Controleer de gegevens voordat u dit formulier maakt.",
-    "createErrorTitle": "Kan formulier niet maken",
-    "summaryName": "Formuliernaam",
-    "summaryPurpose": "Doel",
-    "summarySubmitterTitle": "Titel van indiener",
-    "summaryGuidance": "Begeleiding van indieners",
-    "starterTitle": "Er is een startersveld inbegrepen",
-    "starterBody": "Uw formulier begint met een verplicht veld “{{starterLabel}}” en wordt onmiddellijk gepubliceerd. U kunt velden toevoegen en nieuwe revisies publiceren vanuit de builder. Wie mag indienen en de beoordelingsregels worden na het maken geconfigureerd op de tabbladen Toegang en Workflow van de bouwer.",
-    "createButton": "Formulier maken",
-    "backToQuestions": "Terug naar vragen",
-    "backHint": "Keert terug naar begeleide creatie zonder uw antwoorden te verliezen.",
-    "stepHeader": "Formulierenplug-in · Stap {{step}} van 3 · {{phase}}",
-    "createTitle": "Maak een formulier",
-    "createSubtitle": "Verzamel inzendingen, keur ze goed en publiceer records naar Widgets.",
-    "progress": "Vraag {{index}} of {{total}}",
-    "navPrevious": "Vorige",
-    "navSkip": "Overslaan",
-    "navNext": "Volgende",
-    "navReview": "Beoordeling"
+    "deniedBody": "U heeft geen toestemming om formulieren te maken."
   },
   "portal": {
     "loadingIcon": "Laden",
@@ -655,7 +524,8 @@
       "submissionsPages": "Uw inzendingspagina's",
       "pagination": "Pagina {{page}} van {{totalPages}} · {{total}} totaal",
       "updatedAt": "{{date}} bijgewerkt",
-      "untitled": "Inzending zonder titel"
+      "untitled": "Inzending zonder titel",
+      "sentLiveBody": "Uw inzending is geaccepteerd. Hieronder kunt u de status ervan volgen."
     },
     "submission": {
       "loading": "Laden…",
@@ -674,45 +544,290 @@
     "approvals": "Goedkeuringen"
   },
   "approvals": {
-    "eyebrow": "Formulieren",
     "title": "Goedkeuringen",
     "description": "Inzendingen die wachten op een beoordelingsbeslissing op uw formulieren.",
-    "table": {
-      "form": "Vorm",
-      "submission": "Indiening",
-      "submitter": "Indiener",
-      "state": "Staat",
-      "submitted": "Ingezonden",
-      "displayWindow": "Weergavevenster",
-      "reviewAction": "Beoordeling"
-    },
-    "untitledSubmission": "Inzending zonder titel",
-    "untitledSubmissionInline": "inzending zonder titel",
-    "unknownSubmitter": "Onbekend",
-    "reviewActionLabel": "Beoordeel {{title}} van {{formName}}",
     "loadErrorTitle": "Kan goedkeuringen niet laden",
     "loadErrorFallback": "Probeer het opnieuw.",
-    "loading": "Goedkeuringen laden",
     "emptyTitle": "Niets om te beoordelen",
     "emptyDescription": "Er wachten momenteel geen inzendingen op uw beslissing.",
-    "paginationLabel": "Goedkeuringspagina's",
-    "paginationStatus": "Pagina {{page}} van {{totalPages}} · {{total}} in behandeling",
-    "displayWindow": {
-      "now": "nu",
-      "range": "{{start}} → {{end}}"
-    }
+    "paginationLabel": "Goedkeuringspagina's"
   },
   "toasts": {
-    "formCreated": "Formulier gemaakt.",
     "accessUpdated": "Formuliertoegang bijgewerkt.",
-    "draftSaved": "Formulierconcept opgeslagen.",
     "published": "Formulier gepubliceerd.",
     "outputsRebuilt": "Formulieruitvoer opnieuw opgebouwd.",
     "submissionUpdated": "Inzending bijgewerkt.",
-    "commentAdded": "Commentaar toegevoegd.",
     "attachmentUploaded": "Bijlage geüpload.",
     "attachmentRemoved": "Bijlage verwijderd.",
-    "viewSaved": "Formulierweergave opgeslagen.",
-    "workflowSaved": "Formulierworkflow opgeslagen."
+    "viewSaved": "Formulierweergave opgeslagen."
+  },
+  "templates": {
+    "blank": {
+      "name": "Leeg formulier",
+      "description": "Begin zonder vragen."
+    },
+    "announcement": {
+      "name": "Aankondiging",
+      "headline": "Kop",
+      "message": "Bericht"
+    },
+    "event": {
+      "name": "Evenement",
+      "eventName": "Naam van het evenement",
+      "startsAt": "Datum en tijd",
+      "location": "Locatie",
+      "details": "Details"
+    },
+    "shoutout": {
+      "name": "Compliment",
+      "recipient": "Voor wie is het?",
+      "message": "Wat heeft diegene gedaan?",
+      "from": "Van"
+    },
+    "photo": {
+      "name": "Foto",
+      "caption": "Bijschrift",
+      "takenBy": "Gemaakt door"
+    },
+    "fields": {
+      "photo": "Foto"
+    },
+    "poll": {
+      "name": "Peiling",
+      "description": "Eén vraag, geen beoordeling, één reactie per persoon.",
+      "question": "Ben je het ermee eens?",
+      "yes": "Ja",
+      "no": "Nee"
+    }
+  },
+  "actions": {
+    "menu": "Acties voor {{name}}",
+    "open": "Bewerken",
+    "duplicate": "Dupliceren",
+    "delete": "Formulier verwijderen",
+    "copyName": "{{name}} (kopie)",
+    "duplicateTitle": "{{name}} dupliceren?",
+    "duplicateBody": "De kopie heeft dezelfde vragen, beoordelingsstappen en weergaven. Ze heeft geen reacties en blijft een concept tot je haar publiceert.",
+    "duplicateError": "Kan het formulier niet dupliceren",
+    "duplicated": "{{name}} gemaakt.",
+    "deleteTitle": "{{name}} verwijderen?",
+    "deleteBody": "Het formulier, de reacties en de foto’s worden definitief verwijderd. Een formulier dat een Widget gebruikt, kan niet worden verwijderd.",
+    "deleteError": "Kan het formulier niet verwijderen",
+    "deleted": "{{name}} verwijderd."
+  },
+  "responses": {
+    "statusLabel": "Status van reactie",
+    "toReview": "Te beoordelen",
+    "all": "Alle",
+    "viewLabel": "Weergave van reacties",
+    "viewList": "Lijst",
+    "viewTable": "Tabel",
+    "emptyAll": "Reacties verschijnen hier nadat ze zijn verzonden.",
+    "pick": "Selecteer een reactie om deze te lezen.",
+    "back": "Terug naar reacties",
+    "sheetLabel": "Reactie",
+    "position": "{{position}} van {{total}}",
+    "previous": "Vorige reactie",
+    "next": "Volgende reactie",
+    "page": "Pagina {{page}} van {{pages}}",
+    "priority": "Prioriteit {{priority}}",
+    "select": "{{title}} selecteren",
+    "selectAll": "Alles selecteren",
+    "clearSelection": "Wissen",
+    "approve": "Goedkeuren",
+    "approveBody": "Goedgekeurde reacties kunnen meteen op schermen worden getoond.",
+    "toReviewCount_one": "{{count}} reactie te beoordelen",
+    "toReviewCount_other": "{{count}} reacties te beoordelen",
+    "selected_one": "{{count}} geselecteerd",
+    "selected_other": "{{count}} geselecteerd",
+    "approveTitle_one": "{{count}} reactie goedkeuren?",
+    "approveTitle_other": "{{count}} reacties goedkeuren?",
+    "approved_one": "{{count}} reactie goedgekeurd.",
+    "approved_other": "{{count}} reacties goedgekeurd.",
+    "approveFailed_one": "{{count}} reactie kon niet worden goedgekeurd. Open de reactie om te zien waarom.",
+    "approveFailed_other": "{{count}} reacties konden niet worden goedgekeurd. Open ze om te zien waarom.",
+    "table": {
+      "response": "Reactie",
+      "from": "Van",
+      "status": "Status",
+      "received": "Ontvangen"
+    }
+  },
+  "settings": {
+    "submit": {
+      "title": "Wie kan indienen",
+      "description": "Personen loggen in bij Tilecast om dit formulier in te dienen.",
+      "everyone": "Iedereen met een account",
+      "everyoneHint": "Iedereen die kan inloggen, kan indienen.",
+      "chosen": "Alleen personen die je toevoegt",
+      "chosenHint": "Voeg ze toe onder Personen in Instellingen.",
+      "saved": "Instellingen voor indienen opgeslagen.",
+      "error": "Instellingen voor indienen niet opgeslagen",
+      "confirmTitle": "Iedereen laten indienen?",
+      "confirmAction": "Iedereen laten indienen",
+      "noReview": "Dit formulier heeft geen beoordeling, dus nieuwe reacties zijn meteen klaar voor gebruik.",
+      "link": "Link naar het formulier",
+      "copy": "Link kopiëren",
+      "qr": "QR-code",
+      "qrTitle": "Scan om het formulier te openen",
+      "qrFailed": "De QR-code kan niet worden gemaakt. Gebruik de link.",
+      "unpublished": "Publiceer het formulier om de link te krijgen.",
+      "once": "Eén reactie per persoon",
+      "onceHint": "Wie al een reactie heeft, kan die openen maar geen nieuwe beginnen. Verwijder de reactie om opnieuw reageren mogelijk te maken."
+    },
+    "review": {
+      "title": "Beoordeling",
+      "description": "Wat er gebeurt nadat iemand dit formulier indient.",
+      "approval": "Iemand keurt elke reactie goed",
+      "approvalHint": "Een reactie is klaar voor gebruik nadat een beoordelaar deze goedkeurt.",
+      "direct": "Geen beoordeling nodig",
+      "directHint": "Een reactie is klaar voor gebruik zodra deze is ingediend.",
+      "requestChanges": "Beoordelaars kunnen wijzigingen vragen",
+      "requestChangesHint": "Stuurt een reactie met een notitie terug naar de indiener.",
+      "requestChangesLabel": "Wijzigingen vragen",
+      "approvers_one": "{{count}} persoon kan goedkeuren",
+      "approvers_other": "{{count}} personen kunnen goedkeuren",
+      "others_one": "{{count}} andere",
+      "others_other": "{{count}} anderen",
+      "waiting_one": "{{count}} reactie wacht nog op een beslissing.",
+      "waiting_other": "{{count}} reacties wachten nog op een beslissing.",
+      "openWaiting": "Reacties openen",
+      "custom": "Dit formulier heeft eigen stappen",
+      "path": "Stappen tot een reactie klaar is voor gebruik",
+      "customize": "Stappen aanpassen",
+      "saved": "Beoordelingsinstellingen opgeslagen.",
+      "error": "Beoordelingsinstellingen niet opgeslagen",
+      "directTitle": "Beoordeling uitschakelen?",
+      "directBody": "Nieuwe reacties zijn zonder beoordeling klaar voor gebruik.",
+      "directEveryone": "Iedereen met een account kan dit formulier indienen.",
+      "directWaiting_one": "{{count}} reactie die nu wacht, heeft nog een beslissing nodig.",
+      "directWaiting_other": "{{count}} reacties die nu wachten, hebben nog een beslissing nodig.",
+      "directAction": "Beoordeling uitschakelen"
+    },
+    "people": {
+      "title": "Personen",
+      "description": "Wie dit formulier kan indienen, beoordelen en beheren.",
+      "add": "Persoon toevoegen",
+      "addTitle": "Een persoon toevoegen",
+      "addBody": "Deze persoon heeft een Tilecast-account nodig.",
+      "addAction": "Toevoegen",
+      "addError": "Persoon niet toegevoegd",
+      "person": "Persoon",
+      "search": "Zoek op naam of gebruikersnaam",
+      "role": "Rol",
+      "roleFor": "Rol van {{name}}",
+      "custom": "Aangepaste toegang",
+      "remove": "Toegang verwijderen",
+      "added": "{{name}} toegevoegd.",
+      "removed": "{{name}} verwijderd.",
+      "roles": {
+        "manager": "Beheerder",
+        "managerHint": "Kan alles, ook het formulier wijzigen.",
+        "approver": "Goedkeurder",
+        "approverHint": "Kan reacties indienen, beoordelen en goedkeuren.",
+        "reviewer": "Beoordelaar",
+        "reviewerHint": "Kan reacties indienen en beoordelen, maar niet goedkeuren.",
+        "reader": "Lezer",
+        "readerHint": "Kan alle reacties lezen.",
+        "submitter": "Indiener",
+        "submitterHint": "Kan reacties indienen en de eigen reacties volgen."
+      }
+    },
+    "steps": {
+      "title": "Stappen aanpassen",
+      "description": "Een reactie heeft één status tegelijk. Met knoppen gaat deze naar de volgende.",
+      "groups": {
+        "submitter": "Bij de indiener",
+        "submitterHint": "De indiener kan de reactie bewerken.",
+        "review": "Wacht op beoordeling",
+        "reviewHint": "De reactie staat in Goedkeuringen totdat iemand beslist.",
+        "screens": "Klaar voor gebruik",
+        "screensHint": "Widgets en lay-outs kunnen de reactie tussen de datums tonen.",
+        "closed": "Gesloten",
+        "closedHint": "Widgets en lay-outs kunnen de reactie niet tonen."
+      },
+      "who": {
+        "submit": "Indiener",
+        "review": "Elke beoordelaar",
+        "approve": "Goedkeurders",
+        "manage": "Beheerders",
+        "viewAll": "Personen die alle reacties kunnen bekijken",
+        "viewOwn": "Personen die hun eigen reacties kunnen bekijken"
+      },
+      "addStatus": "Status toevoegen",
+      "addStatusTo": "Status toevoegen aan {{group}}",
+      "edit": "{{name}} bewerken",
+      "newStatus": "Nieuwe status",
+      "name": "Naam van de status",
+      "group": "Waar de reactie is",
+      "startsHere": "Begint hier",
+      "responses_one": "{{count}} reactie",
+      "responses_other": "{{count}} reacties",
+      "actionsFor": "Acties voor {{name}}",
+      "startHere": "Hier beginnen",
+      "moveUp": "Omhoog",
+      "moveDown": "Omlaag",
+      "delete": "Status verwijderen",
+      "done": "Gereed",
+      "buttons": "Knoppen",
+      "noButtons": "Geen knoppen",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Knop toevoegen",
+      "buttonName": "Naam van de knop",
+      "buttonTo": "Gaat naar",
+      "buttonWho": "Wie deze kan gebruiken",
+      "removeButton": "Knop verwijderen",
+      "newButton": "Volgende",
+      "newSubmit": "Indienen",
+      "newApprove": "Goedkeuren",
+      "expiredHint": "Een reactie komt hier wanneer de einddatum voorbij is.",
+      "showInView": "Tonen in de weergave {{view}}",
+      "keepInitial": "Nieuwe reacties beginnen hier, dus deze status kan niet worden verwijderd.",
+      "keepRecords_one": "{{count}} reactie heeft deze status, dus deze kan niet worden verwijderd.",
+      "keepRecords_other": "{{count}} reacties hebben deze status, dus deze kan niet worden verwijderd.",
+      "keepView": "Een weergave gebruikt deze status ({{views}}), dus deze kan niet worden verwijderd.",
+      "useStandard": "Standaardstappen gebruiken",
+      "problems": {
+        "noName": "Voer een naam in.",
+        "noSubmit": "Voeg een knop voor de indiener toe, zodat die de reactie kan bewerken en verzenden.",
+        "noButtonName": "Voer voor elke knop een naam in.",
+        "sameTarget": "Twee knoppen leiden naar dezelfde status.",
+        "noScreens": "Voeg minstens één status toe aan ‘Klaar voor gebruik’."
+      },
+      "warnings": {
+        "stuck": "Reacties blijven hier steken. Voeg een knop toe om ze verder te brengen.",
+        "unreachable": "Geen enkele knop leidt hierheen.",
+        "noView": "Geen enkele weergave toont deze status."
+      },
+      "unsaved": "Niet-opgeslagen wijzigingen",
+      "save": "Stappen opslaan",
+      "saved": "Stappen opgeslagen.",
+      "error": "Stappen niet opgeslagen",
+      "viewError": "Stappen opgeslagen, maar de weergave niet",
+      "viewErrorBody": "Voeg de nieuwe status toe aan de weergave op het tabblad Bekeken.",
+      "leaveTitle": "Verlaten zonder op te slaan?",
+      "leaveBody": "Je wijzigingen in de stappen zijn niet opgeslagen.",
+      "confirmTitle": "Deze stappen opslaan?",
+      "confirmAction": "Stappen opslaan",
+      "effects": {
+        "leaves_one": "{{count}} reactie met status ‘{{status}}’ is niet meer klaar voor gebruik.",
+        "leaves_other": "{{count}} reacties met status ‘{{status}}’ zijn niet meer klaar voor gebruik.",
+        "enters_one": "{{count}} reactie met status ‘{{status}}’ wordt klaar voor gebruik.",
+        "enters_other": "{{count}} reacties met status ‘{{status}}’ worden klaar voor gebruik."
+      },
+      "standard": {
+        "draft": "Concept",
+        "submitted": "Ingezonden",
+        "changesRequested": "Wijzigingen gevraagd",
+        "approved": "Goedgekeurd",
+        "rejected": "Afgewezen",
+        "expired": "Verlopen",
+        "submit": "Indienen",
+        "resubmit": "Opnieuw indienen",
+        "approve": "Goedkeuren",
+        "reject": "Afwijzen",
+        "expire": "Laten verlopen"
+      }
+    }
   }
 }

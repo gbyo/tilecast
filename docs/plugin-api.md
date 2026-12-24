@@ -334,6 +334,16 @@ identity; the host stamps it. Core owns the `data_sources` row mechanics,
 the cached projection storage, usage accounting, and manifest invalidation;
 the plugin owns its domain tables and projection content.
 
+Three methods protect content that uses a row. `ConfigurationInTx` locks the
+row, so two flows that rewrite one configuration run in sequence.
+`FieldUsageInTx` names the Widgets and Layouts that use one output field,
+also inside a Website address. Give it the datasets that lose the field, with
+`""` for the first one, or nil for all of them. Call it before you remove the
+field from the output. `DeleteInTx`
+soft-deletes the row, or returns a `*plugin.DataSourceInUseError` with the
+names of the Widgets and Layouts that use it. Run the function that it
+returns after the commit. The plugin keeps or removes its own domain rows.
+
 ### Screen access
 
 `Host.ScreenAccess` decides what a Studio operator may target. A plugin
@@ -360,6 +370,17 @@ from the library and renaming it would churn every exclusion query for
 behavioral gain. Per-plugin ownership (`assets.owning_plugin`, backfilled to
 `forms` for existing rows) is the enforced signal. Library assets are never
 claimable as private attachments.
+
+A Player can get a private asset only while the current projection of a Data
+Source names it. `WriteProjectionInTx` reads the `asset` fields of the records
+and stores the assets of the calling plugin that they name in
+`data_source_private_assets`. The manifest grants the image to a Widget from
+the rows of its own Data Source, and the Player asset endpoint refuses a
+private asset that has no row. A projection that no longer names the asset
+removes the row in the same transaction. An asset of another plugin gets no
+row. When the media pipeline finishes an asset that has a row, the host
+invalidates the screens that use the Data Source. A feed keeps its images in
+`plugin_feed_assets` ([Plugin feeds](plugin-feeds.md#private-plugin-assets)).
 
 ### Studio translations
 

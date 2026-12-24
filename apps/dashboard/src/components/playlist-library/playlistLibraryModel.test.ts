@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { i18n } from "../i18n";
+import { i18n } from "../../i18n";
 import {
   filterAndSortPlaylists,
   formatPlaylistUpdatedAt,
   type PlaylistLibraryItem,
-} from "./PlaylistLibraryPage";
+} from "./playlistLibraryModel";
 
 const t = i18n.getFixedT("en", "playlists");
 

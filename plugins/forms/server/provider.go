@@ -39,7 +39,7 @@ func (s *Service) FieldsFromConfig(raw json.RawMessage) []plugin.DataSourceField
 	_ = json.Unmarshal(raw, &config)
 	fields := make([]plugin.DataSourceField, 0, len(config.Fields))
 	for _, field := range config.Fields {
-		fields = append(fields, plugin.DataSourceField{Key: field.Key, Label: field.Label, Type: field.Type})
+		fields = append(fields, field.dataSourceField())
 	}
 	return fields
 }

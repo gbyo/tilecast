@@ -146,6 +146,29 @@ func TestCatalogAndAlertTickerProjection(t *testing.T) {
 			t.Fatalf("configured Emergency Alerts = %+v, want active with one rule", item)
 		}
 	}
+	// The Plugins page reads the store, which must report the same status.
+	entry, err := service.StoreEntry(ctx, "emergency_alerts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	store, err := service.Store(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	listed := []StoreEntry{entry}
+	for _, item := range store.Items {
+		if item.PackageID == "emergency_alerts" {
+			listed = append(listed, item)
+		}
+	}
+	if len(listed) != 2 {
+		t.Fatalf("Emergency Alerts store entries = %d, want 2", len(listed))
+	}
+	for _, item := range listed {
+		if item.Plugin == nil || !item.Plugin.Active || !item.Plugin.Configured || item.Plugin.InstanceCount != 1 {
+			t.Fatalf("store Emergency Alerts = %+v, want active with one rule", item.Plugin)
+		}
+	}
 
 	// A live alert answered with a bar reaches the screen through the same plugin
 	// array as a Countdown Bar, with its message composed from the alert itself.

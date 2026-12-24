@@ -31,6 +31,7 @@ import {
   displayActionLabel,
   formatInTimezone,
   priorityLabel,
+  priorityPreset,
   type SchedulesT,
 } from "./scheduleBuilderModel";
 import {
@@ -62,7 +63,7 @@ export function ScheduleOutcomeContent({
           </span>
         )}
       </div>
-      <dl className="grid gap-4">
+      <dl className="divide-y divide-border rounded-lg border border-border">
         <OutcomeRow label={t("outcome.what")}>
           <WhatValue draft={draft} />
         </OutcomeRow>
@@ -73,9 +74,12 @@ export function ScheduleOutcomeContent({
           <WhereValue draft={draft} screenCount={targetCount} />
         </OutcomeRow>
         <OutcomeRow label={t("outcome.priority")}>
-          {Number.isFinite(draft.priority)
-            ? `${priorityLabel(draft.priority, t)} · ${draft.priority}`
-            : t("outcome.priorityInvalid")}
+          {!Number.isFinite(draft.priority)
+            ? t("outcome.priorityInvalid")
+            : priorityPreset(draft.priority) === "custom"
+              ? // The custom label already carries the number.
+                priorityLabel(draft.priority, t)
+              : `${priorityLabel(draft.priority, t)} · ${draft.priority}`}
         </OutcomeRow>
       </dl>
       <Separator />
@@ -92,8 +96,8 @@ function OutcomeRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid gap-0.5">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
+    <div className="grid gap-0.5 px-3 py-2.5">
+      <dt className="text-xs font-medium text-muted-foreground">{label}</dt>
       <dd className="text-sm">{children}</dd>
     </div>
   );

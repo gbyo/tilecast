@@ -49,7 +49,7 @@ export function SchedulesPage() {
       }
       className="w-full min-w-0 gap-5"
     >
-      <TabsList aria-label={t("page.title")}>
+      <TabsList aria-label={t("page.title")} className="max-sm:w-full">
         <TabsTrigger value="list" className="px-2.5">
           {t("agenda.listTab")}
         </TabsTrigger>
@@ -85,35 +85,41 @@ function ScheduleList() {
   const total = schedules.data?.pages.at(-1)?.total;
   const createLabel = t("page.create");
 
+  const count =
+    typeof total === "number" ? (
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {t("page.count", { count: total })}
+      </p>
+    ) : schedules.isLoading ? (
+      <Skeleton className="h-5 w-24" />
+    ) : null;
+  const createLink = manager && (
+    <Link
+      className={buttonVariants({
+        variant: "default",
+        className: "ml-auto shrink-0",
+      })}
+      to="/schedules/new"
+      aria-label={phone ? createLabel : undefined}
+    >
+      <Plus aria-hidden="true" />
+      {phone ? t("page.createShort") : createLabel}
+    </Link>
+  );
+
   return (
     <section className="w-full min-w-0 space-y-5">
       <h1 className="sr-only">{t("page.title")}</h1>
       {dialog}
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          {typeof total === "number" ? (
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {t("page.count", { count: total })}
-            </p>
-          ) : schedules.isLoading ? (
-            <Skeleton className="h-5 w-24" />
-          ) : null}
-          {manager && (
-            <Link
-              className={buttonVariants({
-                variant: "default",
-                className: "ml-auto",
-              })}
-              to="/schedules/new"
-              aria-label={phone ? createLabel : undefined}
-            >
-              <Plus aria-hidden="true" />
-              {phone ? t("page.createShort") : createLabel}
-            </Link>
-          )}
+      {!phone && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {count}
+            {createLink}
+          </div>
+          <Separator />
         </div>
-        <Separator />
-      </div>
+      )}
       <SchedulesToolbar
         search={params.search}
         onSearchChange={(search) =>
@@ -131,6 +137,8 @@ function ScheduleList() {
             presentationType: "",
           }))
         }
+        action={phone ? createLink : undefined}
+        summary={phone ? count : undefined}
         sort={params.sort}
         onSortChange={(sort) => setParams((current) => ({ ...current, sort }))}
       />

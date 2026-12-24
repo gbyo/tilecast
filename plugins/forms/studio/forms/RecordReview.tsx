@@ -1,27 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { toast } from "@tilecast/studio/ui/toast";
-import type {
-  FormAvailableTransition,
-  FormDataSource,
-  FormRecordDetail,
-} from "../types";
-import { formsApi } from "../api";
+import { ChevronRight, CircleCheck, MonitorPlay, Pencil } from "lucide-react";
 import {
   ApiError,
   DateTimeInput,
   apiErrorMessage,
   useFormatLocale,
+  useNavigationWarning,
   usePluginTranslation,
 } from "@tilecast/studio";
-import en from "../locales/en.json";
 import { Alert, AlertDescription, AlertTitle } from "@tilecast/studio/ui/alert";
 import { Avatar, AvatarFallback } from "@tilecast/studio/ui/avatar";
 import { Badge } from "@tilecast/studio/ui/badge";
-import { Bubble, BubbleContent } from "@tilecast/studio/ui/bubble";
 import { Button } from "@tilecast/studio/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@tilecast/studio/ui/collapsible";
 import {
   Dialog,
   DialogContent,
@@ -30,12 +27,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@tilecast/studio/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@tilecast/studio/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@tilecast/studio/ui/field";
 import { Input } from "@tilecast/studio/ui/input";
+import { Skeleton } from "@tilecast/studio/ui/skeleton";
 import { Spinner } from "@tilecast/studio/ui/spinner";
 import { Textarea } from "@tilecast/studio/ui/textarea";
+import { toast } from "@tilecast/studio/ui/toast";
+import { formsApi } from "../api";
+import en from "../locales/en.json";
+import type {
+  FormAvailableTransition,
+  FormDataSource,
+  FormRecordComment,
+  FormRecordDetail,
+  FormRecordInput,
+  FormSchema,
+  FormWorkflow,
+} from "../types";
+import { AnswerList } from "./AnswerList";
 import { formToneBadgeProps } from "./formBadge";
 import type { FormsT } from "./formSchema";
+import { stateLabel, stateTone } from "./formStatus";
 import {
   FormRenderer,
   type FormValues,
@@ -48,268 +65,739 @@ import {
   recordValuesToForm,
   rfc3339ToLocalDateTime,
 } from "./formValues";
-import { stateLabel, stateTone } from "./formStatus";
+import { TimeAgo } from "./TimeAgo";
 
-// RecordReview is the single record-detail component shared by the Responses tab and the central
-// Approvals inbox. It renders a record's values against its immutable revision schema, its image
-// attachments, submitter/status/metadata, comments and event history, and the exact transition
-// controls the server authorized (availableTransitions) — never hardcoding which capabilities the
-// viewer has. When the server marks the record editable it also allows editing values and display
-// metadata. All actions include the current version and handle 409 by refreshing while preserving
-// an unsent note.
-export function RecordReview({
-  form,
-  recordId,
-  csrf,
-  onAfterTransition,
-  onDirtyChange,
-}: {
+const recordKey = (formId: string, recordId: string) =>
+  ["form-record", formId, recordId] as const;
+
+/** Refetches every list and count that shows a form's responses. */
+export function useRefreshResponses() {
+  const queryClient = useQueryClient();
+  return async (formId: string) => {
+    void queryClient.invalidateQueries({ queryKey: ["data-source", formId] });
+    void queryClient.invalidateQueries({ queryKey: ["forms"] });
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["form-record", formId] }),
+      queryClient.invalidateQueries({ queryKey: ["form-records", formId] }),
+      queryClient.invalidateQueries({ queryKey: ["approvals"] }),
+    ]);
+  };
+}
+
+/**
+ * Says what the reviewer sees next: another response, no response, or this one
+ * (nothing returned).
+ */
+export type OnDecided = (
+  recordId: string,
+  message: string,
+  refreshed: Promise<void>,
+) => "next" | "closed" | undefined;
+
+type ReviewProps = {
   form: FormDataSource;
   recordId: string;
   csrf: string;
-  onAfterTransition?: () => void;
-  onDirtyChange?: (dirty: boolean) => void;
-}) {
+  /**
+   * The decision the reviewer just made on another response. This one says so
+   * and takes the focus.
+   */
+  previousDecision?: string;
+  /** Runs when the caller starts to edit the response. */
+  onEdit?: () => void;
+  /** Runs after a decision, before the lists show it. */
+  onDecided?: OnDecided;
+};
+
+/**
+ * One response: its answers to read, and the decisions the Server lets the
+ * caller make. The Responses tab and the Approvals inbox share it. Fills a
+ * flex column whose height the parent sets, so the decisions stay in view.
+ */
+export function RecordReview(props: ReviewProps) {
   const { t } = usePluginTranslation("forms", en);
-  const queryClient = useQueryClient();
-  const detailQuery = useQuery({
-    queryKey: ["form-record", form.id, recordId],
+  const { form, recordId } = props;
+  const record = useQuery({
+    queryKey: recordKey(form.id, recordId),
     queryFn: () => formsApi.getFormRecord(form.id, recordId),
   });
 
-  if (detailQuery.isLoading)
-    return <Spinner aria-label={t("review.loading")} />;
-  if (detailQuery.isError || !detailQuery.data) {
+  if (record.data)
     return (
-      <Alert variant="destructive">
+      <RecordReviewBody
+        key={record.data.id}
+        {...props}
+        detail={record.data}
+        reload={async () => (await record.refetch()).data}
+      />
+    );
+  if (record.isError)
+    return (
+      <Alert variant="destructive" className="m-4 w-auto">
         <AlertTitle>{t("review.unavailable")}</AlertTitle>
         <AlertDescription>{t("review.unavailableBody")}</AlertDescription>
       </Alert>
     );
-  }
+  return <ReviewSkeleton />;
+}
+
+export function ReviewSkeleton() {
+  const { t } = usePluginTranslation("forms", en);
   return (
-    <RecordReviewBody
-      key={detailQuery.data.id}
-      form={form}
-      detail={detailQuery.data}
-      csrf={csrf}
-      onDirtyChange={onDirtyChange}
-      onChanged={() => {
-        void queryClient.invalidateQueries({
-          queryKey: ["form-record", form.id, recordId],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["form-records", form.id],
-        });
-        void queryClient.invalidateQueries({
-          queryKey: ["data-source", form.id],
-        });
-        void queryClient.invalidateQueries({ queryKey: ["approvals"] });
-        void queryClient.invalidateQueries({ queryKey: ["forms"] });
-        onAfterTransition?.();
-      }}
-    />
+    <div
+      role="status"
+      aria-label={t("review.loading")}
+      className="grid gap-4 p-4 sm:px-6"
+    >
+      <Skeleton className="h-7 w-1/2" />
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="mt-4 h-4 w-1/4" />
+      <Skeleton className="h-16 w-full" />
+    </div>
   );
 }
 
+type DisplayEdits = {
+  title: string;
+  priority: string;
+  displayAt: string;
+  expiresAt: string;
+};
+
+// Edits keep the version they started from, so a change made elsewhere is
+// refused instead of overwritten.
+type Editing = { version: number; started: string } & (
+  | { part: "answers"; values: FormValues }
+  | { part: "display"; values: DisplayEdits }
+);
+
 function RecordReviewBody({
   form,
-  detail,
   csrf,
-  onChanged,
-  onDirtyChange,
-}: {
-  form: FormDataSource;
+  detail,
+  reload,
+  previousDecision,
+  onEdit,
+  onDecided,
+}: ReviewProps & {
   detail: FormRecordDetail;
-  csrf: string;
-  onChanged: () => void;
-  onDirtyChange?: (dirty: boolean) => void;
+  reload: () => Promise<FormRecordDetail | undefined>;
 }) {
   const { t } = usePluginTranslation("forms", en);
   const { t: commonT } = useTranslation("common");
-  const { t: tErrors } = useTranslation("errors");
   const locale = useFormatLocale();
-  const schema = detail.revision?.schema ??
+  const queryClient = useQueryClient();
+  const refreshResponses = useRefreshResponses();
+  const formId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const schema: FormSchema = detail.revision?.schema ??
     form.publishedRevision?.schema ?? { fields: [] };
-  const [version, setVersion] = useState(detail.version);
-  const [values, setValues] = useState<FormValues>(() =>
-    recordValuesToForm(schema, detail.values),
-  );
-  const [images, setImages] = useState<Record<string, ImageFieldState>>(() =>
-    imagesFromDetail(form.id, detail),
-  );
-  const [displayTitle, setDisplayTitle] = useState(detail.displayTitle);
-  const [priority, setPriority] = useState(String(detail.priority));
-  const [displayAt, setDisplayAt] = useState(
-    rfc3339ToLocalDateTime(detail.displayAt ?? ""),
-  );
-  const [expiresAt, setExpiresAt] = useState(
-    rfc3339ToLocalDateTime(detail.expiresAt ?? ""),
+
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [imageStatus, setImageStatus] = useState<
+    Record<string, ImageFieldState>
+  >({});
+  const [deciding, setDeciding] = useState<FormAvailableTransition | null>(
+    null,
   );
   const [note, setNote] = useState("");
-  const [pendingTransition, setPendingTransition] =
-    useState<FormAvailableTransition | null>(null);
-  const [comment, setComment] = useState("");
   const [error, setError] = useState("");
+  // Said here and not in a toast, which would cover the decisions.
+  const [notice, setNotice] = useState(previousDecision ?? "");
   const [busy, setBusy] = useState(false);
-  const baseline = useRef(
-    JSON.stringify({ values, displayTitle, priority, displayAt, expiresAt }),
-  );
-
-  // resyncFrom replaces all local edit state with a freshly fetched server record and resets the
-  // dirty baseline. Used for 409 recovery so stale local values are never paired with a newer
-  // server version; the caller preserves only the unsent transition note.
-  function resyncFrom(fresh: FormRecordDetail) {
-    const nextValues = recordValuesToForm(schema, fresh.values);
-    const nextDisplayTitle = fresh.displayTitle;
-    const nextPriority = String(fresh.priority);
-    const nextDisplayAt = rfc3339ToLocalDateTime(fresh.displayAt ?? "");
-    const nextExpiresAt = rfc3339ToLocalDateTime(fresh.expiresAt ?? "");
-    setValues(nextValues);
-    setDisplayTitle(nextDisplayTitle);
-    setPriority(nextPriority);
-    setDisplayAt(nextDisplayAt);
-    setExpiresAt(nextExpiresAt);
-    setImages(imagesFromDetail(form.id, fresh));
-    setVersion(fresh.version);
-    baseline.current = JSON.stringify({
-      values: nextValues,
-      displayTitle: nextDisplayTitle,
-      priority: nextPriority,
-      displayAt: nextDisplayAt,
-      expiresAt: nextExpiresAt,
-    });
-  }
-
-  async function recover() {
-    try {
-      const fresh = await formsApi.getFormRecord(form.id, detail.id);
-      resyncFrom(fresh);
-    } catch {
-      // If the refetch also fails, the surrounding query invalidation will retry.
-    }
-    onChanged();
-  }
-
-  const canEdit = detail.canEdit;
-  const canComment = detail.canComment;
   const dirty =
-    JSON.stringify({ values, displayTitle, priority, displayAt, expiresAt }) !==
-    baseline.current;
+    editing !== null && JSON.stringify(editing.values) !== editing.started;
+
+  const follows = Boolean(previousDecision);
   useEffect(() => {
-    onDirtyChange?.(dirty);
-  }, [dirty, onDirtyChange]);
+    if (follows) heading.current?.focus();
+  }, [follows]);
 
-  async function saveEdits(): Promise<number> {
-    const payload = formValuesToPayload(schema, values);
-    const updated = await formsApi.updateFormRecord(
-      form.id,
-      detail.id,
-      {
-        values: payload,
-        displayTitle,
-        priority: priority === "" ? 0 : Number(priority),
-        displayAt: displayAt ? localDateTimeToRfc3339(displayAt) : null,
-        expiresAt: expiresAt ? localDateTimeToRfc3339(expiresAt) : null,
-        version,
-      },
-      csrf,
-    );
-    setVersion(updated.version);
-    baseline.current = JSON.stringify({
-      values,
-      displayTitle,
-      priority,
-      displayAt,
-      expiresAt,
-    });
-    onChanged();
-    return updated.version;
-  }
+  const leaveDialog = useNavigationWarning({
+    dirty,
+    title: t("review.leaveTitle"),
+    body: t("review.leaveBody"),
+  });
 
-  async function handleSave() {
+  /** Runs one change. A conflict loads the newer response and says so. */
+  async function run(change: () => Promise<void>, fallback: string) {
     setError("");
+    setNotice("");
     setBusy(true);
     try {
-      await saveEdits();
-      toast.add({ title: t("toasts.submissionUpdated"), type: "success" });
+      await change();
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        await recover();
+        await reload();
+        setEditing(null);
+        setError(t("review.refreshedConflict"));
+      } else {
+        setError(err instanceof Error ? apiErrorMessage(err) : fallback);
       }
-      setError(conflictMessage(err, tErrors));
     } finally {
       setBusy(false);
     }
   }
 
-  async function runTransition(
-    transition: FormAvailableTransition,
-    noteText: string,
-  ) {
+  /** Answers to edit, from the response as the Server has it. */
+  const answersOf = (from: FormRecordDetail): Editing => {
+    const values = recordValuesToForm(schema, from.values);
+    return {
+      version: from.version,
+      part: "answers",
+      values,
+      started: JSON.stringify(values),
+    };
+  };
+
+  const edit = (part: Editing["part"]) => {
+    onEdit?.();
     setError("");
-    if (transition.requiresNote && noteText.trim() === "") {
-      setError(
-        t("review.noteRequired", { label: transition.label.toLowerCase() }),
-      );
+    setNotice("");
+    setImageStatus({});
+    if (part === "answers") {
+      setEditing(answersOf(detail));
       return;
     }
-    setBusy(true);
-    try {
-      // Persist any unsaved value/metadata edits first so the transition acts on the latest data.
-      let currentVersion = version;
-      if (canEdit && dirty) currentVersion = await saveEdits();
-      const record = await formsApi.transitionFormRecord(
+    const values = {
+      title: detail.displayTitle,
+      priority: String(detail.priority),
+      displayAt: rfc3339ToLocalDateTime(detail.displayAt ?? ""),
+      expiresAt: rfc3339ToLocalDateTime(detail.expiresAt ?? ""),
+    };
+    setEditing({
+      version: detail.version,
+      part: "display",
+      values,
+      started: JSON.stringify(values),
+    });
+  };
+
+  const save = () =>
+    run(async () => {
+      if (!editing) return;
+      const input: FormRecordInput =
+        editing.part === "answers"
+          ? { values: formValuesToPayload(schema, editing.values) }
+          : {
+              // The Server replaces the answers, so they go with every edit.
+              values: formValuesToPayload(
+                schema,
+                recordValuesToForm(schema, detail.values),
+              ),
+              displayTitle: editing.values.title,
+              priority: Number(editing.values.priority) || 0,
+              displayAt: editing.values.displayAt
+                ? localDateTimeToRfc3339(editing.values.displayAt)
+                : null,
+              expiresAt: editing.values.expiresAt
+                ? localDateTimeToRfc3339(editing.values.expiresAt)
+                : null,
+            };
+      await formsApi.updateFormRecord(
+        form.id,
+        detail.id,
+        { ...input, version: editing.version },
+        csrf,
+      );
+      await refreshResponses(form.id);
+      setEditing(null);
+      setNotice(t("toasts.submissionUpdated"));
+    }, t("review.applyFallback"));
+
+  const decide = (transition: FormAvailableTransition) =>
+    run(async () => {
+      await formsApi.transitionFormRecord(
         form.id,
         detail.id,
         {
           toState: transition.to,
-          note: noteText.trim() || undefined,
-          version: currentVersion,
+          note: note.trim() || undefined,
+          version: detail.version,
         },
         csrf,
       );
-      setVersion(record.version);
       setNote("");
-      setPendingTransition(null);
-      toast.add({
-        title: t("review.decisionRecorded"),
-        type: "success",
+      setDeciding(null);
+      const message = t("review.decided", {
+        title: detail.displayTitle || t("review.untitled"),
+        state: transition.toLabel,
       });
-      onChanged();
+      const refreshed = refreshResponses(form.id);
+      const outcome = onDecided?.(detail.id, message, refreshed);
+      if (outcome === "closed") toast.add({ title: message, type: "success" });
+      else if (!outcome) setNotice(message);
+      await refreshed;
+    }, t("review.applyFallback"));
+
+  // An image is saved when it is chosen, apart from the other answers.
+  async function changeImage(
+    fieldKey: string,
+    pending: ImageFieldState,
+    message: string,
+    change: (version: number) => Promise<FormRecordDetail>,
+  ) {
+    if (editing?.part !== "answers") return;
+    setNotice("");
+    setImageStatus((current) => ({ ...current, [fieldKey]: pending }));
+    try {
+      const updated = await change(editing.version);
+      queryClient.setQueryData(recordKey(form.id, detail.id), updated);
+      setEditing((current) =>
+        current?.part === "answers"
+          ? withImage(current, fieldKey, updated)
+          : current,
+      );
+      setImageStatus((current) => {
+        const rest = { ...current };
+        delete rest[fieldKey];
+        return rest;
+      });
+      setNotice(message);
+      void queryClient.invalidateQueries({
+        queryKey: ["form-records", form.id],
+      });
     } catch (err) {
-      // On a conflict, fully refresh from the server (values, metadata, images, state, version) and
-      // reset the edit baseline, preserving only the unsent note, so stale local state is never
-      // paired with a newer server version.
-      if (err instanceof ApiError && err.status === 409) {
-        await recover();
-        setError(t("review.refreshedConflict"));
-      } else {
-        setError(
-          err instanceof Error
-            ? apiErrorMessage(err)
-            : t("review.applyFallback"),
-        );
-      }
-    } finally {
-      setBusy(false);
+      const conflict = err instanceof ApiError && err.status === 409;
+      // The edits belong to the older response, so they start again from the
+      // newer one. A retry then sends its version.
+      const fresh = conflict ? await reload() : undefined;
+      if (fresh) setEditing(answersOf(fresh));
+      setImageStatus((current) => ({
+        ...current,
+        [fieldKey]: {
+          ...savedImage(form.id, fresh ?? detail, fieldKey),
+          error: conflict
+            ? t("review.refreshedConflict")
+            : err instanceof Error
+              ? apiErrorMessage(err)
+              : t("review.applyFallback"),
+        },
+      }));
     }
   }
 
-  async function addComment() {
-    if (comment.trim() === "") return;
-    setBusy(true);
+  const answers = editing?.part === "answers" ? editing : null;
+  const display = editing?.part === "display" ? editing : null;
+  const setDisplay = (change: Partial<DisplayEdits>) =>
+    setEditing(
+      display && { ...display, values: { ...display.values, ...change } },
+    );
+  const { main, others } = arrangeDecisions(
+    detail.availableTransitions,
+    form.workflow,
+  );
+  const start = (transition: FormAvailableTransition) => {
+    if (transition.requiresNote || isFinal(transition, form.workflow)) {
+      setError("");
+      setDeciding(transition);
+    } else void decide(transition);
+  };
+
+  // A note that was not sent must not go with another decision.
+  const cancelDecision = () => {
+    setDeciding(null);
+    setNote("");
+  };
+
+  const failure = error && (
+    <Alert variant="destructive">
+      <AlertTitle>{t("review.actionFailed")}</AlertTitle>
+      <AlertDescription>{error}</AlertDescription>
+    </Alert>
+  );
+
+  return (
+    <article
+      aria-labelledby={`${formId}-title`}
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <div className="grid min-h-0 flex-1 content-start gap-6 overflow-y-auto overscroll-contain p-4 sm:px-6">
+        <header className="grid gap-1">
+          <div className="flex items-start justify-between gap-3">
+            <h2
+              id={`${formId}-title`}
+              ref={heading}
+              tabIndex={-1}
+              aria-describedby={notice ? `${formId}-notice` : undefined}
+              className="text-xl font-semibold tracking-tight outline-none wrap-anywhere"
+            >
+              {detail.displayTitle || t("review.untitled")}
+            </h2>
+            <Badge
+              {...formToneBadgeProps(stateTone(form.workflow, detail.state))}
+            >
+              {stateLabel(form.workflow, detail.state)}
+            </Badge>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {detail.submitterName || t("review.unknownSubmitter")}
+            {" · "}
+            <TimeAgo iso={detail.createdAt} />
+          </p>
+        </header>
+
+        {!deciding && !display && failure}
+
+        {answers ? (
+          <form
+            id={formId}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <fieldset className="contents" disabled={busy}>
+              <FormRenderer
+                schema={{ fields: schema.fields }}
+                values={answers.values}
+                onChange={(key, value) =>
+                  setEditing({
+                    ...answers,
+                    values: { ...answers.values, [key]: value },
+                  })
+                }
+                imageHandlers={{
+                  state: (fieldKey) =>
+                    imageStatus[fieldKey] ??
+                    savedImage(form.id, detail, fieldKey),
+                  onSelect: (fieldKey, file) =>
+                    void changeImage(
+                      fieldKey,
+                      { uploading: true },
+                      t("toasts.attachmentUploaded"),
+                      (version) =>
+                        formsApi.uploadFormRecordAttachment(
+                          form.id,
+                          detail.id,
+                          file,
+                          fieldKey,
+                          version,
+                          csrf,
+                        ),
+                    ),
+                  onRemove: (fieldKey) => {
+                    const saved = savedImage(form.id, detail, fieldKey);
+                    const attachmentId = saved?.attachmentId;
+                    if (!attachmentId) return;
+                    void changeImage(
+                      fieldKey,
+                      { ...saved, uploading: true },
+                      t("toasts.attachmentRemoved"),
+                      (version) =>
+                        formsApi.removeFormRecordAttachment(
+                          form.id,
+                          detail.id,
+                          attachmentId,
+                          version,
+                          csrf,
+                        ),
+                    );
+                  },
+                }}
+              />
+            </fieldset>
+          </form>
+        ) : (
+          <>
+            <AnswerList
+              schema={schema}
+              values={detail.values}
+              imageUrl={(fieldKey) =>
+                savedImage(form.id, detail, fieldKey)?.contentUrl
+              }
+            />
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <span className="inline-flex min-w-0 items-center gap-2">
+                <MonitorPlay className="size-4 shrink-0" aria-hidden="true" />
+                {displaySummary(detail, t, locale)}
+              </span>
+              {detail.canEdit && (
+                <>
+                  <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 any-pointer-coarse:min-h-11"
+                    onClick={() => edit("display")}
+                  >
+                    {t("review.changeDisplay")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="ms-auto"
+                    onClick={() => edit("answers")}
+                  >
+                    <Pencil data-icon="inline-start" aria-hidden="true" />
+                    {t("review.editAnswers")}
+                  </Button>
+                </>
+              )}
+            </div>
+            <Comments
+              comments={detail.comments}
+              canComment={detail.canComment}
+              send={async (body) => {
+                await formsApi.addFormRecordComment(
+                  form.id,
+                  detail.id,
+                  body,
+                  csrf,
+                );
+                await reload();
+              }}
+            />
+            <History events={detail.events} workflow={form.workflow} />
+          </>
+        )}
+      </div>
+
+      <div role="status">
+        {notice && (
+          <p
+            id={`${formId}-notice`}
+            className="flex items-center gap-2 border-t border-border bg-muted/50 px-4 py-2 text-sm sm:px-6"
+          >
+            <CircleCheck className="size-4 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 wrap-anywhere">{notice}</span>
+          </p>
+        )}
+      </div>
+      {answers ? (
+        <Footer>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => setEditing(null)}
+          >
+            {commonT("actions.cancel")}
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            className="ms-auto"
+            disabled={busy || !dirty}
+          >
+            {busy && <Spinner data-icon="inline-start" aria-hidden="true" />}
+            {commonT("actions.saveChanges")}
+          </Button>
+        </Footer>
+      ) : (
+        detail.availableTransitions.length > 0 && (
+          <Footer label={t("review.decisionSection")}>
+            {others.map((transition) => (
+              <Button
+                key={transition.to}
+                variant="outline"
+                disabled={busy}
+                onClick={() => start(transition)}
+              >
+                {transition.label}
+              </Button>
+            ))}
+            {main && (
+              <Button
+                className="ms-auto"
+                disabled={busy}
+                onClick={() => start(main)}
+              >
+                {busy && !deciding && (
+                  <Spinner data-icon="inline-start" aria-hidden="true" />
+                )}
+                {main.label}
+              </Button>
+            )}
+          </Footer>
+        )
+      )}
+
+      <Dialog
+        open={deciding !== null}
+        onOpenChange={(open) => {
+          if (!open) cancelDecision();
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {t("review.decisionTitle", { label: deciding?.label ?? "" })}
+            </DialogTitle>
+            <DialogDescription>
+              {deciding?.requiresNote
+                ? t("review.noteRequired", {
+                    label: deciding.label.toLowerCase(),
+                  })
+                : t("review.noteOptional")}
+            </DialogDescription>
+          </DialogHeader>
+          {failure}
+          <Field>
+            <FieldLabel htmlFor={`${formId}-note`}>
+              {t("review.noteLabel")}
+            </FieldLabel>
+            <Textarea
+              id={`${formId}-note`}
+              rows={3}
+              value={note}
+              placeholder={t("review.notePlaceholder")}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            <FieldDescription>{t("review.noteHint")}</FieldDescription>
+          </Field>
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={cancelDecision}>
+              {commonT("actions.cancel")}
+            </Button>
+            <Button
+              variant={deciding?.requiresNote ? "default" : "destructive"}
+              disabled={busy || (deciding?.requiresNote && note.trim() === "")}
+              onClick={() => deciding && void decide(deciding)}
+            >
+              {busy && <Spinner data-icon="inline-start" aria-hidden="true" />}
+              {deciding?.label}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={display !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditing(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("review.displayTitle")}</DialogTitle>
+            <DialogDescription>{t("review.displayBody")}</DialogDescription>
+          </DialogHeader>
+          {failure}
+          {display && (
+            <form
+              id={`${formId}-display`}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <fieldset className="contents" disabled={busy}>
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-display-title`}>
+                      {t("review.titleLabel")}
+                    </FieldLabel>
+                    <Input
+                      id={`${formId}-display-title`}
+                      value={display.values.title}
+                      onChange={(event) =>
+                        setDisplay({ title: event.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-from-date`}>
+                      {t("review.fromLabel")}
+                    </FieldLabel>
+                    <DateTimeInput
+                      id={`${formId}-from`}
+                      aria-label={t("review.fromLabel")}
+                      timeLabel={t("review.displayTime")}
+                      value={display.values.displayAt}
+                      onChange={(displayAt) => setDisplay({ displayAt })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-until-date`}>
+                      {t("review.expiresLabel")}
+                    </FieldLabel>
+                    <DateTimeInput
+                      id={`${formId}-until`}
+                      aria-label={t("review.expiresLabel")}
+                      timeLabel={t("review.expiryTime")}
+                      value={display.values.expiresAt}
+                      min={display.values.displayAt}
+                      onChange={(expiresAt) => setDisplay({ expiresAt })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-priority`}>
+                      {t("review.priorityLabel")}
+                    </FieldLabel>
+                    <Input
+                      id={`${formId}-priority`}
+                      type="number"
+                      className="w-28"
+                      value={display.values.priority}
+                      aria-describedby={`${formId}-priority-hint`}
+                      onChange={(event) =>
+                        setDisplay({ priority: event.target.value })
+                      }
+                    />
+                    <FieldDescription id={`${formId}-priority-hint`}>
+                      {t("review.priorityHint")}
+                    </FieldDescription>
+                  </Field>
+                </FieldGroup>
+              </fieldset>
+            </form>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setEditing(null)}
+            >
+              {commonT("actions.cancel")}
+            </Button>
+            <Button
+              type="submit"
+              form={`${formId}-display`}
+              disabled={busy || !dirty}
+            >
+              {busy && <Spinner data-icon="inline-start" aria-hidden="true" />}
+              {commonT("actions.save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {leaveDialog}
+    </article>
+  );
+}
+
+function Footer({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <div
+      role={label ? "group" : undefined}
+      aria-label={label}
+      className="flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6"
+    >
+      {children}
+    </div>
+  );
+}
+
+function Comments({
+  comments,
+  canComment,
+  send,
+}: {
+  comments: FormRecordComment[];
+  canComment: boolean;
+  send: (body: string) => Promise<void>;
+}) {
+  const { t } = usePluginTranslation("forms", en);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  if (comments.length === 0 && !canComment) return null;
+
+  const submit = async () => {
+    setSending(true);
     setError("");
     try {
-      await formsApi.addFormRecordComment(
-        form.id,
-        detail.id,
-        comment.trim(),
-        csrf,
-      );
-      setComment("");
-      toast.add({ title: t("toasts.commentAdded"), type: "success" });
-      onChanged();
+      await send(draft.trim());
+      setDraft("");
     } catch (err) {
       setError(
         err instanceof Error
@@ -317,376 +805,187 @@ function RecordReviewBody({
           : t("review.commentFallback"),
       );
     } finally {
-      setBusy(false);
+      setSending(false);
     }
-  }
-
-  async function handleImageSelect(fieldKey: string, file: File) {
-    setImages((current) => ({ ...current, [fieldKey]: { uploading: true } }));
-    try {
-      const updated = await formsApi.uploadFormRecordAttachment(
-        form.id,
-        detail.id,
-        file,
-        fieldKey,
-        version,
-        csrf,
-      );
-      setImages(imagesFromDetail(form.id, updated));
-      setValues((current) => ({
-        ...current,
-        [fieldKey]: coerceScalar(updated.values[fieldKey]),
-      }));
-      setVersion(updated.version);
-      toast.add({ title: t("toasts.attachmentUploaded"), type: "success" });
-      onChanged();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) await recover();
-      setImages((current) => ({
-        ...current,
-        [fieldKey]: { error: conflictMessage(err, tErrors) },
-      }));
-    }
-  }
-
-  async function handleImageRemove(fieldKey: string) {
-    const attachmentId = images[fieldKey]?.attachmentId;
-    if (!attachmentId) return;
-    try {
-      const updated = await formsApi.removeFormRecordAttachment(
-        form.id,
-        detail.id,
-        attachmentId,
-        version,
-        csrf,
-      );
-      setImages(imagesFromDetail(form.id, updated));
-      setValues((current) => ({ ...current, [fieldKey]: "" }));
-      setVersion(updated.version);
-      toast.add({ title: t("toasts.attachmentRemoved"), type: "success" });
-      onChanged();
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 409) await recover();
-      setImages((current) => ({
-        ...current,
-        [fieldKey]: {
-          ...current[fieldKey],
-          error: conflictMessage(err, tErrors),
-        },
-      }));
-    }
-  }
+  };
 
   return (
-    <div className="grid gap-4">
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <div className="grid gap-0.5">
-          <h2 className="text-xl font-semibold tracking-tight">
-            {detail.displayTitle || t("review.untitled")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {t("review.submittedBy", {
-              name: detail.submitterName || t("review.unknownSubmitter"),
-            })}{" "}
-            · {new Date(detail.createdAt).toLocaleString(locale)}
-            {detail.revision && (
-              <>
-                {" "}
-                {t("review.revision", {
-                  number: detail.revision.revisionNumber,
-                })}
-              </>
-            )}
-          </p>
-        </div>
-        <Badge {...formToneBadgeProps(stateTone(form.workflow, detail.state))}>
-          {stateLabel(form.workflow, detail.state)}
-        </Badge>
-      </header>
-
-      {error && (
-        <Alert variant="destructive">
-          <AlertTitle>{t("review.actionFailed")}</AlertTitle>
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-
-      <FormRenderer
-        schema={schema}
-        values={values}
-        readOnly={!canEdit}
-        onChange={
-          canEdit
-            ? (key, value) =>
-                setValues((current) => ({ ...current, [key]: value }))
-            : undefined
-        }
-        imageHandlers={{
-          state: (fieldKey) => images[fieldKey],
-          onSelect: (fieldKey, file) => void handleImageSelect(fieldKey, file),
-          onRemove: (fieldKey) => void handleImageRemove(fieldKey),
-        }}
-      />
-
-      <section
-        className="grid gap-3 rounded-xl border border-border p-4"
-        aria-label={t("review.displaySection")}
-      >
-        <h3 className="text-base font-semibold">{t("review.displayTitle")}</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="record-review-title">
-              {t("review.titleLabel")}
-            </FieldLabel>
-            <Input
-              id="record-review-title"
-              value={displayTitle}
-              disabled={!canEdit}
-              onChange={(event) => setDisplayTitle(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="record-review-priority">
-              {t("review.priorityLabel")}
-            </FieldLabel>
-            <Input
-              id="record-review-priority"
-              type="number"
-              value={priority}
-              disabled={!canEdit}
-              onChange={(event) => setPriority(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="record-review-display-at-date">
-              {t("review.fromLabel")}
-            </FieldLabel>
-            <DateTimeInput
-              id="record-review-display-at"
-              aria-label={t("review.fromLabel")}
-              timeLabel={t("review.displayTime")}
-              value={displayAt}
-              disabled={!canEdit}
-              onChange={setDisplayAt}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="record-review-expires-at-date">
-              {t("review.expiresLabel")}
-            </FieldLabel>
-            <DateTimeInput
-              id="record-review-expires-at"
-              aria-label={t("review.expiresLabel")}
-              timeLabel={t("review.expiryTime")}
-              value={expiresAt}
-              min={displayAt}
-              disabled={!canEdit}
-              onChange={setExpiresAt}
-            />
-          </Field>
-        </div>
-        {canEdit && (
-          <Button
-            variant="secondary"
-            disabled={busy || !dirty}
-            aria-busy={busy || undefined}
-            onClick={() => void handleSave()}
-          >
-            {busy && <Spinner aria-hidden="true" />}
-            {commonT("actions.saveChanges")}
-          </Button>
-        )}
-      </section>
-
-      {detail.availableTransitions.length > 0 && (
-        <section
-          className="grid gap-3 rounded-xl border border-border p-4"
-          aria-label={t("review.decisionSection")}
-        >
-          <h3 className="text-base font-semibold">
-            {t("review.decisionSection")}
-          </h3>
-          <div className="flex flex-wrap gap-2">
-            {detail.availableTransitions.map((transition) => (
-              <Button
-                key={`${transition.to}`}
-                variant={transition.requiresNote ? "secondary" : "default"}
-                disabled={busy}
-                onClick={() => {
-                  if (transition.requiresNote) {
-                    setPendingTransition(transition);
-                  } else {
-                    void runTransition(transition, note);
-                  }
-                }}
-              >
-                {transition.label}
-              </Button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <Dialog
-        open={pendingTransition !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setPendingTransition(null);
-            setNote("");
-          }
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {pendingTransition
-                ? t("review.decisionTitle", {
-                    label: pendingTransition.label,
-                  })
-                : t("review.decisionFallback")}
-            </DialogTitle>
-            <DialogDescription>
-              {pendingTransition
-                ? t("review.noteRequired", {
-                    label: pendingTransition.label.toLowerCase(),
-                  })
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel htmlFor="record-review-note">
-              {t("review.noteLabel")}
-            </FieldLabel>
-            <Textarea
-              id="record-review-note"
-              rows={3}
-              value={note}
-              aria-label={t("review.noteLabel")}
-              placeholder={t("review.notePlaceholder")}
-              onChange={(event) => setNote(event.target.value)}
-            />
-            <FieldDescription>{t("review.noteHint")}</FieldDescription>
-          </Field>
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => {
-                setPendingTransition(null);
-                setNote("");
-              }}
-            >
-              {commonT("actions.cancel")}
-            </Button>
-            <Button
-              disabled={busy || note.trim() === ""}
-              onClick={() => {
-                if (pendingTransition)
-                  void runTransition(pendingTransition, note);
-              }}
-            >
-              {pendingTransition?.label ?? commonT("actions.confirm")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <section
-        className="grid gap-3 rounded-xl border border-border p-4"
-        aria-label={t("review.commentsSection")}
-      >
-        <h3 className="text-base font-semibold">
-          {t("review.commentsSection")}
-        </h3>
-        {detail.comments.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("review.noComments")}
-          </p>
-        ) : (
-          <ul className="grid gap-3">
-            {detail.comments.map((entry) => (
-              <li key={entry.id} className="grid gap-2">
-                <div className="flex items-center gap-2">
-                  <Avatar size="sm" aria-hidden="true">
-                    <AvatarFallback>
-                      {nameInitials(entry.authorName)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <strong className="text-sm">{entry.authorName}</strong>
-                  <time
-                    dateTime={entry.createdAt}
-                    className="text-xs text-muted-foreground"
-                  >
-                    {new Date(entry.createdAt).toLocaleString(locale)}
-                  </time>
-                </div>
-                <Bubble variant="secondary">
-                  <BubbleContent className="whitespace-pre-wrap">
-                    {entry.body}
-                  </BubbleContent>
-                </Bubble>
-              </li>
-            ))}
-          </ul>
-        )}
-        {canComment && (
-          <div className="grid gap-2">
-            <Textarea
-              rows={2}
-              value={comment}
-              placeholder={t("review.addComment")}
-              aria-label={t("review.addComment")}
-              onChange={(event) => setComment(event.target.value)}
-            />
-            <Button
-              variant="secondary"
-              disabled={busy || comment.trim() === ""}
-              onClick={() => void addComment()}
-            >
-              {t("review.commentButton")}
-            </Button>
-          </div>
-        )}
-      </section>
-
-      <section
-        className="grid gap-3 rounded-xl border border-border p-4"
-        aria-label={t("review.historySection")}
-      >
-        <h3 className="text-base font-semibold">
-          {t("review.historySection")}
-        </h3>
-        <ul className="grid gap-1 text-sm">
-          {detail.events.map((event) => (
-            <li
-              key={event.id}
-              className="flex flex-wrap items-center justify-between gap-2"
-            >
-              <span>{describeEvent(event, t)}</span>
-              <span className="text-xs text-muted-foreground">
-                {new Date(event.createdAt).toLocaleString(locale)}
-              </span>
+    <section
+      aria-label={t("review.commentsSection")}
+      className="grid gap-4 border-t border-border pt-5"
+    >
+      <h3 className="text-sm font-semibold">{t("review.commentsSection")}</h3>
+      {comments.length > 0 && (
+        <ul className="grid gap-4">
+          {comments.map((comment) => (
+            <li key={comment.id} className="flex gap-3">
+              <Avatar size="sm" aria-hidden="true">
+                <AvatarFallback>{initials(comment.authorName)}</AvatarFallback>
+              </Avatar>
+              <div className="grid min-w-0 gap-0.5">
+                <p className="flex flex-wrap gap-x-2 text-sm">
+                  <span className="font-medium">{comment.authorName}</span>
+                  <TimeAgo
+                    iso={comment.createdAt}
+                    className="text-muted-foreground"
+                  />
+                </p>
+                <p className="text-sm whitespace-pre-wrap wrap-anywhere">
+                  {comment.body}
+                </p>
+              </div>
             </li>
           ))}
         </ul>
-      </section>
-    </div>
+      )}
+      {canComment && (
+        <form
+          className="grid justify-items-start gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <Textarea
+            rows={2}
+            value={draft}
+            placeholder={t("review.addComment")}
+            aria-label={t("review.addComment")}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {draft.trim() !== "" && (
+            <Button
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={sending}
+            >
+              {t("review.commentButton")}
+            </Button>
+          )}
+        </form>
+      )}
+    </section>
   );
 }
 
-function nameInitials(name: string) {
-  const initials = name
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => Array.from(part)[0]?.toLocaleUpperCase() ?? "")
-    .join("");
-  return initials || "?";
+function History({
+  events,
+  workflow,
+}: {
+  events: FormRecordDetail["events"];
+  workflow: FormWorkflow;
+}) {
+  const { t } = usePluginTranslation("forms", en);
+  if (events.length === 0) return null;
+  return (
+    <Collapsible className="border-t border-border pt-3">
+      <CollapsibleTrigger
+        render={<Button variant="ghost" size="sm" className="group -ms-2.5" />}
+      >
+        <ChevronRight
+          data-icon="inline-start"
+          aria-hidden="true"
+          className="transition-transform group-data-panel-open:rotate-90 rtl:rotate-180"
+        />
+        {t("review.historySection")}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="grid gap-2 pt-2 text-sm">
+          {events.map((event) => (
+            <li key={event.id} className="flex flex-wrap gap-x-2">
+              <span className="wrap-anywhere">
+                {describeEvent(event, workflow, t)}
+              </span>
+              <TimeAgo
+                iso={event.createdAt}
+                className="text-muted-foreground"
+              />
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function stateOf(workflow: FormWorkflow, key: string) {
+  return workflow.states.find((state) => state.key === key);
+}
+
+/** A move that nothing follows, such as a rejection. */
+function isFinal(transition: FormAvailableTransition, workflow: FormWorkflow) {
+  const target = stateOf(workflow, transition.to);
+  return Boolean(target?.terminal && !target.eligibleForOutput);
+}
+
+/**
+ * The approving or forward move stands apart from the ones that hold back. A
+ * move that belongs to the submitter is never the main one here.
+ */
+function arrangeDecisions(
+  transitions: FormAvailableTransition[],
+  workflow: FormWorkflow,
+) {
+  const reviewing = transitions.filter(
+    ({ requiredCapability }) => requiredCapability !== "submit",
+  );
+  const main =
+    reviewing.find(
+      ({ to }) => stateOf(workflow, to)?.eligibleForOutput === true,
+    ) ??
+    reviewing.find(
+      (transition) =>
+        !transition.requiresNote && !isFinal(transition, workflow),
+    );
+  return {
+    main,
+    others: transitions.filter((transition) => transition !== main),
+  };
+}
+
+function displaySummary(
+  { displayAt, expiresAt }: FormRecordDetail,
+  t: FormsT,
+  locale: string,
+): string {
+  const format = (iso: string) =>
+    new Date(iso).toLocaleString(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  if (expiresAt && new Date(expiresAt).getTime() <= Date.now())
+    return t("review.display.ended", { end: format(expiresAt) });
+  if (displayAt && expiresAt)
+    return t("review.display.range", {
+      start: format(displayAt),
+      end: format(expiresAt),
+    });
+  if (displayAt) return t("review.display.from", { start: format(displayAt) });
+  if (expiresAt) return t("review.display.until", { end: format(expiresAt) });
+  return t("review.display.always");
+}
+
+function initials(name: string) {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => Array.from(part)[0]?.toLocaleUpperCase() ?? "")
+      .join("") || "?"
+  );
 }
 
 function describeEvent(
   event: FormRecordDetail["events"][number],
+  workflow: FormWorkflow,
   t: FormsT,
 ): string {
   const name = event.actorName;
@@ -700,8 +999,10 @@ function describeEvent(
         ? t("review.events.editedBy", { name })
         : t("review.events.edited");
     case "transition": {
-      const from = event.fromState ?? "?";
-      const to = event.toState ?? "?";
+      const from = event.fromState
+        ? stateLabel(workflow, event.fromState)
+        : "?";
+      const to = event.toState ? stateLabel(workflow, event.toState) : "?";
       return name
         ? t("review.events.movedBy", { from, to, name })
         : t("review.events.moved", { from, to });
@@ -726,33 +1027,40 @@ function describeEvent(
   }
 }
 
-function imagesFromDetail(
+function savedImage(
   formId: string,
   detail: FormRecordDetail,
-): Record<string, ImageFieldState> {
-  const result: Record<string, ImageFieldState> = {};
-  for (const attachment of detail.attachments) {
-    result[attachment.fieldKey] = {
+  fieldKey: string,
+): ImageFieldState | undefined {
+  const attachment = detail.attachments.find(
+    (candidate) => candidate.fieldKey === fieldKey,
+  );
+  return (
+    attachment && {
       attachmentId: attachment.id,
       contentUrl: formsApi.formAttachmentContentUrl(
         formId,
         detail.id,
         attachment.id,
       ),
-    };
-  }
-  return result;
+    }
+  );
 }
 
-function messageOf(error: unknown, t: TFunction<"errors">): string {
-  return error instanceof Error
-    ? apiErrorMessage(error)
-    : t("fallback.somethingWentWrong");
-}
-
-function conflictMessage(error: unknown, t: TFunction<"errors">): string {
-  if (error instanceof ApiError && error.status === 409) {
-    return "This submission changed elsewhere. Reload to see the latest version, then try again.";
-  }
-  return messageOf(error, t);
+/** Takes a saved image into the edits without making them look changed. */
+function withImage(
+  editing: Extract<Editing, { part: "answers" }>,
+  fieldKey: string,
+  updated: FormRecordDetail,
+): Editing {
+  const image = coerceScalar(updated.values[fieldKey]);
+  return {
+    ...editing,
+    version: updated.version,
+    values: { ...editing.values, [fieldKey]: image },
+    started: JSON.stringify({
+      ...(JSON.parse(editing.started) as FormValues),
+      [fieldKey]: image,
+    }),
+  };
 }

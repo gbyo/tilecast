@@ -1335,8 +1335,7 @@
     "snapshotsTitle": "快照历史记录",
     "snapshotsBody": "该播放器报告的先前捕获的帧。",
     "noContent": "还没有内容",
-    "unavailable": "预览不可用",
-    "openLayoutHint": "打开布局以继续编辑。"
+    "unavailable": "预览不可用"
   },
   "scope": {
     "ownerNote": "所有者访问权限适用于整个车队。",

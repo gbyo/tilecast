@@ -28,11 +28,6 @@
       "audit": "Журнал аудита"
     },
     "filtersForTab": "Фильтры: {{tab}}",
-    "moreFilters": "Дополнительные фильтры",
-    "advancedFilters": "Расширенные фильтры",
-    "advancedFiltersActive": "Расширенные фильтры, активных: {{active}}",
-    "advancedHint": "Фильтр по точному ID ресурса.",
-    "clear": "Сбросить",
     "resourceId": "ID: {{label}}",
     "filters": {
       "searchActivity": "Поиск по активности",
@@ -187,6 +182,7 @@
         "hint": "Пока мало данных для оценки"
       }
     },
+    "uptimeTitle": "Доступность парка",
     "uptimeDescription": "Подключение проигрывателя и время показа за фиксированный период.",
     "metrics": {
       "confirmedPlayback": "Подтверждённый показ на экранах",
@@ -460,15 +456,6 @@
       "endedUnexpectedly_other": "{{value}} завершились неожиданно"
     },
     "viewBreakdown": "Показать разбивку: {{dimension}}",
-    "confirmedRecords_one": "{{count}} подтверждённая запись",
-    "confirmedRecords_few": "{{count}} подтверждённые записи",
-    "confirmedRecords_many": "{{count}} подтверждённых записей",
-    "confirmedRecords_other": "{{count}} подтверждённые записи",
-    "percentCompleted": "{{value}} % выполнено",
-    "failures_one": "{{count}} сбой",
-    "failures_few": "{{count}} сбоя",
-    "failures_many": "{{count}} сбоев",
-    "failures_other": "{{count}} сбоя",
     "tableTitle": "Записи воспроизведения",
     "headers": {
       "started": "Начато",

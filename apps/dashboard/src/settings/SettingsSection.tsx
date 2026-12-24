@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useTranslation } from "react-i18next";
 import type { SettingDefinition } from "../api/types";
 import { dependencyState } from "./settingDependencies";
@@ -40,18 +41,26 @@ export function SettingsSection({
           {group.definitions.map((definition) => {
             const dependency = dependencyState(definition.key, values);
             const disabled = !editable || dependency.disabled;
+            const description = descriptionFor(definition);
             return (
               <div
-                className="grid gap-3 has-[:disabled]:opacity-60 sm:grid-cols-2"
+                className={cn(
+                  "grid gap-3 has-[:disabled]:opacity-60 sm:grid-cols-2",
+                  // A switch sits beside its label on a phone, not under it.
+                  definition.type === "bool" &&
+                    "max-sm:grid-cols-[minmax(0,1fr)_auto]",
+                )}
                 key={definition.key}
               >
                 <div className="grid content-start gap-1">
                   <span className="text-sm font-medium">
                     {titleFor(definition)}
                   </span>
-                  <p className="text-sm text-muted-foreground">
-                    {descriptionFor(definition)}
-                  </p>
+                  {description && (
+                    <p className="text-sm text-muted-foreground">
+                      {description}
+                    </p>
+                  )}
                   {definition.futureOnly && (
                     <span className="text-xs text-muted-foreground">
                       {t("section.futureOnly")}

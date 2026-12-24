@@ -1197,7 +1197,9 @@
       "TILECAST_DATABASE_URL": "conexión de base de datos",
       "TILECAST_PRESENTATION_NETWORK_KEY": "Clave de Presentation Network",
       "TILECAST_SUPERVISOR_TOKEN": "Credencial de Supervisor",
-      "TILECAST_SECRETS_KEY_FILE": "Archivo de claves de secretos de plugins"
+      "TILECAST_SECRETS_KEY_FILE": "Archivo de claves de secretos de plugins",
+      "TILECAST_LOCAL_PLAYER_URL": "Dirección local del Player",
+      "TILECAST_MAINTENANCE_MODE": "Modo de mantenimiento"
     }
   },
   "email": {

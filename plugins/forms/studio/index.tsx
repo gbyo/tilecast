@@ -8,9 +8,9 @@ import { formsApi } from "./api";
 import { canReviewForm } from "./forms/capabilities";
 import type { FormSummary } from "./types";
 import { ApprovalsPage } from "./ApprovalsPage";
-import { CreateFormDataSourcePage } from "./CreateFormDataSourcePage";
 import { FormsPluginPage } from "./FormsPluginPage";
 import { FormDataSourcePage } from "./FormDataSourcePage";
+import { NewFormPage } from "./NewFormPage";
 import {
   FormPortalDetailPage,
   FormPortalSubmissionPage,
@@ -53,8 +53,8 @@ export default defineStudioPlugin({
     { index: true, element: <FormsPluginPage /> },
     {
       path: "new",
-      element: <CreateFormDataSourcePage />,
-      handle: { breadcrumb: "Create form" },
+      element: <NewFormPage />,
+      handle: { breadcrumb: "New form", breadcrumbKey: "create.title" },
     },
     {
       path: ":id",

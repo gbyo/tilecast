@@ -5,3 +5,18 @@ crates/player-state/migrations/** text eol=lf
 # from are hashed: every host must build the same frame digests.
 packages/player-contracts/fixtures/extension-security/** text eol=lf
 apps/server/internal/extensions/sandbox/*.gen.go text eol=lf
+
+# Generated files: GitHub collapses their diffs.
+*.gen.* linguist-generated=true
+*_gen.go linguist-generated=true
+docs/openapi.yaml linguist-generated=true
+docs/player-support-matrix.md linguist-generated=true
+packages/api-schema/generated/** linguist-generated=true
+packages/plugin-sdk/server-services.json linguist-generated=true
+packages/plugin-sdk/schema/tilecast-plugin.schema.json linguist-generated=true
+packages/plugin-native-registry/Cargo.toml linguist-generated=true
+packages/plugin-native-registry/src/lib.rs linguist-generated=true
+apps/server/internal/database/migrations.lock.json linguist-generated=true
+**/presentation_capabilities.rs linguist-generated=true
+**/widget_capabilities.rs linguist-generated=true
+apps/player-android/native/src/renderer_profile.rs linguist-generated=true

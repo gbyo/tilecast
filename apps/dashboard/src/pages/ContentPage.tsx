@@ -10,7 +10,6 @@ import { useOpenNativeWorkflow } from "@/native-presentation/openNativePresentat
 import { newUuid } from "../lib/uuid";
 import { contentKeys, contentQueries } from "../data/content";
 
-import { formatDurationClock } from "../lib/formatDuration";
 import { formatBytes } from "../lib/formatBytes";
 import {
   useInfiniteQuery,
@@ -22,18 +21,19 @@ import {
   Archive,
   ArchiveRestore,
   ChevronDown,
-  Copy,
-  EllipsisVertical,
+  CircleAlert,
   FileImage,
   Folder,
   FolderPlus,
   Pencil,
   RotateCcw,
+  SearchX,
   Trash2,
   Upload,
   X,
 } from "lucide-react";
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -42,6 +42,7 @@ import {
   type DragEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "cn";
 import { useNavigate, useSearchParams } from "react-router";
 import { useConfirm } from "../components/ConfirmDialog";
 import {
@@ -51,28 +52,20 @@ import {
 import type { TFunction } from "i18next";
 import { api } from "../api/client";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
-import { rfc3339ToLocalDateTime } from "../lib/dateTime";
+import { formatDateTime, rfc3339ToLocalDateTime } from "../lib/dateTime";
 import { MediaToolbar } from "../components/content/MediaToolbar";
-import { SingleToggleGroup } from "../components/content/SingleToggleGroup";
-import type {
-  MediaFacetKey,
-  MediaFacetSources,
-  MediaFacetValues,
+import {
+  activeMediaFacetCount,
+  type MediaFacetKey,
+  type MediaFacetSources,
+  type MediaFacetValues,
 } from "../components/content/mediaToolbarModel";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { AttachmentAction } from "../components/ui/attachment";
 import { UploadAttachment } from "../components/content-picker/UploadAttachment";
-import { Badge } from "../components/ui/badge";
-import { AspectRatio } from "../components/ui/aspect-ratio";
 import { Button } from "../components/ui/button";
-import { Checkbox } from "../components/ui/checkbox";
 import { DateTimeInput } from "../components/date-picker";
-import {
-  ActionContextMenu,
-  ActionMenuButton,
-  type StudioAction,
-  type StudioActionGroup,
-} from "../components/studio/ActionMenu";
+import { ActionMenuButton } from "../components/studio/ActionMenu";
 import {
   Dialog,
   DialogContent,
@@ -89,17 +82,18 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../components/ui/empty";
-import { Field, FieldError, FieldLabel } from "../components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+  FieldTitle,
+} from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { toast } from "../components/ui/toast";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "../components/ui/item";
 import {
   Select,
   SelectContent,
@@ -118,18 +112,23 @@ import {
 import {
   Sheet,
   SheetContent,
+  SheetDescription,
   SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "../components/ui/sheet";
 import { Separator } from "../components/ui/separator";
-import { Skeleton } from "../components/ui/skeleton";
 import { Spinner } from "../components/ui/spinner";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../components/ui/tabs";
 import { Textarea } from "../components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import type {
   Asset,
-  AssetStatus,
   BulkOrganizeInput,
   ContentFolder,
   ContentCollection,
@@ -137,7 +136,17 @@ import type {
   AuthStatus,
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
-import { AssetPreview } from "../components/content/AssetPreview";
+import {
+  AssetCollection,
+  AssetCollectionSkeleton,
+} from "../components/content/media-library/AssetCollection";
+import { MediaPreview } from "../components/content/media-library/MediaParts";
+import { contentTypeLabel } from "../components/content-picker/ContentLibraryGrid";
+import {
+  mediaSummary,
+  nextExpirationDelay,
+  statusLabel,
+} from "../components/content/media-library/mediaLibraryModel";
 import { droppedFiles } from "../components/content/dragDrop";
 import { UsedByPanel } from "../content/UsedByPanel";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
@@ -165,46 +174,14 @@ type SavedUpload = Pick<
   "sessionId" | "filename" | "mimeType" | "sizeBytes" | "uploadedBytes"
 >;
 
+type LibraryView = "active" | "archive";
+
 const resumeKey = "tilecast.resumable-uploads.v1";
 const chunkSize = 5 * 1024 * 1024;
 
 /** The account may change media details in the library. */
 export function canManageContent(status?: AuthStatus) {
   return hasCapability(status, "media.edit");
-}
-
-export function statusLabel(
-  status: AssetStatus,
-  t?: TFunction<["content", "common"]>,
-) {
-  if (t) {
-    return (
-      {
-        uploading: t("media.status.uploading"),
-        uploaded: t("media.status.uploaded"),
-        queued: t("media.status.waiting"),
-        inspecting: t("media.status.inspecting"),
-        processing: t("media.status.processing"),
-        ready: t("media.status.ready"),
-        failed: t("media.status.failed"),
-        deleting: t("media.status.deleting"),
-        deleted: t("media.status.deleted"),
-      } satisfies Record<AssetStatus, string>
-    )[status];
-  }
-  return (
-    {
-      uploading: "Uploading",
-      uploaded: "Uploaded",
-      queued: "Waiting",
-      inspecting: "Inspecting",
-      processing: "Processing",
-      ready: "Ready",
-      failed: "Failed",
-      deleting: "Deleting",
-      deleted: "Deleted",
-    } satisfies Record<AssetStatus, string>
-  )[status];
 }
 
 function queueStateLabel(
@@ -218,24 +195,6 @@ function queueStateLabel(
     processing: t("media.status.processing"),
     failed: t("media.status.failed"),
   }[state];
-}
-
-export function isExpiredAsset(asset: Asset, now = Date.now()) {
-  return Boolean(
-    asset.expiresAt &&
-    Number.isFinite(Date.parse(asset.expiresAt)) &&
-    Date.parse(asset.expiresAt) <= now,
-  );
-}
-
-export function nextExpirationDelay(assets: Asset[], now = Date.now()) {
-  const next = assets.reduce<number | undefined>((soonest, asset) => {
-    if (!asset.expiresAt) return soonest;
-    const expiresAt = Date.parse(asset.expiresAt);
-    if (!Number.isFinite(expiresAt) || expiresAt <= now) return soonest;
-    return soonest == null || expiresAt < soonest ? expiresAt : soonest;
-  }, undefined);
-  return next == null ? undefined : Math.max(0, next - now) + 100;
 }
 
 function FilterSelect({
@@ -307,9 +266,7 @@ export function ContentPage() {
   const [chosenUploadFolder, setChosenUploadFolder] = useState<string>();
   const [collectionFilter, setCollectionFilter] = useState("");
   const [tagFilter, setTagFilter] = useState("");
-  const [libraryView, setLibraryView] = useState<"active" | "archive">(
-    "active",
-  );
+  const [libraryView, setLibraryView] = useState<LibraryView>("active");
   const [checkedAssetIds, setCheckedAssetIds] = useState<Set<string>>(
     new Set(),
   );
@@ -435,6 +392,16 @@ export function ContentPage() {
     () => assets.data?.pages.flatMap((page) => page.items) ?? [],
     [assets.data],
   );
+  const selecting = checkedAssetIds.size > 0;
+  const filtered =
+    Boolean(search) ||
+    contentFilter !== "media" ||
+    activeMediaFacetCount({
+      status,
+      folder: folderFilter,
+      collection: collectionFilter,
+      tag: tagFilter,
+    }) > 0;
   const libraryTotal = assets.data?.pages[0]?.total;
   // The empty state already explains the archive, so the lifecycle note is
   // only shown while there is something to act on.
@@ -693,162 +660,154 @@ export function ContentPage() {
   };
 
   return (
-    <section
-      className="w-full min-w-0 space-y-5"
+    <Tabs
+      value={libraryView}
+      onValueChange={(value) => setLibraryView(value as LibraryView)}
+      render={<section />}
+      className="-mt-2 w-full gap-2"
       onDragOver={(event) => event.preventDefault()}
       onDrop={libraryView === "active" ? dropFiles : undefined}
     >
       <h1 className="sr-only">{t("media.library.title")}</h1>
+      {/* A selection swaps the actions in this row and pins it. The row keeps its
+          height, so the library below does not move. The negative offset cancels
+          the page padding, which would otherwise show cards above the row. */}
       <div
-        className={
-          checkedAssetIds.size > 0
-            ? "sticky top-0 z-20 space-y-3 border-b border-border bg-background py-2"
-            : "space-y-3"
-        }
+        className={cn(
+          "-mx-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-background px-1 py-2 max-sm:flex-col max-sm:items-stretch",
+          selecting && "sticky -top-5 z-20 md:-top-6",
+        )}
       >
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <SingleToggleGroup
-              label={t("media.library.viewLabel")}
-              variant="outline"
-              spacing={0}
-              value={libraryView}
-              onChange={setLibraryView}
-              options={[
-                {
-                  value: "active",
-                  label: t("media.library.viewLibrary"),
-                  text: t("media.library.viewLibrary"),
-                },
-                {
-                  value: "archive",
-                  label: t("media.library.viewArchive"),
-                  text: t("media.library.viewArchive"),
-                },
-              ]}
-            />
-            {typeof libraryTotal === "number" && (
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {t("media.library.totalAssets", { count: libraryTotal })}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {(canSelect ||
-              media.createFolders ||
-              media.createCollections ||
-              media.createTags) &&
-              (libraryView === "active" || checkedAssetIds.size > 0) && (
-                <ContentOrganizer
-                  permissions={media}
-                  csrf={csrf}
-                  folders={folders.data ?? []}
-                  collections={collections.data ?? []}
-                  tags={tags.data ?? []}
-                  assetIds={
-                    organizeAsset ? [organizeAsset.id] : [...checkedAssetIds]
-                  }
-                  organizeRequested={Boolean(organizeAsset)}
-                  onOrganizeClosed={() => setOrganizeAsset(null)}
-                  onApplied={() => {
-                    setOrganizeAsset(null);
-                    setCheckedAssetIds(new Set());
-                    refreshOrganization();
-                  }}
-                  onCatalogChanged={refreshOrganization}
-                  onSelectAll={() =>
-                    setCheckedAssetIds(
-                      new Set(libraryItems.map((asset) => asset.id)),
-                    )
-                  }
-                  onClear={() => setCheckedAssetIds(new Set())}
-                  archiveMode={libraryView === "archive"}
-                  onArchive={async () => {
-                    const ids = [...checkedAssetIds];
-                    try {
-                      await api.archiveAssets(ids, csrf);
-                    } catch (error) {
-                      toast.add({
-                        title: t("media.errors.bulkArchiveFailed"),
-                        description: apiErrorMessage(error),
-                        type: "error",
-                      });
-                      return;
-                    }
+        <div className="flex items-center gap-3 max-sm:justify-between">
+          <TabsList aria-label={t("media.library.viewLabel")}>
+            <TabsTrigger value="active" className="px-3">
+              {t("media.library.viewLibrary")}
+            </TabsTrigger>
+            <TabsTrigger value="archive" className="px-3">
+              {t("media.library.viewArchive")}
+            </TabsTrigger>
+          </TabsList>
+          {typeof libraryTotal === "number" && !selecting && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {t("media.library.totalAssets", { count: libraryTotal })}
+            </p>
+          )}
+        </div>
+        <div
+          className={cn(
+            "flex min-w-0 flex-wrap items-center gap-2",
+            selecting
+              ? "flex-1 max-sm:basis-full"
+              : "max-sm:*:flex-1 max-sm:empty:hidden",
+          )}
+        >
+          {(canSelect ||
+            media.createFolders ||
+            media.createCollections ||
+            media.createTags) &&
+            (libraryView === "active" || selecting) && (
+              <ContentOrganizer
+                permissions={media}
+                csrf={csrf}
+                folders={folders.data ?? []}
+                collections={collections.data ?? []}
+                tags={tags.data ?? []}
+                assetIds={
+                  organizeAsset ? [organizeAsset.id] : [...checkedAssetIds]
+                }
+                organizeRequested={Boolean(organizeAsset)}
+                onOrganizeClosed={() => setOrganizeAsset(null)}
+                onApplied={() => {
+                  setOrganizeAsset(null);
+                  setCheckedAssetIds(new Set());
+                  refreshOrganization();
+                }}
+                onCatalogChanged={refreshOrganization}
+                onSelectAll={() =>
+                  setCheckedAssetIds(
+                    new Set(libraryItems.map((asset) => asset.id)),
+                  )
+                }
+                onClear={() => setCheckedAssetIds(new Set())}
+                archiveMode={libraryView === "archive"}
+                onArchive={async () => {
+                  const ids = [...checkedAssetIds];
+                  try {
+                    await api.archiveAssets(ids, csrf);
+                  } catch (error) {
                     toast.add({
-                      title: t("media.archiveDialog.archivedBulk", {
+                      title: t("media.errors.bulkArchiveFailed"),
+                      description: apiErrorMessage(error),
+                      type: "error",
+                    });
+                    return;
+                  }
+                  toast.add({
+                    title: t("media.archiveDialog.archivedBulk", {
+                      count: ids.length,
+                    }),
+                    type: "success",
+                  });
+                  setCheckedAssetIds(new Set());
+                  refreshOrganization();
+                }}
+                onRestore={async () => {
+                  const ids = [...checkedAssetIds];
+                  try {
+                    await api.restoreAssets(ids, csrf);
+                  } catch (error) {
+                    toast.add({
+                      title: t("media.errors.restoreFailed", {
                         count: ids.length,
                       }),
-                      type: "success",
+                      description: apiErrorMessage(error),
+                      type: "error",
                     });
-                    setCheckedAssetIds(new Set());
-                    refreshOrganization();
-                  }}
-                  onRestore={async () => {
-                    const ids = [...checkedAssetIds];
-                    try {
-                      await api.restoreAssets(ids, csrf);
-                    } catch (error) {
-                      toast.add({
-                        title: t("media.errors.restoreFailed", {
-                          count: ids.length,
-                        }),
-                        description: apiErrorMessage(error),
-                        type: "error",
-                      });
-                      return;
-                    }
-                    toast.add({
-                      title: t("media.restore.success", { count: ids.length }),
-                      type: "success",
-                    });
-                    setCheckedAssetIds(new Set());
-                    refreshOrganization();
-                  }}
-                  onDelete={() => void confirmBulkDelete()}
-                />
-              )}
-            {media.upload &&
-              libraryView === "active" &&
-              !media.libraryAll &&
-              destinationFolders.length > 1 && (
-                <FilterSelect
-                  label={t("media.upload.destinationLabel")}
-                  value={destination ?? ""}
-                  onChange={(value) =>
-                    setChosenUploadFolder(value || undefined)
+                    return;
                   }
-                  options={[
-                    ...(destination === null
-                      ? [{ value: "", label: t("media.upload.chooseFolder") }]
-                      : []),
-                    ...destinationFolders.map((folder) => ({
-                      value: folder.id,
-                      label: t("media.upload.destinationOption", {
-                        name: folder.name,
-                      }),
-                    })),
-                  ]}
-                />
-              )}
-            {media.upload && libraryView === "active" && (
-              <Button
-                type="button"
-                disabled={destination === null}
-                onClick={() => fileInput.current?.click()}
-              >
-                <Upload size={16} aria-hidden="true" />{" "}
-                {t("media.library.uploadAssets")}
-              </Button>
+                  toast.add({
+                    title: t("media.restore.success", { count: ids.length }),
+                    type: "success",
+                  });
+                  setCheckedAssetIds(new Set());
+                  refreshOrganization();
+                }}
+                onDelete={() => void confirmBulkDelete()}
+              />
             )}
-          </div>
+          {media.upload &&
+            libraryView === "active" &&
+            !selecting &&
+            !media.libraryAll &&
+            destinationFolders.length > 1 && (
+              <FilterSelect
+                label={t("media.upload.destinationLabel")}
+                value={destination ?? ""}
+                onChange={(value) => setChosenUploadFolder(value || undefined)}
+                options={[
+                  ...(destination === null
+                    ? [{ value: "", label: t("media.upload.chooseFolder") }]
+                    : []),
+                  ...destinationFolders.map((folder) => ({
+                    value: folder.id,
+                    label: t("media.upload.destinationOption", {
+                      name: folder.name,
+                    }),
+                  })),
+                ]}
+              />
+            )}
+          {media.upload && libraryView === "active" && !selecting && (
+            <Button
+              type="button"
+              disabled={destination === null}
+              onClick={() => fileInput.current?.click()}
+            >
+              <Upload size={16} aria-hidden="true" />{" "}
+              {t("media.library.uploadAssets")}
+            </Button>
+          )}
         </div>
-        {libraryView === "archive" && !archiveIsEmpty && (
-          <p className="max-w-prose text-sm text-muted-foreground">
-            {t("media.library.descriptionArchived")}
-          </p>
-        )}
-        <Separator />
       </div>
       <input
         ref={fileInput}
@@ -860,243 +819,283 @@ export function ContentPage() {
         aria-label={t("media.upload.chooseFiles")}
       />
 
-      {libraryView === "active" && queue.length > 0 && (
-        <section
-          className="space-y-2"
-          aria-label={t("media.upload.queueLabel")}
-        >
-          <p className="text-sm font-medium">
-            {t("media.upload.title")}{" "}
-            <span className="font-normal text-muted-foreground">
-              {t("media.upload.activeCount", { count: queue.length })}
-            </span>
+      <TabsContent value={libraryView} className="flex flex-col gap-4">
+        {libraryView === "archive" && !archiveIsEmpty && (
+          <p className="max-w-prose text-sm text-muted-foreground">
+            {t("media.library.descriptionArchived")}
           </p>
-          {queue.map((item) => {
-            const percent = item.sizeBytes
-              ? Math.round((item.uploadedBytes / item.sizeBytes) * 100)
-              : 100;
-            return (
-              <UploadAttachment
-                key={item.localId}
-                name={item.filename}
-                state={
-                  item.state === "failed"
-                    ? "error"
-                    : item.state === "uploading"
-                      ? "uploading"
-                      : item.state === "waiting"
-                        ? "idle"
-                        : "processing"
-                }
-                description={t("media.upload.progress", {
-                  uploaded: formatBytes(item.uploadedBytes, locale),
-                  total: formatBytes(item.sizeBytes, locale),
-                  percent,
-                  state: queueStateLabel(item.state, t),
-                })}
-                error={item.error}
-                progress={{
-                  label: t("media.upload.progressLabel", {
-                    name: item.filename,
-                  }),
-                  value: percent,
-                }}
-                actions={
-                  <>
-                    {item.state === "failed" && (
+        )}
+        {libraryView === "active" && queue.length > 0 && (
+          <section
+            className="space-y-2"
+            aria-label={t("media.upload.queueLabel")}
+          >
+            <p className="text-sm font-medium">
+              {t("media.upload.title")}{" "}
+              <span className="font-normal text-muted-foreground">
+                {t("media.upload.activeCount", { count: queue.length })}
+              </span>
+            </p>
+            {queue.map((item) => {
+              const percent = item.sizeBytes
+                ? Math.round((item.uploadedBytes / item.sizeBytes) * 100)
+                : 100;
+              return (
+                <UploadAttachment
+                  key={item.localId}
+                  name={item.filename}
+                  state={
+                    item.state === "failed"
+                      ? "error"
+                      : item.state === "uploading"
+                        ? "uploading"
+                        : item.state === "waiting"
+                          ? "idle"
+                          : "processing"
+                  }
+                  description={t("media.upload.progress", {
+                    uploaded: formatBytes(item.uploadedBytes, locale),
+                    total: formatBytes(item.sizeBytes, locale),
+                    percent,
+                    state: queueStateLabel(item.state, t),
+                  })}
+                  error={item.error}
+                  progress={{
+                    label: t("media.upload.progressLabel", {
+                      name: item.filename,
+                    }),
+                    value: percent,
+                  }}
+                  actions={
+                    <>
+                      {item.state === "failed" && (
+                        <AttachmentAction
+                          aria-label={t("media.upload.retryResume", {
+                            name: item.filename,
+                          })}
+                          onClick={() => resume(item)}
+                        >
+                          <RotateCcw aria-hidden="true" />
+                        </AttachmentAction>
+                      )}
                       <AttachmentAction
-                        aria-label={t("media.upload.retryResume", {
+                        aria-label={t("media.upload.cancelUpload", {
                           name: item.filename,
                         })}
-                        onClick={() => resume(item)}
+                        onClick={() => void cancel(item)}
                       >
-                        <RotateCcw aria-hidden="true" />
+                        <X aria-hidden="true" />
                       </AttachmentAction>
-                    )}
-                    <AttachmentAction
-                      aria-label={t("media.upload.cancelUpload", {
-                        name: item.filename,
-                      })}
-                      onClick={() => void cancel(item)}
-                    >
-                      <X aria-hidden="true" />
-                    </AttachmentAction>
-                  </>
-                }
-              />
-            );
-          })}
-        </section>
-      )}
+                    </>
+                  }
+                />
+              );
+            })}
+          </section>
+        )}
 
-      <MediaToolbar
-        search={search}
-        onSearchChange={setSearch}
-        facets={facets}
-        onFacetChange={setFacet}
-        onClearFacets={clearFacets}
-        sources={facetSources}
-        type={contentFilter}
-        onTypeChange={setContentFilter}
-        sort={sort}
-        onSortChange={setSort}
-        view={view}
-        onViewChange={setView}
-      />
-
-      {confirmDialog}
-
-      {assets.isError && (
-        <Alert variant="destructive">
-          <AlertTitle>{t("media.library.loadError")}</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{apiErrorMessage(assets.error)}</span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={assets.isFetching}
-              onClick={() => void assets.refetch()}
-            >
-              {t("common:actions.retry")}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
-      {assets.isLoading ? (
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-48" />
-          <p className="text-sm text-muted-foreground">
-            {t("media.library.loading")}
-          </p>
-        </div>
-      ) : assets.isError && !assets.data ? null : libraryItems.length === 0 ? (
-        <ContentEmpty
-          canManage={
-            media.upload && destination !== null && libraryView === "active"
-          }
-          onChoose={() => fileInput.current?.click()}
-          onDrop={dropFiles}
-          archived={libraryView === "archive"}
+        <MediaToolbar
+          search={search}
+          onSearchChange={setSearch}
+          facets={facets}
+          onFacetChange={setFacet}
+          onClearFacets={clearFacets}
+          sources={facetSources}
+          type={contentFilter}
+          onTypeChange={setContentFilter}
+          sort={sort}
+          onSortChange={setSort}
+          view={view}
+          onViewChange={setView}
         />
-      ) : (
-        <div className="grid gap-6">
-          <AssetCollection
-            items={libraryItems}
-            view={view}
-            folderNames={
-              new Map(
-                (folders.data ?? []).map((folder) => [folder.id, folder.name]),
-              )
+
+        {confirmDialog}
+
+        {assets.isError && (
+          <Alert variant="destructive">
+            <AlertTitle>{t("media.library.loadError")}</AlertTitle>
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span>{apiErrorMessage(assets.error)}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={assets.isFetching}
+                onClick={() => void assets.refetch()}
+              >
+                {t("common:actions.retry")}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {assets.isLoading ? (
+          <AssetCollectionSkeleton view={view} />
+        ) : assets.isError && !assets.data ? null : libraryItems.length === 0 &&
+          filtered ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchX aria-hidden="true" />
+              </EmptyMedia>
+              <EmptyTitle>{t("media.empty.filteredTitle")}</EmptyTitle>
+              <EmptyDescription>
+                {t("media.empty.filteredDescription")}
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setSearch("");
+                  setContentFilter("media");
+                  clearFacets();
+                }}
+              >
+                {t("media.empty.clearSearchAndFilters")}
+              </Button>
+            </EmptyContent>
+          </Empty>
+        ) : libraryItems.length === 0 ? (
+          <ContentEmpty
+            canManage={
+              media.upload && destination !== null && libraryView === "active"
             }
-            onSelect={(asset) =>
-              libraryView === "archive"
-                ? (setSelected(asset), setDetailsOpen(true))
-                : void openAssetDetails(asset)
-            }
-            canManage={canSelect}
-            canEdit={media.edit}
-            onOrganize={
-              media.organize || media.tag ? setOrganizeAsset : undefined
-            }
-            onRetry={
-              media.edit
-                ? (asset) => {
-                    void api.retryAsset(asset.id, csrf).then(
-                      () => {
-                        toast.add({
-                          title: t("media.details.retryStarted"),
-                          type: "success",
-                        });
-                        refreshOrganization();
-                      },
-                      (error: unknown) =>
-                        toast.add({
-                          title: t("media.details.retryFailed"),
-                          description: apiErrorMessage(error),
-                          type: "error",
-                        }),
-                    );
-                  }
-                : undefined
-            }
+            onChoose={() => fileInput.current?.click()}
+            onDrop={dropFiles}
             archived={libraryView === "archive"}
-            onDuplicate={(asset) =>
-              void api.duplicateWidget(asset.id, csrf).then(
-                () => {
-                  toast.add({
-                    title: t("widgets.duplicateSuccess"),
-                    type: "success",
-                  });
-                  return queryClient.invalidateQueries({
-                    queryKey: contentKeys.assets,
-                  });
-                },
-                (error: unknown) => {
-                  toast.add({
-                    title: t("widgets.duplicateFailed"),
-                    description: apiErrorMessage(error),
-                    type: "error",
-                  });
-                },
-              )
-            }
-            onArchive={
-              media.archive
-                ? (asset) => void confirmArchiveAsset(asset)
-                : undefined
-            }
-            onRestore={
-              media.archive
-                ? (asset) => {
-                    void api
-                      .restoreAssets([asset.id], csrf)
-                      .then(() => {
-                        toast.add({
-                          title: t("media.restore.success", { count: 1 }),
-                          type: "success",
-                        });
-                        refreshOrganization();
-                      })
-                      .catch((error: unknown) => {
-                        toast.add({
-                          title: t("media.errors.restoreFailed", { count: 1 }),
-                          description: apiErrorMessage(error),
-                          type: "error",
-                        });
-                      });
-                  }
-                : undefined
-            }
-            onDelete={
-              media.remove
-                ? (asset) => void confirmDeleteAsset(asset)
-                : undefined
-            }
-            selectedIds={checkedAssetIds}
-            onToggle={(id) =>
-              setCheckedAssetIds((current) => {
-                const next = new Set(current);
-                if (next.has(id)) next.delete(id);
-                else next.add(id);
-                return next;
-              })
-            }
           />
-          {assets.hasNextPage && (
-            <Button
-              type="button"
-              variant="outline"
-              className="justify-self-center"
-              disabled={assets.isFetchingNextPage}
-              onClick={() => void assets.fetchNextPage()}
-            >
-              {assets.isFetchingNextPage && <Spinner aria-hidden="true" />}
-              {t("common:actions.loadMore")}
-            </Button>
-          )}
-        </div>
-      )}
+        ) : (
+          <div className="grid grid-cols-1 gap-6">
+            <AssetCollection
+              items={libraryItems}
+              view={view}
+              folderNames={
+                new Map(
+                  (folders.data ?? []).map((folder) => [
+                    folder.id,
+                    folder.name,
+                  ]),
+                )
+              }
+              onSelect={(asset) =>
+                libraryView === "archive"
+                  ? (setSelected(asset), setDetailsOpen(true))
+                  : void openAssetDetails(asset)
+              }
+              canManage={canSelect}
+              canEdit={media.edit}
+              onOrganize={
+                media.organize || media.tag ? setOrganizeAsset : undefined
+              }
+              onRetry={
+                media.edit
+                  ? (asset) => {
+                      void api.retryAsset(asset.id, csrf).then(
+                        () => {
+                          toast.add({
+                            title: t("media.details.retryStarted"),
+                            type: "success",
+                          });
+                          refreshOrganization();
+                        },
+                        (error: unknown) =>
+                          toast.add({
+                            title: t("media.details.retryFailed"),
+                            description: apiErrorMessage(error),
+                            type: "error",
+                          }),
+                      );
+                    }
+                  : undefined
+              }
+              archived={libraryView === "archive"}
+              onDuplicate={(asset) =>
+                void api.duplicateWidget(asset.id, csrf).then(
+                  () => {
+                    toast.add({
+                      title: t("widgets.duplicateSuccess"),
+                      type: "success",
+                    });
+                    return queryClient.invalidateQueries({
+                      queryKey: contentKeys.assets,
+                    });
+                  },
+                  (error: unknown) => {
+                    toast.add({
+                      title: t("widgets.duplicateFailed"),
+                      description: apiErrorMessage(error),
+                      type: "error",
+                    });
+                  },
+                )
+              }
+              onArchive={
+                media.archive
+                  ? (asset) => void confirmArchiveAsset(asset)
+                  : undefined
+              }
+              onRestore={
+                media.archive
+                  ? (asset) => {
+                      void api
+                        .restoreAssets([asset.id], csrf)
+                        .then(() => {
+                          toast.add({
+                            title: t("media.restore.success", { count: 1 }),
+                            type: "success",
+                          });
+                          refreshOrganization();
+                        })
+                        .catch((error: unknown) => {
+                          toast.add({
+                            title: t("media.errors.restoreFailed", {
+                              count: 1,
+                            }),
+                            description: apiErrorMessage(error),
+                            type: "error",
+                          });
+                        });
+                    }
+                  : undefined
+              }
+              onDelete={
+                media.remove
+                  ? (asset) => void confirmDeleteAsset(asset)
+                  : undefined
+              }
+              selectedIds={checkedAssetIds}
+              onToggleAll={() =>
+                setCheckedAssetIds((current) =>
+                  libraryItems.every((asset) => current.has(asset.id))
+                    ? new Set()
+                    : new Set(libraryItems.map((asset) => asset.id)),
+                )
+              }
+              onToggle={(id) =>
+                setCheckedAssetIds((current) => {
+                  const next = new Set(current);
+                  if (next.has(id)) next.delete(id);
+                  else next.add(id);
+                  return next;
+                })
+              }
+            />
+            {assets.hasNextPage && (
+              <Button
+                type="button"
+                variant="outline"
+                className="justify-self-center"
+                disabled={assets.isFetchingNextPage}
+                onClick={() => void assets.fetchNextPage()}
+              >
+                {assets.isFetchingNextPage && <Spinner aria-hidden="true" />}
+                {t("common:actions.loadMore")}
+              </Button>
+            )}
+          </div>
+        )}
+      </TabsContent>
       {selected && (
         <AssetDetails
           // A new asset remounts the pane, so its form state starts from
@@ -1123,7 +1122,7 @@ export function ContentPage() {
           }}
         />
       )}
-    </section>
+    </Tabs>
   );
 }
 
@@ -1173,455 +1172,6 @@ export function ContentEmpty({
         </EmptyContent>
       )}
     </Empty>
-  );
-}
-
-export function AssetCollection({
-  items,
-  view,
-  onSelect,
-  canManage = false,
-  canEdit = canManage,
-  onDuplicate,
-  onOrganize,
-  onRetry,
-  onArchive,
-  onRestore,
-  onDelete,
-  selectedIds = new Set(),
-  onToggle,
-  folderNames,
-  archived = false,
-}: {
-  items: Asset[];
-  view: "grid" | "list";
-  onSelect: (asset: Asset) => void;
-  canManage?: boolean;
-  /** Whether opening an item edits it; defaults to canManage. */
-  canEdit?: boolean;
-  onDuplicate?: (asset: Asset) => void;
-  onOrganize?: (asset: Asset) => void;
-  onRetry?: (asset: Asset) => void;
-  onArchive?: (asset: Asset) => void;
-  onRestore?: (asset: Asset) => void;
-  onDelete?: (asset: Asset) => void;
-  selectedIds?: Set<string>;
-  onToggle?: (id: string) => void;
-  folderNames?: Map<string, string>;
-  archived?: boolean;
-}) {
-  const { t } = useTranslation(["content", "common"]);
-  // Every action is also reachable from a visible control, so the menus stay a
-  // shortcut rather than the only route to duplication or deletion.
-  const actionsFor = (asset: Asset): StudioActionGroup[] => {
-    if (selectedIds.size > 0) return [];
-    const primary: StudioAction[] = archived
-      ? []
-      : [
-          {
-            id: "open",
-            label: canEdit
-              ? t("media.action.editDetails")
-              : t("media.card.openMenu"),
-            icon: "edit",
-            onSelect: () => onSelect(asset),
-          },
-        ];
-    if (!archived && asset.processingStatus === "failed" && onRetry)
-      primary.push({
-        id: "retry-processing",
-        label: t("media.details.retryProcessing"),
-        icon: "refresh",
-        onSelect: () => onRetry(asset),
-      });
-    if (!archived && onOrganize)
-      primary.push({
-        id: "organize",
-        label: t("media.action.organize"),
-        icon: "organize",
-        onSelect: () => onOrganize(asset),
-      });
-    // Only Widgets have a duplicate endpoint; uploaded media has no server-side copy.
-    if (canManage && onDuplicate && asset.type === "widget")
-      primary.push({
-        id: "duplicate",
-        label: t("media.card.duplicate"),
-        icon: "duplicate",
-        onSelect: () => onDuplicate(asset),
-      });
-    if (archived && onRestore)
-      primary.push({
-        id: "restore",
-        label: t("media.card.restoreToLibrary"),
-        icon: "restore",
-        onSelect: () => onRestore(asset),
-      });
-    if (!archived && onToggle)
-      primary.push({
-        id: "select",
-        label: t("media.card.selectItem"),
-        icon: "select",
-        surface: "context",
-        onSelect: () => onToggle(asset.id),
-      });
-    const groups: StudioActionGroup[] = [{ actions: primary }];
-    if (!archived && onArchive)
-      groups.push({
-        actions: [
-          {
-            id: "archive",
-            label: t("media.card.archive"),
-            icon: "archive",
-            onSelect: () => onArchive(asset),
-          },
-        ],
-      });
-    if (archived && onDelete)
-      groups.push({
-        actions: [
-          {
-            id: "delete",
-            label: t("media.action.deletePermanently"),
-            icon: "trash",
-            role: "destructive",
-            onSelect: () => onDelete(asset),
-          },
-        ],
-      });
-    return groups;
-  };
-  const toggleFor =
-    canManage && onToggle ? (id: string) => onToggle(id) : undefined;
-  if (view === "list") {
-    return (
-      <ItemGroup data-density-surface="collection">
-        {items.map((asset) => (
-          <ActionContextMenu
-            key={asset.id}
-            label={t("media.card.actionsFor", { name: asset.name })}
-            title={asset.name}
-            actions={actionsFor(asset)}
-            className="contents"
-          >
-            <MediaAssetListRow
-              asset={asset}
-              archived={archived}
-              selected={selectedIds.has(asset.id)}
-              onSelect={() => onSelect(asset)}
-              onToggle={toggleFor ? () => toggleFor(asset.id) : undefined}
-              actions={actionsFor(asset)}
-            />
-          </ActionContextMenu>
-        ))}
-      </ItemGroup>
-    );
-  }
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {items.map((asset) => (
-        <MediaAssetCard
-          key={asset.id}
-          asset={asset}
-          archived={archived}
-          canManage={canManage}
-          folderNames={folderNames}
-          selected={selectedIds.has(asset.id)}
-          selectionActive={selectedIds.size > 0}
-          showMenu={archived || !(asset.type === "widget" && canManage)}
-          onSelect={() => onSelect(asset)}
-          onToggle={toggleFor ? () => toggleFor(asset.id) : undefined}
-          onDuplicate={
-            onDuplicate && asset.type === "widget"
-              ? () => onDuplicate(asset)
-              : undefined
-          }
-          onArchive={onArchive ? () => onArchive(asset) : undefined}
-          actions={actionsFor(asset)}
-        />
-      ))}
-    </div>
-  );
-}
-
-function assetStatusBadge(
-  asset: Asset,
-  archived: boolean,
-  t: TFunction<["content", "common"]>,
-): {
-  label: string;
-  variant: "secondary" | "destructive" | "outline";
-} {
-  if (archived && isExpiredAsset(asset))
-    return { label: t("media.badge.expired"), variant: "outline" };
-  if (archived) return { label: t("media.badge.archived"), variant: "outline" };
-  if (asset.processingStatus === "failed")
-    return { label: t("media.status.failed"), variant: "destructive" };
-  return {
-    label: statusLabel(asset.processingStatus, t),
-    variant: "secondary",
-  };
-}
-
-function AssetSummary({ asset }: { asset: Asset }) {
-  return (
-    <>
-      {asset.type === "video" && formatDurationClock(asset.durationSeconds)}
-      {asset.type === "widget" &&
-        (asset.widget?.provider === "youtube"
-          ? // i18n-ignore: brand name stays Latin in every language
-            "YouTube"
-          : asset.widget?.provider
-            ? asset.widget.provider.toUpperCase()
-            : asset.website?.displayUrl)}
-      {asset.width && asset.height
-        ? `${asset.type === "video" ? " · " : ""}${asset.width} × ${asset.height}`
-        : ""}
-    </>
-  );
-}
-
-function AssetOrganizationChips({
-  asset,
-  folderNames,
-}: {
-  asset: Asset;
-  folderNames?: Map<string, string>;
-}) {
-  const folderLabel = asset.folderId
-    ? folderNames?.get(asset.folderId)
-    : undefined;
-  if (!folderLabel && !asset.tags?.length) return null;
-  return (
-    <span className="flex flex-wrap gap-1">
-      {folderLabel && (
-        <Badge variant="outline">
-          <Folder size={11} aria-hidden="true" />
-          {folderLabel}
-        </Badge>
-      )}
-      {asset.tags?.map((tag) => (
-        <Badge key={tag.id} variant="outline">
-          <span
-            className="size-1.5 rounded-full"
-            style={{ backgroundColor: tag.color }}
-            aria-hidden="true"
-          />
-          {tag.name}
-        </Badge>
-      ))}
-    </span>
-  );
-}
-
-function MediaAssetCard({
-  asset,
-  archived,
-  canManage,
-  folderNames,
-  selected,
-  selectionActive,
-  showMenu,
-  onSelect,
-  onToggle,
-  onDuplicate,
-  onArchive,
-  actions,
-}: {
-  asset: Asset;
-  archived: boolean;
-  canManage: boolean;
-  folderNames?: Map<string, string>;
-  selected: boolean;
-  selectionActive: boolean;
-  showMenu: boolean;
-  onSelect: () => void;
-  onToggle?: () => void;
-  onDuplicate?: () => void;
-  onArchive?: () => void;
-  actions: StudioActionGroup[];
-}) {
-  const { t } = useTranslation(["content", "common"]);
-  const locale = useFormatLocale();
-  const status = assetStatusBadge(asset, archived, t);
-  const openLabel = archived
-    ? t("media.card.viewAsset", { name: asset.name })
-    : t("media.card.editAsset", { name: asset.name });
-  // The card root is the right-click target itself, so assisted-technology and
-  // test hooks keep working: `asset-card` stays a stable structural hook.
-  return (
-    <ActionContextMenu
-      label={t("media.card.actionsFor", { name: asset.name })}
-      title={asset.name}
-      actions={actions}
-      render={
-        <article
-          className={`asset-card group relative flex min-w-0 flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-foreground/20 ${selected ? "border-primary ring-2 ring-ring/30" : "border-border"}`}
-        />
-      }
-    >
-      {onToggle && (
-        <Checkbox
-          aria-label={t("media.card.selectAsset", { name: asset.name })}
-          checked={selected}
-          onCheckedChange={() => onToggle()}
-          className="absolute top-2 left-2 z-10 bg-background/90"
-        />
-      )}
-      {showMenu && (
-        <ActionMenuButton
-          label={t("media.card.actionsFor", { name: asset.name })}
-          actions={actions}
-          variant="ghost"
-          size="icon-sm"
-          triggerClassName="absolute top-2 right-2 z-10 bg-background/90"
-          triggerIcon={<EllipsisVertical aria-hidden="true" />}
-        />
-      )}
-      <Button
-        type="button"
-        variant="ghost"
-        onClick={onSelect}
-        aria-label={openLabel}
-        className="grid h-auto w-full grid-cols-1 justify-items-stretch gap-2 p-3 pt-10 text-left whitespace-normal focus-visible:ring-inset"
-      >
-        <AspectRatio
-          ratio={16 / 9}
-          className="grid w-full place-items-center overflow-hidden rounded-xl bg-muted [&_img]:h-full [&_img]:w-full [&_img]:object-cover"
-        >
-          <AssetPreview asset={asset} />
-        </AspectRatio>
-        <span className="grid min-w-0 gap-0.5">
-          <span className="truncate text-sm font-medium">{asset.name}</span>
-          <span className="text-xs text-muted-foreground">
-            <AssetSummary asset={asset} />
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {formatBytes(asset.originalSize, locale)}
-          </span>
-          <AssetOrganizationChips asset={asset} folderNames={folderNames} />
-        </span>
-        <Badge variant={status.variant} className="w-fit">
-          {status.label}
-        </Badge>
-      </Button>
-      {asset.type === "widget" && !archived && (
-        <footer className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-3 py-2">
-          <span className="text-xs text-muted-foreground">
-            {t("media.card.playlistUsage", {
-              count: asset.playlistUsage ?? 0,
-            })}
-            {t("media.card.layoutUsage", {
-              count: asset.layoutUsage?.length ?? 0,
-            })}
-          </span>
-          {canManage && !selectionActive && (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={onSelect}
-              >
-                {t("common:actions.edit")}
-              </Button>
-              {onDuplicate && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onDuplicate}
-                  aria-label={t("media.card.duplicateAsset", {
-                    name: asset.name,
-                  })}
-                >
-                  <Copy size={14} aria-hidden="true" />{" "}
-                  {t("media.card.duplicate")}
-                </Button>
-              )}
-              {onArchive && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onArchive}
-                  aria-label={t("media.card.archiveAsset", {
-                    name: asset.name,
-                  })}
-                >
-                  <Archive size={14} aria-hidden="true" />{" "}
-                  {t("media.card.archive")}
-                </Button>
-              )}
-            </>
-          )}
-        </footer>
-      )}
-    </ActionContextMenu>
-  );
-}
-
-function MediaAssetListRow({
-  asset,
-  archived,
-  selected,
-  onSelect,
-  onToggle,
-  actions,
-}: {
-  asset: Asset;
-  archived: boolean;
-  selected: boolean;
-  onSelect: () => void;
-  onToggle?: () => void;
-  actions: StudioActionGroup[];
-}) {
-  const { t } = useTranslation(["content", "common"]);
-  const locale = useFormatLocale();
-  const status = assetStatusBadge(asset, archived, t);
-  return (
-    <Item size="sm">
-      {onToggle && (
-        <Checkbox
-          aria-label={t("media.card.selectAsset", { name: asset.name })}
-          checked={selected}
-          onCheckedChange={() => onToggle()}
-        />
-      )}
-      <ItemContent>
-        <ItemTitle>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            onClick={onSelect}
-            aria-label={
-              archived
-                ? t("media.card.viewAsset", { name: asset.name })
-                : t("media.card.editAsset", { name: asset.name })
-            }
-            className="h-auto min-w-0 max-w-full justify-start p-0 text-left font-medium whitespace-normal"
-          >
-            {asset.name}
-          </Button>
-        </ItemTitle>
-        <ItemDescription>
-          <AssetSummary asset={asset} /> ·{" "}
-          {formatBytes(asset.originalSize, locale)}
-        </ItemDescription>
-      </ItemContent>
-      <Badge variant={status.variant}>{status.label}</Badge>
-      {actions.some((group) => group.actions.length > 0) && (
-        <ItemActions>
-          <ActionMenuButton
-            label={t("media.card.actionsFor", { name: asset.name })}
-            actions={actions}
-            variant="ghost"
-            size="icon-sm"
-            triggerIcon={<EllipsisVertical aria-hidden="true" />}
-          />
-        </ItemActions>
-      )}
-    </Item>
   );
 }
 
@@ -1842,11 +1392,11 @@ function ManageOrganizerRow({
         </form>
       ) : (
         <>
-          <span className="text-sm font-medium">
+          <span className="text-sm font-medium max-sm:w-0 max-sm:flex-1 max-sm:wrap-anywhere">
             {name}{" "}
             <span className="font-normal text-muted-foreground">({count})</span>
           </span>
-          <span className="flex flex-wrap items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1 max-sm:flex-nowrap">
             <Button
               type="button"
               variant="ghost"
@@ -2031,6 +1581,10 @@ export function ManageOrganizationDialog({
     </WorkflowDialog>
   );
 }
+
+// Ghost buttons hover to muted, which is the selection bar's own color.
+const selectionButton =
+  "hover:bg-background aria-expanded:bg-background dark:hover:bg-background/60";
 
 export function ContentOrganizer({
   permissions,
@@ -2219,85 +1773,98 @@ export function ContentOrganizer({
             <ChevronDown size={14} aria-hidden="true" />
           </ActionMenuButton>
         )}
-      {assetIds.length > 0 && (
+      {assetIds.length > 0 && !organizeRequested && (
         <div
-          className="w-full min-w-0 rounded-lg border border-border bg-card"
+          className="flex w-full min-w-0 flex-wrap items-center gap-x-1 gap-y-1 rounded-lg bg-muted px-0.5 sm:h-8 any-pointer-coarse:h-auto"
           role="toolbar"
           aria-label={t("picker.tray.selectedCount", {
             count: assetIds.length,
           })}
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-            <Badge variant="secondary" className="h-auto whitespace-normal">
-              {t("picker.tray.selectedCount", { count: assetIds.length })}
-            </Badge>
-            <span className="flex min-w-0 flex-wrap items-center gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={t("media.organize.clear")}
+            title={t("media.organize.clear")}
+            className={selectionButton}
+            onClick={onClear}
+          >
+            <X aria-hidden="true" />
+          </Button>
+          <span className="pe-1 text-sm font-medium whitespace-nowrap tabular-nums">
+            {t("picker.tray.selectedCount", { count: assetIds.length })}
+          </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={selectionButton}
+            onClick={onSelectAll}
+          >
+            {t("media.organize.selectLoaded")}
+          </Button>
+          <span className="ms-auto flex items-center gap-1">
+            {!archiveMode && (permissions.organize || permissions.tag) && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={onSelectAll}
+                className={selectionButton}
+                onClick={() => setOrganizing(true)}
               >
-                {t("media.organize.selectLoaded")}
-              </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-                {t("media.organize.clear")}
-              </Button>
-            </span>
-            <span className="flex min-w-0 flex-wrap items-center gap-1">
-              {!archiveMode && (permissions.organize || permissions.tag) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setOrganizing(true)}
-                >
-                  <Folder size={15} aria-hidden="true" />{" "}
+                <Folder aria-hidden="true" />
+                <span className="max-sm:sr-only">
                   {t("media.organize.organize")}
-                </Button>
-              )}
-              {permissions.archive && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void run(archiveMode ? onRestore : onArchive)}
-                >
-                  {archiveMode ? (
-                    <ArchiveRestore size={15} aria-hidden="true" />
-                  ) : (
-                    <Archive size={15} aria-hidden="true" />
-                  )}
+                </span>
+              </Button>
+            )}
+            {permissions.archive && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={selectionButton}
+                disabled={busy}
+                onClick={() => void run(archiveMode ? onRestore : onArchive)}
+              >
+                {archiveMode ? (
+                  <ArchiveRestore aria-hidden="true" />
+                ) : (
+                  <Archive aria-hidden="true" />
+                )}
+                <span className="max-sm:sr-only">
                   {archiveMode
                     ? t("media.organize.restore")
                     : t("media.card.archive")}
-                </Button>
-              )}
-              {archiveMode && permissions.remove && (
-                <ActionMenuButton
-                  label={t("common:a11y.more")}
-                  size="sm"
-                  disabled={busy}
-                  actions={[
-                    {
-                      actions: [
-                        {
-                          id: "delete",
-                          label: t("media.action.deletePermanently"),
-                          icon: "delete",
-                          role: "destructive",
-                          onSelect: () => void run(onDelete),
-                        },
-                      ],
-                    },
-                  ]}
-                >
-                  {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
-                </ActionMenuButton>
-              )}
-            </span>
-          </div>
+                </span>
+              </Button>
+            )}
+            {archiveMode && permissions.remove && (
+              <ActionMenuButton
+                label={t("common:a11y.more")}
+                variant="ghost"
+                size="sm"
+                triggerClassName={selectionButton}
+                disabled={busy}
+                actions={[
+                  {
+                    actions: [
+                      {
+                        id: "delete",
+                        label: t("media.action.deletePermanently"),
+                        icon: "delete",
+                        role: "destructive",
+                        onSelect: () => void run(onDelete),
+                      },
+                    ],
+                  },
+                ]}
+              >
+                {t("common:a11y.more")} <ChevronDown aria-hidden="true" />
+              </ActionMenuButton>
+            )}
+          </span>
         </div>
       )}
       {creating && (
@@ -2536,11 +2103,10 @@ export function AssetOrganization({
   )
     return null;
   return (
-    <section
-      className="grid gap-4"
-      aria-label={t("media.details.organization")}
-    >
-      <h3 className="text-sm font-medium">{t("media.details.organization")}</h3>
+    <FieldSet>
+      <FieldLegend className="mb-3">
+        {t("media.details.organization")}
+      </FieldLegend>
       <Field>
         <FieldLabel htmlFor="asset-folder">
           {t("media.details.folder")}
@@ -2566,16 +2132,15 @@ export function AssetOrganization({
         />
       </Field>
       <Field>
-        <span className="text-sm leading-none font-medium">
-          {t("media.details.tags")}
-        </span>
+        <FieldTitle>{t("media.details.tags")}</FieldTitle>
         {(tags.data?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("media.details.noTags")}
-          </p>
+          <FieldDescription>{t("media.details.noTags")}</FieldDescription>
         ) : (
           <ToggleGroup
             multiple
+            variant="outline"
+            size="sm"
+            className="w-full flex-wrap"
             aria-label={t("media.details.tags")}
             value={[...assetTagIds]}
             disabled={!canManage || organize.isPending}
@@ -2608,16 +2173,17 @@ export function AssetOrganization({
         )}
       </Field>
       <Field>
-        <span className="text-sm leading-none font-medium">
-          {t("media.details.collections")}
-        </span>
+        <FieldTitle>{t("media.details.collections")}</FieldTitle>
         {(collections.data?.length ?? 0) === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <FieldDescription>
             {t("media.details.noCollections")}
-          </p>
+          </FieldDescription>
         ) : (
           <ToggleGroup
             multiple
+            variant="outline"
+            size="sm"
+            className="w-full flex-wrap"
             aria-label={t("media.details.collections")}
             value={[...assetCollectionIds]}
             disabled={!canManage || organize.isPending}
@@ -2655,7 +2221,7 @@ export function AssetOrganization({
           <AlertDescription>{apiErrorMessage(organize.error)}</AlertDescription>
         </Alert>
       )}
-    </section>
+    </FieldSet>
   );
 }
 
@@ -2678,6 +2244,7 @@ export function useMediaAssetDetails({
   onChanged: (asset: Asset) => void;
 }) {
   const { t } = useTranslation(["content", "common"]);
+  const locale = useFormatLocale();
   const queryClient = useQueryClient();
   const [name, setName] = useState(asset.name);
   const [description, setDescription] = useState(asset.description);
@@ -2717,33 +2284,64 @@ export function useMediaAssetDetails({
     },
   });
   const { confirm, dialog: archiveConfirmation } = useConfirm();
+  // Organization saves at once; these fields wait for Save changes.
+  const dirty =
+    name.trim() !== asset.name ||
+    description !== asset.description ||
+    availableFrom !== rfc3339ToLocalDateTime(asset.availableFrom) ||
+    expiresAt !== rfc3339ToLocalDateTime(asset.expiresAt);
+  const facts = [
+    [t("media.details.statusField"), statusLabel(asset.processingStatus, t)],
+    [t("media.details.originalFile"), asset.originalFilename],
+    [t("media.details.detectedType"), asset.detectedMimeType],
+    [t("media.details.uploaded"), formatDateTime(asset.createdAt, locale)],
+    // i18n-ignore: hash algorithm name stays English
+    ["SHA-256", asset.sha256],
+  ].filter(([, value]) => value);
   const details = (
-    <div className="grid gap-4">
-      {asset.thumbnailUrl && (
-        <AspectRatio
-          ratio={16 / 9}
-          className="overflow-hidden rounded-xl border border-border"
-        >
-          <img
-            className="size-full object-cover"
-            src={asset.thumbnailUrl}
-            alt=""
-            draggable={false}
-          />
-        </AspectRatio>
+    <div className="flex min-w-0 flex-col gap-6">
+      {asset.errorMessage && (
+        <Alert variant="destructive">
+          <CircleAlert aria-hidden="true" />
+          <AlertTitle>{statusLabel(asset.processingStatus, t)}</AlertTitle>
+          <AlertDescription>{asset.errorMessage}</AlertDescription>
+        </Alert>
       )}
-      <Field>
-        <FieldLabel htmlFor="asset-name">
-          {t("media.details.nameField")}
-        </FieldLabel>
-        <Input
-          id="asset-name"
-          value={name}
-          disabled={!canManage}
-          onChange={(event) => setName(event.target.value)}
+      {asset.thumbnailUrl && (
+        <MediaPreview
+          asset={asset}
+          className="rounded-xl ring-1 ring-foreground/10"
         />
-      </Field>
-      <div className="grid gap-4 sm:grid-cols-2">
+      )}
+      <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="asset-name">
+            {t("media.details.nameField")}
+          </FieldLabel>
+          <Input
+            id="asset-name"
+            value={name}
+            disabled={!canManage}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="asset-description">
+            {t("media.details.descriptionField")}
+          </FieldLabel>
+          <Textarea
+            id="asset-description"
+            value={description}
+            disabled={!canManage}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        </Field>
+      </FieldGroup>
+      <Separator />
+      <FieldSet>
+        <FieldLegend className="mb-3">
+          {t("media.details.availability")}
+        </FieldLegend>
         <Field>
           <FieldLabel htmlFor="asset-available-from">
             {t("media.details.availableFrom")}
@@ -2756,9 +2354,9 @@ export function useMediaAssetDetails({
             disabled={!canManage}
             onChange={setAvailableFrom}
           />
-          <p className="text-sm text-muted-foreground">
+          <FieldDescription>
             {t("media.details.availableHint")}
-          </p>
+          </FieldDescription>
         </Field>
         <Field>
           <FieldLabel htmlFor="asset-expires-at">
@@ -2772,81 +2370,62 @@ export function useMediaAssetDetails({
             disabled={!canManage}
             onChange={setExpiresAt}
           />
-          <p className="text-sm text-muted-foreground">
-            {t("media.details.expiresHint")}
-          </p>
+          <FieldDescription>{t("media.details.expiresHint")}</FieldDescription>
         </Field>
-      </div>
-      <Field>
-        <FieldLabel htmlFor="asset-description">
-          {t("media.details.descriptionField")}
-        </FieldLabel>
-        <Textarea
-          id="asset-description"
-          value={description}
-          disabled={!canManage}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </Field>
+      </FieldSet>
+      <Separator />
       <AssetOrganization
         asset={asset}
         canManage={canManage}
         csrf={csrf}
         onChanged={onChanged}
       />
-      <dl className="grid gap-2 text-sm">
-        <div className="flex flex-wrap justify-between gap-2">
-          <dt className="text-muted-foreground">
-            {t("media.details.statusField")}
-          </dt>
-          <dd className="font-medium">
-            {statusLabel(asset.processingStatus, t)}
-          </dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2">
-          <dt className="text-muted-foreground">
-            {t("media.details.originalFile")}
-          </dt>
-          <dd className="font-medium">{asset.originalFilename}</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2">
-          <dt className="text-muted-foreground">
-            {t("media.details.detectedType")}
-          </dt>
-          <dd className="font-medium">{asset.detectedMimeType}</dd>
-        </div>
-        <div className="flex flex-wrap justify-between gap-2">
-          {/* i18n-ignore: hash algorithm name stays English */}
-          <dt className="text-muted-foreground">SHA-256</dt>
-          <dd className="font-mono text-xs break-all">{asset.sha256}</dd>
-        </div>
-      </dl>
-      <UsedByPanel
-        emptyMessage={t("media.details.noUsage")}
-        groups={[
-          {
-            label: t("media.details.playlistsGroup"),
-            items: asset.playlistsUsing ?? [],
-            to: (playlistId) => `/playlists/${playlistId}`,
-          },
-          {
-            label: t("media.details.layoutsGroup"),
-            items: (asset.layoutUsage ?? []).map((usage) => ({
-              id: usage.id,
-              name: usage.name,
-              hint: usage.published
-                ? t("media.details.publishedHint")
-                : t("media.details.draftHint"),
-            })),
-            to: (layoutId) => `/layouts/${layoutId}`,
-          },
-        ]}
-      />
-      {asset.errorMessage && (
-        <Alert variant="destructive">
-          <AlertDescription>{asset.errorMessage}</AlertDescription>
-        </Alert>
-      )}
+      {/* Organization renders nothing for a viewer with nothing to show. */}
+      <Separator className="[[data-slot=separator]+&]:hidden" />
+      <section className="grid grid-cols-1 gap-3">
+        <h3 className="text-base font-medium">{t("widgets.usedBy.title")}</h3>
+        <UsedByPanel
+          emptyMessage={t("media.details.noUsage")}
+          groups={[
+            {
+              label: t("media.details.playlistsGroup"),
+              items: asset.playlistsUsing ?? [],
+              to: (playlistId) => `/playlists/${playlistId}`,
+            },
+            {
+              label: t("media.details.layoutsGroup"),
+              items: (asset.layoutUsage ?? []).map((usage) => ({
+                id: usage.id,
+                name: usage.name,
+                hint: usage.published
+                  ? t("media.details.publishedHint")
+                  : t("media.details.draftHint"),
+              })),
+              to: (layoutId) => `/layouts/${layoutId}`,
+            },
+          ]}
+        />
+      </section>
+      <Separator />
+      <section className="grid grid-cols-1 gap-3">
+        <h3 className="text-base font-medium">{t("media.details.fileInfo")}</h3>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2.5">
+          {facts.map(([label, value]) => (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd
+                className={
+                  value === asset.sha256
+                    ? "text-end font-mono text-xs leading-5 break-all"
+                    : "text-end wrap-anywhere"
+                }
+              >
+                {value}
+              </dd>
+            </Fragment>
+          ))}
+        </dl>
+      </section>
     </div>
   );
   const archive = async () => {
@@ -2872,7 +2451,11 @@ export function useMediaAssetDetails({
   };
   const actions = canManage && (
     <>
-      <Button onClick={() => mutation.mutate()} disabled={mutation.isPending}>
+      <Button
+        className="flex-1"
+        onClick={() => mutation.mutate()}
+        disabled={!dirty || mutation.isPending}
+      >
         {mutation.isPending && <Spinner aria-hidden="true" />}
         {t("common:actions.saveChanges")}
       </Button>
@@ -2902,7 +2485,7 @@ export function useMediaAssetDetails({
         </Button>
       )}
       <Button variant="outline" onClick={() => void archive()}>
-        <Archive size={15} aria-hidden="true" />{" "}
+        <Archive aria-hidden="true" />
         {t("media.details.archiveAsset")}
       </Button>
     </>
@@ -2928,6 +2511,7 @@ function MediaAssetDetails({
   onChanged: (asset: Asset) => void;
 }) {
   const { t } = useTranslation(["content", "common"]);
+  const locale = useFormatLocale();
   const { details, actions, archiveConfirmation } = useMediaAssetDetails({
     asset,
     canManage,
@@ -2936,24 +2520,12 @@ function MediaAssetDetails({
     onChanged,
   });
   const phone = usePhoneLayout();
-  const header = !phone ? (
-    <SheetHeader>
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {t("media.details.eyebrow")}
-      </p>
-      <SheetTitle>{asset.name}</SheetTitle>
-    </SheetHeader>
-  ) : (
-    <DrawerHeader>
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {t("media.details.eyebrow")}
-      </p>
-      <DrawerTitle>{asset.name}</DrawerTitle>
-      <DrawerDescription className="sr-only">
-        {t("media.details.detailsFor", { name: asset.name })}
-      </DrawerDescription>
-    </DrawerHeader>
-  );
+  const summary = [
+    contentTypeLabel(asset, t),
+    mediaSummary(asset, { locale, duration: true, size: true }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const onOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) onRequestClose();
   };
@@ -2967,12 +2539,21 @@ function MediaAssetDetails({
       <SheetContent
         side="right"
         aria-label={t("media.details.detailsFor", { name: asset.name })}
-        className="overflow-y-auto"
+        className="gap-0 sm:max-w-md"
       >
-        {header}
-        <div className="grid gap-4 px-4">{details}</div>
+        <SheetHeader className="border-b">
+          <SheetTitle className="truncate" title={asset.name}>
+            {asset.name}
+          </SheetTitle>
+          <SheetDescription className="truncate tabular-nums">
+            {summary}
+          </SheetDescription>
+        </SheetHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+          {details}
+        </div>
         {actions && (
-          <SheetFooter className="flex-col items-stretch gap-2">
+          <SheetFooter className="flex-row flex-wrap border-t">
             {actions}
           </SheetFooter>
         )}
@@ -2990,12 +2571,17 @@ function MediaAssetDetails({
         aria-label={t("media.details.detailsFor", { name: asset.name })}
         className="max-h-[calc(100dvh-2rem)]"
       >
-        {header}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        <DrawerHeader className="border-b pb-4">
+          <DrawerTitle className="wrap-anywhere">{asset.name}</DrawerTitle>
+          <DrawerDescription className="tabular-nums">
+            {summary}
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
           {details}
         </div>
         {actions && (
-          <DrawerFooter className="border-t border-border">
+          <DrawerFooter className="flex-row flex-wrap border-t pt-4">
             {actions}
           </DrawerFooter>
         )}

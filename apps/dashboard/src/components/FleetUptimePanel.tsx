@@ -90,8 +90,10 @@ const stateClass: Record<UptimeState, string> = {
 };
 
 export function FleetUptimePanel({
+  title,
   description,
 }: {
+  title?: string;
   description?: string;
 } = {}) {
   const { t } = useTranslation("activity");
@@ -116,7 +118,7 @@ export function FleetUptimePanel({
           aria-level={2}
           className="flex min-h-8 items-center max-sm:min-h-10"
         >
-          {t("uptime.title")}
+          {title ?? t("uptime.title")}
         </CardTitle>
         <CardDescription>
           {description ?? t("uptime.defaultDescription")}
@@ -318,6 +320,9 @@ function UptimeBody({ report }: { report: UptimeReport }) {
               />
               <YAxis
                 domain={[0, 100]}
+                ticks={[0, 50, 100]}
+                // Rounded shares can add up to just over 100.
+                allowDataOverflow
                 tickLine={false}
                 axisLine={false}
                 width={34}
