@@ -123,6 +123,7 @@ export function InspectorSelect({
   options,
   onChange,
   description,
+  labelHidden = false,
 }: {
   id: string;
   label: string;
@@ -130,10 +131,14 @@ export function InspectorSelect({
   options: { value: string; label: string; disabled?: boolean }[];
   onChange: (next: string) => void;
   description?: string;
+  /** For a section with one setting, whose title already names it. */
+  labelHidden?: boolean;
 }) {
   return (
     <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} className={labelHidden ? "sr-only" : undefined}>
+        {label}
+      </FieldLabel>
       <Select
         value={value}
         onValueChange={(next) => onChange(next ?? value)}

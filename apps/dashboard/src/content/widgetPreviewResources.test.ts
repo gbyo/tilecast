@@ -279,10 +279,12 @@ describe("previewToDataDocument", () => {
     const document = previewToDataDocument(preview);
     const values = document?.datasets[0]?.records?.[0]?.values;
     expect(values?.["title"]).toEqual({ kind: "text", text: "Final" });
-    expect(values?.["start"]).toEqual({
+    // The field names of the Player manifest.
+    expect(values?.["startTime"]).toEqual({
       kind: "datetime",
       datetime: "2026-09-28T14:00:00Z",
     });
+    expect(values?.["date"]).toEqual({ kind: "date", date: "2026-09-28" });
     expect(values?.["location"]).toEqual({
       kind: "text",
       text: "Stadium",

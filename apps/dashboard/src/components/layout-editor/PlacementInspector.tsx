@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,6 +11,7 @@ import {
   ArrowDown,
   ArrowUp,
   Database,
+  Eye,
   Group,
   Italic,
   Move,
@@ -27,7 +27,6 @@ import { Link, useLocation } from "react-router";
 import type {
   Asset,
   DataSource,
-  DataSourceProvider,
   LayoutPlacement,
   LayoutPrimitive,
   Playlist,
@@ -47,6 +46,7 @@ import {
   NumberField,
   translatedOptions,
 } from "./InspectorFields";
+import { GroupVisibilityFields, TextContentFields } from "./LiveDataFields";
 import { canRotate } from "./placementGeometry";
 import { PlaylistZoneIssueAlert } from "./PlaylistZoneIssueAlert";
 import type { PlaylistZoneIssue } from "./playlistZoneIssues";
@@ -54,26 +54,12 @@ import { Button, buttonVariants } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
 import { Checkbox } from "../ui/checkbox";
 import { Accordion } from "../studio/StudioAccordion";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "../ui/combobox";
 import { Field, FieldLabel } from "../ui/field";
-import { Input } from "../ui/input";
 import { FontPicker, type FontChoice } from "../../fonts/FontPicker";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import { Toggle } from "../ui/toggle";
-import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
-import {
-  ConnectDataNotice,
-  DataSourcePicker,
-} from "../../content/DataSourcePicker";
 
 const fitOptions = [
   { value: "contain", labelKey: "inspector.fitContain" },
@@ -91,30 +77,6 @@ const assetFallbackOptions = [
   { value: "hide", labelKey: "inspector.assetFallbackHide" },
   { value: "background", labelKey: "inspector.assetFallbackBackground" },
   { value: "previous", labelKey: "inspector.assetFallbackPrevious" },
-] as const;
-
-const visibilityOptions = [
-  { value: "always", labelKey: "inspector.visibilityAlways" },
-  { value: "field", labelKey: "inspector.visibilityField" },
-] as const;
-
-const contentModeOptions = [
-  { value: "static", labelKey: "inspector.contentStatic" },
-  { value: "dynamic", labelKey: "inspector.contentDynamic" },
-] as const;
-/** Only on a details page. */
-const selectedItemOption = {
-  value: "selected",
-  labelKey: "details.fromSelected",
-} as const;
-
-const formatOptions = [
-  { value: "text", labelKey: "inspector.formatText" },
-  { value: "date-short", labelKey: "inspector.formatDateShort" },
-  { value: "date-long", labelKey: "inspector.formatDateLong" },
-  { value: "number", labelKey: "inspector.formatNumber" },
-  { value: "integer", labelKey: "inspector.formatInteger" },
-  { value: "currency", labelKey: "inspector.formatCurrency" },
 ] as const;
 
 const fontOptions = [
@@ -292,39 +254,13 @@ export function PlacementInspector({
   const fit = translatedOptions(fitOptions, t);
   const zoneFallback = translatedOptions(zoneFallbackOptions, t);
   const assetFallback = translatedOptions(assetFallbackOptions, t);
-  const visibility = translatedOptions(visibilityOptions, t);
-  const contentMode = translatedOptions(
-    details ? [...contentModeOptions, selectedItemOption] : contentModeOptions,
-    t,
-  ).map((option) => ({
-    ...option,
-    // Without the fields of the source, there is nothing to show yet.
-    disabled: option.value === "selected" && !details?.fields.length,
-  }));
-  const format = translatedOptions(formatOptions, t);
   const location = useLocation();
   const auth = useAuth();
-  const queryClient = useQueryClient();
   const csrf = auth.status?.csrfToken ?? "";
-  // Connecting data from the empty state must also apply the binding, matching what selecting an
-  // existing source does. The refreshed list is awaited so the new source's own first field is
-  // used, rather than guessing a field name the source may not have.
-  const bindNewDataSource = async (
-    dataSourceId: string,
-    apply: (binding: { dataSourceId: string; field: string }) => void,
-  ) => {
-    await queryClient.invalidateQueries({ queryKey: ["layout-data-sources"] });
-    const refreshed = queryClient.getQueryData<{ items: DataSource[] }>([
-      "layout-data-sources",
-    ]);
-    const created = refreshed?.items?.find(
-      (source) => source.id === dataSourceId,
-    );
-    apply({
-      dataSourceId,
-      field: (created ? structuredFields(created)[0] : undefined) ?? "title",
+  const updatePrimitive = (change: (primitive: LayoutPrimitive) => void) =>
+    update((target) => {
+      if (target.primitive) change(target.primitive);
     });
-  };
   const primitive = item.primitive;
   const boxRadius =
     item.type === "asset" || item.type === "playlistZone"
@@ -358,27 +294,15 @@ export function PlacementInspector({
       )}
       {isText && (
         <KindSettings label={t("inspector.textTitle")}>
-          {primitive.binding && (
-            <p className="text-sm text-muted-foreground">
-              {t("inspector.textFromData")}
-            </p>
-          )}
-          {!primitive.binding && (
-            <Field>
-              <FieldLabel htmlFor="text-static">
-                {t("inspector.staticTextLabel")}
-              </FieldLabel>
-              <Textarea
-                id="text-static"
-                value={primitive.text ?? ""}
-                onChange={(event) =>
-                  update((target) => {
-                    target.primitive!.text = event.target.value;
-                  })
-                }
-              />
-            </Field>
-          )}
+          <TextContentFields
+            primitive={primitive}
+            sources={dataSources}
+            csrf={csrf}
+            selectedItemSource={
+              details?.fields.length ? details.dataSourceId : undefined
+            }
+            update={updatePrimitive}
+          />
           <FontSelect
             primitive={primitive}
             onChange={(next) =>
@@ -698,7 +622,7 @@ export function PlacementInspector({
         multiple
         value={openSections}
         onValueChange={(next) => onOpenSectionsChange(next.map(String))}
-        className="grid gap-0"
+        className="grid grid-cols-1 gap-0"
       >
         <InspectorSection
           value="position"
@@ -982,192 +906,6 @@ export function PlacementInspector({
             )}
           </InspectorSection>
         )}
-        {isText && (
-          <InspectorSection
-            value="data"
-            icon={Database}
-            title={t("inspector.sectionData")}
-            summary={primitive.binding?.field}
-          >
-            {!primitive.binding && !details && dataSources.length === 0 ? (
-              <ConnectDataNotice
-                message={t("inspector.textConnectHint")}
-                createProviders={BINDABLE_PROVIDERS}
-                csrf={csrf}
-                onCreated={(dataSourceId) =>
-                  void bindNewDataSource(dataSourceId, (binding) =>
-                    update((target) => {
-                      target.primitive!.binding = {
-                        ...binding,
-                        format: "text",
-                      };
-                    }),
-                  )
-                }
-              />
-            ) : (
-              <InspectorSelect
-                id="text-content-mode"
-                label={t("inspector.contentModeLabel")}
-                value={
-                  primitive.binding?.record ??
-                  (primitive.binding ? "dynamic" : "static")
-                }
-                options={contentMode}
-                onChange={(next) =>
-                  update((target) => {
-                    if (next === "static") {
-                      delete target.primitive!.binding;
-                      return;
-                    }
-                    if (next === "selected") {
-                      const field = details?.fields[0];
-                      if (!details || !field) return;
-                      target.primitive!.binding = {
-                        dataSourceId: details.dataSourceId,
-                        field,
-                        record: "selected",
-                        format: "text",
-                      };
-                      return;
-                    }
-                    const source = dataSources[0];
-                    if (source)
-                      target.primitive!.binding = {
-                        dataSourceId: source.id,
-                        field: structuredFields(source)[0] ?? "title",
-                        format: "text",
-                      };
-                  })
-                }
-              />
-            )}
-            {primitive.binding && (
-              <div className="grid gap-4">
-                {!primitive.binding.record && (
-                  <DataSourcePicker
-                    value={primitive.binding.dataSourceId}
-                    sources={dataSources}
-                    csrf={csrf}
-                    allowEmpty={false}
-                    onChange={(dataSourceId) =>
-                      update((target) => {
-                        const source = dataSources.find(
-                          (asset) => asset.id === dataSourceId,
-                        );
-                        target.primitive!.binding = {
-                          ...target.primitive!.binding!,
-                          dataSourceId,
-                          field: source
-                            ? (structuredFields(source)[0] ?? "title")
-                            : "title",
-                        };
-                      })
-                    }
-                  />
-                )}
-                <BindingFieldSelect
-                  id="text-field"
-                  value={primitive.binding.field}
-                  fields={
-                    primitive.binding.record
-                      ? (details?.fields ?? [])
-                      : structuredFields(
-                          dataSources.find(
-                            (asset) =>
-                              asset.id === primitive.binding!.dataSourceId,
-                          ),
-                        )
-                  }
-                  onChange={(next) =>
-                    update(
-                      (target) => (target.primitive!.binding!.field = next),
-                    )
-                  }
-                />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor="text-prefix">
-                      {t("inspector.prefixLabel")}
-                    </FieldLabel>
-                    <Input
-                      id="text-prefix"
-                      value={primitive.binding.prefix ?? ""}
-                      onChange={(event) =>
-                        update(
-                          (target) =>
-                            (target.primitive!.binding!.prefix =
-                              event.target.value),
-                        )
-                      }
-                    />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor="text-suffix">
-                      {t("inspector.suffixLabel")}
-                    </FieldLabel>
-                    <Input
-                      id="text-suffix"
-                      value={primitive.binding.suffix ?? ""}
-                      onChange={(event) =>
-                        update(
-                          (target) =>
-                            (target.primitive!.binding!.suffix =
-                              event.target.value),
-                        )
-                      }
-                    />
-                  </Field>
-                </div>
-                <Field>
-                  <FieldLabel htmlFor="text-fallback">
-                    {t("inspector.fallbackTextLabel")}
-                  </FieldLabel>
-                  <Input
-                    id="text-fallback"
-                    value={primitive.binding.fallbackText ?? ""}
-                    onChange={(event) =>
-                      update(
-                        (target) =>
-                          (target.primitive!.binding!.fallbackText =
-                            event.target.value),
-                      )
-                    }
-                  />
-                </Field>
-                <InspectorSelect
-                  id="text-format"
-                  label={t("inspector.formatLabel")}
-                  value={primitive.binding.format ?? "text"}
-                  options={format}
-                  onChange={(next) =>
-                    update(
-                      (target) =>
-                        (target.primitive!.binding!.format =
-                          next as NonNullable<
-                            LayoutPrimitive["binding"]
-                          >["format"]),
-                    )
-                  }
-                />
-                <label className="flex items-start gap-2 text-sm">
-                  <Switch
-                    checked={primitive.binding.hideWhenEmpty ?? false}
-                    onCheckedChange={(checked) =>
-                      update(
-                        (target) =>
-                          (target.primitive!.binding!.hideWhenEmpty =
-                            checked === true),
-                      )
-                    }
-                    className="mt-0.5"
-                  />
-                  <span>{t("inspector.hideWhenEmpty")}</span>
-                </label>
-              </div>
-            )}
-          </InspectorSection>
-        )}
         {sameKind &&
           item.type === "widget" &&
           (details?.widgetUsesSource || item.record) && (
@@ -1195,80 +933,20 @@ export function PlacementInspector({
         {isGroup && (
           <InspectorSection
             value="data"
-            icon={Database}
-            title={t("inspector.sectionData")}
-            summary={primitive.binding?.field}
+            icon={Eye}
+            title={t("inspector.visibilityLabel")}
+            summary={t(
+              primitive.binding
+                ? "inspector.visibilityField"
+                : "inspector.visibilityAlways",
+            )}
           >
-            {!primitive.binding && dataSources.length === 0 ? (
-              <ConnectDataNotice
-                message={t("inspector.groupConnectHint")}
-                createProviders={BINDABLE_PROVIDERS}
-                csrf={csrf}
-                onCreated={(dataSourceId) =>
-                  void bindNewDataSource(dataSourceId, (binding) =>
-                    update((target) => {
-                      target.primitive!.binding = {
-                        ...binding,
-                        hideWhenEmpty: true,
-                      };
-                    }),
-                  )
-                }
-              />
-            ) : (
-              <InspectorSelect
-                id="group-visibility"
-                label={t("inspector.visibilityLabel")}
-                value={primitive.binding ? "field" : "always"}
-                options={visibility}
-                onChange={(next) =>
-                  update((target) => {
-                    if (next === "always") {
-                      delete target.primitive!.binding;
-                      return;
-                    }
-                    const source = dataSources[0];
-                    if (source)
-                      target.primitive!.binding = {
-                        dataSourceId: source.id,
-                        field: structuredFields(source)[0] ?? "title",
-                        hideWhenEmpty: true,
-                      };
-                  })
-                }
-              />
-            )}
-            {primitive.binding && (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <DataSourcePicker
-                  value={primitive.binding.dataSourceId}
-                  sources={dataSources}
-                  csrf={csrf}
-                  allowEmpty={false}
-                  onChange={(dataSourceId) =>
-                    update(
-                      (target) =>
-                        (target.primitive!.binding!.dataSourceId =
-                          dataSourceId),
-                    )
-                  }
-                />
-                <BindingFieldSelect
-                  id="group-field"
-                  value={primitive.binding.field}
-                  fields={structuredFields(
-                    dataSources.find(
-                      (asset) => asset.id === primitive.binding!.dataSourceId,
-                    ),
-                  )}
-                  onChange={(next) =>
-                    update(
-                      (target) => (target.primitive!.binding!.field = next),
-                    )
-                  }
-                />
-              </div>
-            )}
+            <GroupVisibilityFields
+              primitive={primitive}
+              sources={dataSources}
+              csrf={csrf}
+              update={updatePrimitive}
+            />
           </InspectorSection>
         )}
         {tapAction && (
@@ -1302,64 +980,4 @@ function KindSettings({
       {children}
     </section>
   );
-}
-
-function BindingFieldSelect({
-  id,
-  value,
-  fields,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  fields: string[];
-  onChange: (next: string) => void;
-}) {
-  const { t } = useTranslation("layouts");
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{t("inspector.fieldLabel")}</FieldLabel>
-      <Combobox
-        items={fields}
-        value={value}
-        onValueChange={(next) => {
-          if (typeof next === "string" && next) onChange(next);
-        }}
-      >
-        <ComboboxInput
-          id={id}
-          aria-label={t("inspector.fieldLabel")}
-          placeholder={t("inspector.fieldSearch")}
-        />
-        <ComboboxContent>
-          <ComboboxEmpty>{t("inspector.fieldEmpty")}</ComboboxEmpty>
-          <ComboboxList>
-            {(field: string) => (
-              <ComboboxItem key={field} value={field}>
-                {field}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
-    </Field>
-  );
-}
-
-/** Layout bindings accept only structured Data Sources (server-enforced). */
-const BINDABLE_PROVIDERS: DataSourceProvider[] = ["csv", "json"];
-
-export function structuredFields(source?: DataSource): string[] {
-  if (!source || !BINDABLE_PROVIDERS.includes(source.provider)) return [];
-  const config = source.configuration as {
-    mapping?: { valueFields?: Record<string, string> };
-  };
-  return [
-    "title",
-    "subtitle",
-    "date",
-    "author",
-    "description",
-    ...Object.keys(config.mapping?.valueFields ?? {}),
-  ];
 }

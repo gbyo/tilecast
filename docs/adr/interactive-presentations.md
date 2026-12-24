@@ -207,7 +207,8 @@ Layout that shows one selected record.
 - A text binding or a Widget placement on that Layout can use `record: "selected"`.
   The Runtime then supplies a dataset with that one record. A text binding with
   this member can read each Data Source that supplies records. An ordinary text
-  binding still needs a CSV or JSON Data Source.
+  binding reads the first record of a Data Source of each type, or its values
+  when the Data Source has no records.
 - An interactive Widget sends the `id` of a record in its own prepared data. The
   Runtime checks that the record exists in the Data Source that the page declares.
 - The preview shows a sample record and lets the author select another.

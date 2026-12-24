@@ -1374,10 +1374,9 @@ function LayoutEditor({ id }: { id: string }) {
       if (item?.primitive?.kind !== "text" || item.locked || !item.visible)
         return;
       setSelection(new Set([placementId]));
-      // The words of a bound text belong to its data, so show that instead.
-      if (item.primitive.binding)
-        setInspectorSections((open) => [...new Set([...open, "data"])]);
-      else changeTextEdit({ id: placementId, text: item.primitive.text ?? "" });
+      // The words of a bound text belong to its data. The inspector shows it.
+      if (!item.primitive.binding)
+        changeTextEdit({ id: placementId, text: item.primitive.text ?? "" });
     },
     [changeTextEdit],
   );

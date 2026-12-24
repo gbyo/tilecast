@@ -494,7 +494,13 @@ export type LayoutBinding = {
   /** Shows the item that a visitor selected. Only on a details page. */
   record?: "selected";
   format?:
-    "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
+    | "text"
+    | "auto"
+    | "date-short"
+    | "date-long"
+    | "number"
+    | "integer"
+    | "currency";
 };
 /** Blends the color beside it into a second color. */
 export type LayoutGradient = {
