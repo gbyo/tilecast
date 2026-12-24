@@ -263,6 +263,8 @@ export type FormRecordPage = {
   total: number;
   page: number;
   pageSize: number;
+  /** Records in each state for the same search, whatever the state filter. */
+  stateCounts?: Record<string, number>;
 };
 
 export type FormRecordEvent = {

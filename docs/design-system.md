@@ -464,6 +464,14 @@ Editor, and Data Source editor are composed from the generated components by the
   question has a drag handle. Its menu has the same moves, and Alt with an
   arrow key also moves it. Drafts save automatically. Publish is the only action that
   changes what submitters see.
+- **Form responses.** The Responses tab and the Approvals inbox use one review
+  layout. On a desktop, the list and the open response are side by side and fill
+  the window. The decisions stay at the bottom of the response. On a narrow
+  screen, the open response is a `Sheet`. The address contains the open
+  response. Answers are text until the reviewer selects Edit answers. After a
+  decision, the next response opens and gets the focus. The confirmation is a
+  status line above the decisions, because a toast covers them. A final decision
+  or a required note opens a `Dialog`. J and K move through the list.
 
 - **Schedule Editor.** The editor is an immersive route (`immersiveEditor`)
   that uses the Studio editor header. The header holds the save state, Save

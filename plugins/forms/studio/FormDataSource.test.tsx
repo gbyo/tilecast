@@ -20,10 +20,6 @@ import { formsApi } from "./api";
 import type { FormCapability, FormDataSource } from "./types";
 import { FormDataSourcePage } from "./FormDataSourcePage";
 
-// The page renders a card list for narrow screens and a table for wide ones,
-// and hides one with CSS. jsdom applies no CSS, so tests read the table.
-const desktop = async () => within(await screen.findByRole("table"));
-
 // The React Router data router creates a Request with an AbortSignal on navigation. Under jsdom the
 // global AbortSignal is jsdom's, which Node's undici Request rejects. Since these tests never issue
 // real network requests (the api client is spied), drop the signal so in-memory navigation works.
@@ -100,7 +96,7 @@ const formDetail = (capabilities: FormCapability[]): FormDataSource => ({
   grantedCapabilities: capabilities,
 });
 
-// The Needs review filter lists states that carry a review or approve transition, so the
+// To review lists states that carry a review or approve transition, so the
 // records tests need a workflow with one.
 const formWithReview = (): FormDataSource => ({
   ...formDetail(["manage"]),
@@ -231,43 +227,8 @@ describe("Form Data Source Studio", () => {
   });
 });
 
-describe("Form responses table", () => {
-  it("opens a response through its title link instead of a clickable row", async () => {
-    vi.spyOn(formsApi, "getForm").mockResolvedValue(formWithReview());
-    vi.spyOn(formsApi, "listFormRecords").mockResolvedValue({
-      items: [
-        {
-          id: "r1",
-          dataSourceId: "f1",
-          revisionId: "r1",
-          state: "submitted",
-          values: { title: "Field trip" },
-          submitterName: "Sam",
-          displayTitle: "Field trip",
-          priority: 0,
-          eligible: true,
-          version: 1,
-          createdAt: "2026-01-02T00:00:00Z",
-          updatedAt: "2026-01-02T00:00:00Z",
-        },
-      ],
-      total: 1,
-      page: 1,
-      pageSize: 25,
-    });
-    const user = userEvent.setup();
-    const { router } = renderAt("/plugins/forms/f1?tab=responses", "owner");
-
-    // The title is a real link; the row itself carries no button role.
-    const title = await (
-      await desktop()
-    ).findByRole("link", { name: "Field trip" });
-    expect(title.closest("tr")?.getAttribute("role")).toBeNull();
-    await user.click(title);
-    expect(router.state.location.search).toContain("record=r1");
-  });
-
-  it("does not list every response under Needs review when the workflow has no review states", async () => {
+describe("Form responses", () => {
+  it("shows every response when the workflow has nothing to review", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(formDetail(["manage"]));
     const listRecords = vi
       .spyOn(formsApi, "listFormRecords")
@@ -294,12 +255,11 @@ describe("Form responses table", () => {
       });
     renderAt("/plugins/forms/f1?tab=responses", "owner");
 
-    expect(await screen.findByText("No responses")).toBeInTheDocument();
     expect(
-      screen.getByText("Nothing is waiting for review right now."),
+      await screen.findByRole("link", { name: /Field trip/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Field trip")).not.toBeInTheDocument();
-    expect(listRecords).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /^To review/ })).toBeNull();
+    expect(listRecords.mock.calls[0]?.[1]).toMatchObject({ states: undefined });
   });
 
   it("shows the newly routed Form's draft, not the previous Form's", async () => {
@@ -350,7 +310,6 @@ describe("Form responses table", () => {
     expect(
       await screen.findByText("Could not load responses"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("No responses")).not.toBeInTheDocument();
   });
 });
