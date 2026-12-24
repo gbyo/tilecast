@@ -5,6 +5,7 @@ import {
   PlaylistZonePreview,
   WidgetLivePreview,
   assetPreviewStyle,
+  CropFrame,
 } from "./WidgetLivePreview";
 import type { LayoutCaptureCoordinator } from "./layoutCaptureReadiness";
 import { BoundText } from "./BoundText";
@@ -33,6 +34,15 @@ import { api } from "../../api/client";
 import { layoutShapeStyle, placementEffectStyle } from "./layoutPrimitiveStyle";
 import { LayoutText } from "./LayoutText";
 
+/**
+ * A thumbnail is a small JPEG: it blurs at canvas size and turns transparency
+ * black. Videos keep their poster.
+ */
+export const stillUrl = (asset: Asset) =>
+  asset.type === "image" && asset.processingStatus === "ready"
+    ? api.assetPreviewUrl(asset.id)
+    : asset.thumbnailUrl;
+
 export function LayoutPlacementView({
   item,
   canvas,
@@ -49,6 +59,7 @@ export function LayoutPlacementView({
   previewDate,
   captureCoordinator,
   editingText = false,
+  cropping = false,
   onPointerDown,
   onDoubleClick,
   onContextMenu,
@@ -81,8 +92,10 @@ export function LayoutPlacementView({
   captureCoordinator?: LayoutCaptureCoordinator;
   /** The text editor on the canvas is open over this placement. */
   editingText?: boolean;
+  /** The crop editor on the canvas draws this placement. */
+  cropping?: boolean;
   onPointerDown?: (event: ReactPointerEvent) => void;
-  onDoubleClick?: () => void;
+  onDoubleClick?: (event: ReactMouseEvent<HTMLElement>) => void;
   onContextMenu?: (event: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -94,7 +107,7 @@ export function LayoutPlacementView({
     width: String((item.width / canvas.width) * 100) + "%",
     height: String((item.height / canvas.height) * 100) + "%",
     zIndex: item.layer,
-    opacity: item.opacity,
+    opacity: cropping ? 0 : item.opacity,
     ...placementEffectStyle(item, content?.type === "image"),
   };
   const playlistPreviewItem = playlist?.items.find(
@@ -137,10 +150,7 @@ export function LayoutPlacementView({
             src={playlistPreviewItem.thumbnailUrl}
             alt=""
             draggable={false}
-            style={assetPreviewStyle(
-              item.playback?.fit,
-              item.playback?.cornerRadius,
-            )}
+            style={assetPreviewStyle(item.playback)}
           />
         ) : (
           <div className="layout-playlist-zone">
@@ -162,22 +172,15 @@ export function LayoutPlacementView({
             muted={muted}
           />
         ) : content?.thumbnailUrl ? (
-          <img
-            className="layout-asset-placement"
-            // A thumbnail is a small JPEG: it blurs at canvas size and turns
-            // transparency black. Videos keep their poster.
-            src={
-              content.type === "image" && content.processingStatus === "ready"
-                ? api.assetPreviewUrl(content.id)
-                : content.thumbnailUrl
-            }
-            alt=""
-            draggable={false}
-            style={assetPreviewStyle(
-              item.playback?.fit,
-              item.playback?.cornerRadius,
-            )}
-          />
+          <CropFrame playback={item.playback}>
+            <img
+              className="layout-asset-placement"
+              src={stillUrl(content)}
+              alt=""
+              draggable={false}
+              style={assetPreviewStyle(item.playback)}
+            />
+          </CropFrame>
         ) : (
           <div className="layout-placement-placeholder">
             <ImageIcon size={22} />

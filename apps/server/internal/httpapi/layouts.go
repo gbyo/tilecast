@@ -27,7 +27,7 @@ type layoutDetailsRequest struct {
 func (s *server) listLayouts(w http.ResponseWriter, r *http.Request) {
 	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
 	pageSize, _ := strconv.Atoi(r.URL.Query().Get("pageSize"))
-	result, err := s.layouts.List(r.Context(), r.URL.Query().Get("search"), page, pageSize)
+	result, err := s.layouts.List(r.Context(), r.URL.Query().Get("search"), r.URL.Query().Get("templates") == "true", page, pageSize)
 	if err != nil {
 		s.writeLayoutError(w, r, err)
 		return
@@ -258,13 +258,24 @@ func (s *server) duplicateLayout(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	// The body is optional: a request without one makes a plain copy.
+	var body struct {
+		Name     string `json:"name"`
+		Template *bool  `json:"template"`
+	}
+	if r.ContentLength != 0 {
+		if err := decodeJSON(w, r, &body); err != nil {
+			writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+			return
+		}
+	}
 	principal, ok := principalOf(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
 	user := principal.User
-	result, err := s.layouts.Duplicate(r.Context(), id, user.ID)
+	result, err := s.layouts.Duplicate(r.Context(), id, user.ID, layouts.Copy{Name: body.Name, Template: body.Template})
 	if err != nil {
 		s.writeLayoutError(w, r, err)
 		return
@@ -358,6 +369,8 @@ func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err er
 		writeError(w, http.StatusConflict, "layout_id_in_use", "Another Layout already uses this ID.")
 	case errors.Is(err, layouts.ErrConflict):
 		writeError(w, http.StatusConflict, "layout_revision_conflict", "The Layout draft changed. Reload it before saving again.")
+	case errors.Is(err, layouts.ErrTemplate):
+		writeError(w, http.StatusConflict, "layout_is_template", "A template cannot be published. Create a Layout from it first.")
 	case errors.Is(err, layouts.ErrInUse):
 		writeError(w, http.StatusConflict, "layout_in_use", "Remove the Layout from assignments and schedules before deleting it.")
 	case strings.Contains(err.Error(), "layout") || strings.Contains(err.Error(), "placement") || strings.Contains(err.Error(), "primitive") || strings.Contains(err.Error(), "dependency"):

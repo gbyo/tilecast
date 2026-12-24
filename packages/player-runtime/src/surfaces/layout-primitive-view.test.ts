@@ -35,12 +35,17 @@ describe("the text and shapes of a Layout", () => {
     const box = document.createElement("div");
     const text = document.createElement("div");
     box.append(text);
+    document.body.append(box);
     const size = () => parseFloat(text.style.fontSize);
     vi.spyOn(box, "clientHeight", "get").mockReturnValue(100);
-    vi.spyOn(text, "clientHeight", "get").mockReturnValue(1000);
     const height = vi
-      .spyOn(text, "scrollHeight", "get")
+      .spyOn(text, "clientHeight", "get")
       .mockImplementation(() => size() * 2);
+    const drawn = vi
+      .spyOn(text, "scrollHeight", "get")
+      // Tall letters reach a little past their lines.
+      .mockImplementation(() => text.clientHeight + size() * 0.1);
+    text.style.lineHeight = "50px";
     const px = (units: number) => `${units}px`;
     fitLayoutText(text, { base: 80, minimum: 10 }, px);
     expect(size()).toBeLessThanOrEqual(50.5);
@@ -52,5 +57,9 @@ describe("the text and shapes of a Layout", () => {
     height.mockReturnValue(10);
     fitLayoutText(text, { base: 80, minimum: 30 }, px);
     expect(size()).toBe(80);
+    // A line that the line limit cut does not fit, although the rest does.
+    drawn.mockReturnValue(60);
+    fitLayoutText(text, { base: 80, minimum: 30 }, px);
+    expect(size()).toBe(30);
   });
 });

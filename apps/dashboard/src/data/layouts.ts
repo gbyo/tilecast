@@ -14,6 +14,7 @@ export const layoutKeys = {
   all: ["layouts"] as const,
   list: (search = "") => [...layoutKeys.all, "list", { search }] as const,
   pages: (search = "") => [...layoutKeys.all, "library", search] as const,
+  templates: ["layouts", "templates"] as const,
   detail: (id: string) => [...layoutKeys.all, "detail", id] as const,
   pageMap: (id: string) => [...layoutKeys.detail(id), "page-map"] as const,
   revisions: (id: string) => [...layoutKeys.detail(id), "revisions"] as const,
@@ -33,6 +34,11 @@ export const layoutQueries = {
       queryFn: ({ pageParam }) => api.layoutPage(search, pageParam),
       getNextPageParam: (page) =>
         hasNextPage(page) ? page.page + 1 : undefined,
+    }),
+  templates: () =>
+    queryOptions({
+      queryKey: layoutKeys.templates,
+      queryFn: () => api.layoutTemplates(),
     }),
   detail: (id: string) =>
     queryOptions({

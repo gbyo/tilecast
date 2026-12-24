@@ -557,6 +557,8 @@ export type LayoutPrimitive = {
 };
 export type LayoutPlayback = {
   fit?: "contain" | "cover" | "stretch";
+  /** Media only, with the fit "cover". */
+  crop?: { x: number; y: number; zoom: number };
   muted?: boolean;
   loop?: boolean;
   fallback?: "hide" | "background" | "previous";
@@ -663,6 +665,8 @@ export type Layout = {
   /** The published revision is a details page. List rows only. */
   publishedDetailsPage?: boolean;
   previewCaptureVersion?: number;
+  /** Saved to start other Layouts from. It is never published. */
+  isTemplate?: boolean;
   dependencies: LayoutDependency[];
   usage: {
     screens: { id: string; name: string }[];

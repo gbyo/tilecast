@@ -8,6 +8,7 @@
  */
 import type { InteractionAction } from "@tilecast/presentation-model";
 import type { RuntimeInteractionLimitsV1 } from "../../host/contract";
+import type { LayoutCrop } from "../../views/layout-effects";
 
 // ---------------------------------------------------------------------------
 // Manifest widget + data source entries
@@ -345,6 +346,8 @@ export interface LayoutPlayback {
   loop?: boolean;
   fallback?: string;
   cornerRadius?: number;
+  /** Media only, with the fit "cover". */
+  crop?: LayoutCrop | null;
 }
 
 export interface LayoutPlacement {

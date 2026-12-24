@@ -1149,6 +1149,56 @@ export const fixtures = [
     ],
   },
   {
+    name: "layout-crop",
+    description:
+      "One picture in five boxes: filled, moved to each side, zoomed into a corner, and zoomed in a turned box.",
+    legacy: false,
+    steps: [
+      {
+        present: {
+          presentation: playing([
+            item("layout-crop", {
+              kind: "layout",
+              durationMs: null,
+              layout: {
+                canvasWidth: 1920,
+                canvasHeight: 1080,
+                background: "#16324D",
+                zones: [
+                  { x: 40, y: 40, width: 400, height: 1000 },
+                  { x: 480, y: 40, crop: { x: 0, y: 0.5, zoom: 1 } },
+                  { x: 960, y: 40, crop: { x: 1, y: 0.5, zoom: 1 } },
+                  { x: 480, y: 560, crop: { x: 1, y: 1, zoom: 3 } },
+                  {
+                    x: 1200,
+                    y: 560,
+                    rotation: 12,
+                    radius: 60,
+                    crop: { x: 0.25, y: 0.5, zoom: 2 },
+                  },
+                ].map(({ crop, ...box }, index) => ({
+                  id: `crop-${index}`,
+                  width: 440,
+                  height: 480,
+                  layer: index,
+                  opacity: 1,
+                  ...box,
+                  image: {
+                    src: "media:landscape",
+                    fit: "cover",
+                    ...(crop ? { crop } : {}),
+                  },
+                })),
+              },
+            }),
+          ]),
+          activation: activation(1),
+        },
+      },
+      { checkpoint: "crops", visual: true },
+    ],
+  },
+  {
     name: "layout-mixed",
     description:
       "A real image → component Widget → decoded video → compatibility Widget rotation, with a neighboring Widget held independently.",

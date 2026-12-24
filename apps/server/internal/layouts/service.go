@@ -131,7 +131,8 @@ func (s *Service) CreateWithID(ctx context.Context, id, userID uuid.UUID, name, 
 	return s.Get(ctx, id)
 }
 
-func (s *Service) List(ctx context.Context, search string, page, pageSize int) (ListResult, error) {
+// List returns the Layouts, or the templates that people made from Layouts.
+func (s *Service) List(ctx context.Context, search string, templates bool, page, pageSize int) (ListResult, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -144,10 +145,10 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 	search = strings.TrimSpace(search)
 	var result ListResult
 	result.Page, result.PageSize = page, pageSize
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM layouts WHERE deleted_at IS NULL AND($1='' OR name ILIKE '%'||$1||'%')`, search).Scan(&result.Total); err != nil {
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM layouts WHERE deleted_at IS NULL AND is_template=$2 AND($1='' OR name ILIKE '%'||$1||'%')`, search, templates).Scan(&result.Total); err != nil {
 		return result, err
 	}
-	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND($1='' OR l.name ILIKE '%'||$1||'%') ORDER BY l.updated_at DESC,l.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize)
+	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND l.is_template=$4 AND($1='' OR l.name ILIKE '%'||$1||'%') ORDER BY l.updated_at DESC,l.id LIMIT $2 OFFSET $3`, search, pageSize, (page-1)*pageSize, templates)
 	if err != nil {
 		return result, err
 	}
@@ -160,7 +161,7 @@ func (s *Service) List(ctx context.Context, search string, page, pageSize int) (
 // published ones first, then the most recently changed, so a published Layout
 // is never displaced by newer drafts.
 func (s *Service) ListPublishedFirst(ctx context.Context, search string, limit int) ([]Summary, error) {
-	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND($1='' OR l.name ILIKE '%'||$1||'%')
+	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND NOT l.is_template AND($1='' OR l.name ILIKE '%'||$1||'%')
 		ORDER BY (l.published_revision_id IS NOT NULL) DESC,l.updated_at DESC,l.id LIMIT $2`, strings.TrimSpace(search), limit)
 	if err != nil {
 		return nil, err
@@ -176,7 +177,7 @@ func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.Af
 	args := []any{strings.TrimSpace(search)}
 	position := keyset.Ascending(after, "l.created_at", "l.id", &args)
 	args = append(args, limit)
-	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND($1='' OR l.name ILIKE '%'||$1||'%') AND `+position+` ORDER BY l.created_at,l.id LIMIT $`+strconv.Itoa(len(args)), args...)
+	rows, err := s.db.Query(ctx, layoutSummarySelect+` WHERE l.deleted_at IS NULL AND NOT l.is_template AND($1='' OR l.name ILIKE '%'||$1||'%') AND `+position+` ORDER BY l.created_at,l.id LIMIT $`+strconv.Itoa(len(args)), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -186,14 +187,14 @@ func (s *Service) ListAfter(ctx context.Context, search string, after *keyset.Af
 
 var interactiveLayout = layoutgraph.InteractiveLayout("l")
 
-var layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,` + interactiveLayout + `,(l.draft_document->'interaction'->'record'->>'dataSourceId')::uuid,COALESCE(r.document->'interaction'->'record'->>'dataSourceId','')<>'' FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
+var layoutSummarySelect = `SELECT l.id,l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_revision,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,` + interactiveLayout + `,(l.draft_document->'interaction'->'record'->>'dataSourceId')::uuid,COALESCE(r.document->'interaction'->'record'->>'dataSourceId','')<>'',l.is_template FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id`
 
 func scanLayoutSummaries(rows pgx.Rows) ([]Summary, error) {
 	items := []Summary{}
 	for rows.Next() {
 		var item Summary
 		var hasPreview bool
-		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.Interactive, &item.RecordDataSourceID, &item.PublishedDetailsPage); err != nil {
+		if err := rows.Scan(&item.ID, &item.Name, &item.Description, &item.Orientation, &item.CanvasWidth, &item.CanvasHeight, &item.DraftRevision, &item.PublishedRevision, &item.PublishedAt, &item.HasUnpublishedChanges, &item.CreatedAt, &item.UpdatedAt, &hasPreview, &item.PreviewCaptureVersion, &item.Interactive, &item.RecordDataSourceID, &item.PublishedDetailsPage, &item.IsTemplate); err != nil {
 			return nil, err
 		}
 		if hasPreview {
@@ -209,7 +210,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (Layout, error) {
 	var raw []byte
 	result.ID = id
 	var hasPreview bool
-	err := s.db.QueryRow(ctx, `SELECT l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_document,l.draft_revision,l.published_revision_id,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id WHERE l.id=$1 AND l.deleted_at IS NULL`, id).Scan(&result.Name, &result.Description, &result.Orientation, &result.CanvasWidth, &result.CanvasHeight, &raw, &result.DraftRevision, &result.PublishedRevisionID, &result.PublishedRevision, &result.PublishedAt, &result.HasUnpublishedChanges, &result.CreatedAt, &result.UpdatedAt, &hasPreview, &result.PreviewCaptureVersion)
+	err := s.db.QueryRow(ctx, `SELECT l.name,l.description,l.orientation,l.canvas_width,l.canvas_height,l.draft_document,l.draft_revision,l.published_revision_id,r.revision,r.published_at,CASE WHEN r.id IS NULL THEN FALSE ELSE l.draft_document IS DISTINCT FROM r.document END,l.created_at,l.updated_at,l.preview_image IS NOT NULL,l.preview_capture_version,l.is_template FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id WHERE l.id=$1 AND l.deleted_at IS NULL`, id).Scan(&result.Name, &result.Description, &result.Orientation, &result.CanvasWidth, &result.CanvasHeight, &raw, &result.DraftRevision, &result.PublishedRevisionID, &result.PublishedRevision, &result.PublishedAt, &result.HasUnpublishedChanges, &result.CreatedAt, &result.UpdatedAt, &hasPreview, &result.PreviewCaptureVersion, &result.IsTemplate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Layout{}, ErrNotFound
 	}
@@ -441,15 +442,19 @@ func (s *Service) Publish(ctx context.Context, id, userID uuid.UUID, expected in
 	}
 	var raw []byte
 	var current int64
+	var template bool
 	// Publishing changes the revision pointer, not the Layout identity.
 	// Keep the writer exclusive without blocking reference readers that
 	// only need to fence deletion (which uses FOR UPDATE).
-	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR NO KEY UPDATE`, id).Scan(&raw, &current)
+	err = tx.QueryRow(ctx, `SELECT draft_document,draft_revision,is_template FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR NO KEY UPDATE`, id).Scan(&raw, &current, &template)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
 	}
 	if err != nil {
 		return Revision{}, err
+	}
+	if template {
+		return Revision{}, ErrTemplate
 	}
 	if current != expected {
 		return Revision{}, ErrConflict
@@ -596,16 +601,38 @@ func (s *Service) Restore(ctx context.Context, id, revisionID, userID uuid.UUID,
 	return s.saveDraft(ctx, id, userID, expected, revision.Document, false)
 }
 
-func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID) (Layout, error) {
+// Copy says what a duplicate becomes. The zero value is a copy of the same kind
+// with a derived name.
+type Copy struct {
+	Name string
+	// Template makes a template from a Layout, or a Layout from a template.
+	Template *bool
+}
+
+func (s *Service) Duplicate(ctx context.Context, id, userID uuid.UUID, into Copy) (Layout, error) {
 	source, err := s.Get(ctx, id)
 	if err != nil {
 		return Layout{}, err
 	}
-	copy, err := s.Create(ctx, userID, source.Name+" copy", source.Description, source.Orientation, source.CanvasWidth, source.CanvasHeight)
+	name, template := into.Name, source.IsTemplate
+	if strings.TrimSpace(name) == "" {
+		name = source.Name + " copy"
+	}
+	if into.Template != nil {
+		template = *into.Template
+	}
+	copy, err := s.Create(ctx, userID, name, source.Description, source.Orientation, source.CanvasWidth, source.CanvasHeight)
 	if err != nil {
 		return Layout{}, err
 	}
-	return s.saveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft, false)
+	if _, err = s.saveDraft(ctx, copy.ID, userID, copy.DraftRevision, source.Draft, false); err != nil {
+		return Layout{}, err
+	}
+	// The draft is the same, so its picture is too.
+	if _, err = s.db.Exec(ctx, `UPDATE layouts copy SET is_template=$3,preview_image=source.preview_image,preview_content_type=source.preview_content_type,preview_width=source.preview_width,preview_height=source.preview_height,preview_updated_at=source.preview_updated_at,preview_capture_version=source.preview_capture_version FROM layouts source WHERE copy.id=$1 AND source.id=$2 AND source.draft_revision=$4`, copy.ID, id, template, source.DraftRevision); err != nil {
+		return Layout{}, err
+	}
+	return s.Get(ctx, copy.ID)
 }
 
 func (s *Service) Delete(ctx context.Context, id, userID uuid.UUID) error {

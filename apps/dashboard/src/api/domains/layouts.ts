@@ -90,16 +90,29 @@ const PAGE_SIZE = 100;
 export async function listLayoutsPage(
   search = "",
   page = 1,
+  templates = false,
 ): Promise<LayoutList> {
   return normalizeLayoutList(
     await apiGet("/api/v1/layouts", {
-      params: { query: { search, page, pageSize: PAGE_SIZE } },
+      params: {
+        query: {
+          search,
+          page,
+          pageSize: PAGE_SIZE,
+          ...(templates ? { templates } : {}),
+        },
+      },
     }),
   );
 }
 
 export function listLayouts(search = ""): Promise<LayoutList> {
   return fetchAllPages((page) => listLayoutsPage(search, page));
+}
+
+/** The Layouts that the organization saved as templates. */
+export function listLayoutTemplates(): Promise<LayoutList> {
+  return fetchAllPages((page) => listLayoutsPage("", page, true));
 }
 
 export async function getLayout(id: string): Promise<Layout> {
@@ -169,10 +182,13 @@ export function publishLayout(
 export async function duplicateLayout(
   id: string,
   csrfToken: string,
+  /** Without `template`, the copy of a template is a template too. */
+  copy?: { name: string; template: boolean },
 ): Promise<Layout> {
   return normalizeLayout(
     await apiPost("/api/v1/layouts/{id}/duplicate", {
       params: { path: { id } },
+      ...(copy ? { body: copy } : {}),
       csrfToken,
     }),
   );

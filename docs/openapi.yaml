@@ -5376,7 +5376,7 @@ paths:
     post:
       operationId: importGoogleFont
       description: >-
-        Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. Cookie-authenticated unsafe requests require X-CSRF-Token.
+        Copy the chosen files of one Google Fonts family into the font library. The server downloads the files once; Players and Studio never contact the catalog. Requires the settings.manage capability. With only the layout.edit capability, a person can add the families that the built-in Layout templates use. Cookie-authenticated unsafe requests require X-CSRF-Token.
       parameters:
         - in: header
           name: X-CSRF-Token
@@ -9000,6 +9000,11 @@ paths:
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       parameters:
         - { in: query, name: search, schema: { type: string } }
+        - in: query
+          name: templates
+          description: >-
+            With true, the list contains the templates that people saved. The list contains no templates without it.
+          schema: { type: boolean, default: false }
         - { in: query, name: page, schema: { type: integer, minimum: 1 } }
         - {
             in: query,
@@ -9220,11 +9225,24 @@ paths:
     post:
       operationId: duplicateLayout
       description: >-
-        Duplicate layout. Requires an authenticated dashboard user.
+        Duplicate layout. Requires an authenticated dashboard user. The body is optional. It names the copy, and it makes a template from a Layout or a Layout from a template.
       security: [{ sessionCookie: [] }, { userBearer: [] }]
       parameters:
         - { $ref: "#/components/parameters/ResourceID" }
         - { $ref: "#/components/parameters/CSRFToken" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 180 }
+                template:
+                  type: boolean
+                  description: >-
+                    Whether the copy is a template. Without it, the copy is the same kind as the original.
       responses:
         "201":
           description: Independent Layout draft created
@@ -23857,6 +23875,17 @@ components:
         loop: { type: boolean }
         fallback: { type: string, enum: [hide, background, previous] }
         cornerRadius: { type: number, minimum: 0, maximum: 1000 }
+        crop: { $ref: "#/components/schemas/LayoutCrop" }
+    LayoutCrop:
+      type: object
+      additionalProperties: false
+      description: >-
+        The part of a picture or video that shows. Only media with the fit cover. The point stays in place in the box and in the picture.
+      required: [x, y, zoom]
+      properties:
+        x: { type: number, minimum: 0, maximum: 1 }
+        y: { type: number, minimum: 0, maximum: 1 }
+        zoom: { type: number, minimum: 1, maximum: 10 }
     LayoutPlacementOverrides:
       type: object
       additionalProperties: false
@@ -24069,6 +24098,7 @@ components:
           orientation,
           canvasWidth,
           canvasHeight,
+          isTemplate,
           draft,
           draftRevision,
           hasUnpublishedChanges,
@@ -24084,6 +24114,9 @@ components:
         orientation: { type: string, enum: [landscape, portrait, custom] }
         canvasWidth: { type: integer, minimum: 320, maximum: 7680 }
         canvasHeight: { type: integer, minimum: 320, maximum: 7680 }
+        isTemplate:
+          type: boolean
+          description: A template is a Layout to copy. It cannot be published.
         draft: { $ref: "#/components/schemas/LayoutDocument" }
         draftRevision: { type: integer, format: int64 }
         publishedRevisionId: { type: string, format: uuid }
@@ -24111,6 +24144,7 @@ components:
           orientation,
           canvasWidth,
           canvasHeight,
+          isTemplate,
           draftRevision,
           hasUnpublishedChanges,
           createdAt,
@@ -24123,6 +24157,9 @@ components:
         orientation: { type: string, enum: [landscape, portrait, custom] }
         canvasWidth: { type: integer, minimum: 320, maximum: 7680 }
         canvasHeight: { type: integer, minimum: 320, maximum: 7680 }
+        isTemplate:
+          type: boolean
+          description: A template is a Layout to copy. It cannot be published.
         draftRevision: { type: integer, format: int64 }
         publishedRevisionId: { type: string, format: uuid }
         publishedRevision: { type: integer, format: int64 }

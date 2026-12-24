@@ -15,8 +15,9 @@ import {
 } from "@tilecast/player-runtime/zone-playback";
 import { PlaylistWidgetPreview } from "../../content/PlaylistWidgetPreview";
 import { useAuth } from "../../auth/AuthProvider";
+import { cropCss } from "@tilecast/player-runtime/layout-effects";
 import { specFromYouTube } from "@tilecast/player-runtime/projection";
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { Image as ImageIcon, ListVideo } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -48,14 +49,34 @@ import type {
 } from "../../api/types";
 
 export function assetPreviewStyle(
-  fit: NonNullable<LayoutPlacement["playback"]>["fit"],
-  cornerRadius?: number,
+  playback: LayoutPlacement["playback"],
 ): CSSProperties {
+  const { fit, cornerRadius, crop } = playback ?? {};
   return {
     objectFit:
       fit === "cover" ? "cover" : fit === "stretch" ? "fill" : "contain",
     borderRadius: cornerRadius ? canvasLength(cornerRadius) : undefined,
+    ...(fit === "cover" ? cropCss(crop) : {}),
   };
+}
+
+/** Cuts off what a zoomed picture draws outside its box. */
+export function CropFrame({
+  playback,
+  children,
+}: {
+  playback: LayoutPlacement["playback"];
+  children: ReactNode;
+}) {
+  if (!playback?.crop || playback.fit !== "cover") return children;
+  return (
+    <div
+      className="size-full overflow-hidden"
+      style={{ borderRadius: assetPreviewStyle(playback).borderRadius }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function PreviewVideo({
@@ -100,24 +121,25 @@ export function AssetPlaybackPreview({
   const common = {
     className: "layout-asset-placement layout-asset-placement--playback",
     src: api.assetPreviewUrl(asset.id),
-    style: assetPreviewStyle(
-      placement.playback?.fit,
-      placement.playback?.cornerRadius,
-    ),
+    style: assetPreviewStyle(placement.playback),
     onError: () => setFailed(true),
   };
-  if (asset.type === "video")
-    return (
-      <PreviewVideo
-        {...common}
-        paused={paused}
-        playsInline
-        loop={placement.playback?.loop ?? true}
-        muted={Boolean(muted) || (placement.playback?.muted ?? true)}
-        preload="auto"
-      />
-    );
-  return <img {...common} alt="" draggable={false} />;
+  return (
+    <CropFrame playback={placement.playback}>
+      {asset.type === "video" ? (
+        <PreviewVideo
+          {...common}
+          paused={paused}
+          playsInline
+          loop={placement.playback?.loop ?? true}
+          muted={Boolean(muted) || (placement.playback?.muted ?? true)}
+          preload="auto"
+        />
+      ) : (
+        <img {...common} alt="" draggable={false} />
+      )}
+    </CropFrame>
+  );
 }
 
 export function playlistPreviewDuration(
@@ -427,7 +449,7 @@ export function PlaylistZonePreview({
         key={`${actor.sessionId}-${shownItem!.id}-${epoch}`}
         className={className}
         src={api.assetPreviewUrl(asset.id)}
-        style={assetPreviewStyle(fit, radius)}
+        style={assetPreviewStyle({ fit, cornerRadius: radius })}
         paused={paused}
         playsInline
         muted={
@@ -460,7 +482,7 @@ export function PlaylistZonePreview({
       key={`${actor.sessionId}-${shownItem!.id}-${epoch}`}
       className={className}
       src={api.assetPreviewUrl(asset.id)}
-      style={assetPreviewStyle(fit, radius)}
+      style={assetPreviewStyle({ fit, cornerRadius: radius })}
       alt=""
       onLoad={markCurrentReady}
       onError={shownItem!.id === current.id ? failCurrent : undefined}
@@ -518,10 +540,7 @@ export function AppPlacementPreview({
         className="layout-asset-placement"
         src={asset.thumbnailUrl}
         alt=""
-        style={assetPreviewStyle(
-          item.playback?.fit,
-          item.playback?.cornerRadius,
-        )}
+        style={assetPreviewStyle(item.playback)}
       />
     );
   const provider = asset?.widget?.provider;

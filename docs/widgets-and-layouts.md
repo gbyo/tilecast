@@ -237,7 +237,7 @@ Studio filters playlist-zone items with the same availability windows as the Pla
 
 A Widget placement stores a Widget ID, bounds, layer, opacity, and visibility. A Widget manifest may publish a Studio-only `authoring.preview.recommendedFrame` so new placements and previews start at geometry that matches the visual purpose instead of inheriting the Layout canvas aspect ratio. The frame is a preferred shape, not a maximum size: a new placement keeps the area of the default placement with the frame's aspect ratio, limited to 80 percent of the canvas on each side, centered when there is no drop position. The hint is never Player configuration; the placed bounds remain ordinary Layout geometry. Alert Banner uses 1920×160, so it places at 1536×128 on a 1920×1080 canvas and at 3072×256 on a 3840×2160 canvas. Its appearance comes from the shared Widget. Studio does not expose placement-level overrides because the Player Runtime does not apply them. Existing saved override values remain accepted for compatibility but have no effect. Publishing permits at most one visible video-capable placement or zone and one audio-emitting placement or zone.
 
-The canvas unit is the unit of all sizes in a Layout document. This includes the font size, padding, border, stroke, and corner radius of a primitive. `packages/player-runtime/src/views/layout-primitive.ts` changes these values to CSS for the Player and for Studio. Do not add a second set of these rules to Studio. A text primitive fills its bounds. `verticalAlign` puts the text at the top, center, or bottom, and the default is center. With `autoFit`, the text shrinks until it fits, but not below `minimumFontSize`.
+The canvas unit is the unit of all sizes in a Layout document. This includes the font size, padding, border, stroke, and corner radius of a primitive. `packages/player-runtime/src/views/layout-primitive.ts` changes these values to CSS for the Player and for Studio. Do not add a second set of these rules to Studio. A text primitive fills its bounds. `verticalAlign` puts the text at the top, center, or bottom, and the default is center. With `autoFit`, the text shrinks until it fits, but not below `minimumFontSize`. The fit compares the lines of the text with the box. A glyph can extend out of its line, for example an accent with a small `lineHeight`. The renderer shows that part and does not count it as overflow.
 
 When the author changes the canvas size, `rescaleLayout.ts` changes all placements to the new size. It does not remove a placement. A change to a different shape scales each axis separately, but circles stay round. The document schema and the Server do not take part in this change.
 
@@ -248,9 +248,42 @@ The Server applies these rules:
 - Only text, shapes, and media can have a rotation. The center of a rotated placement must be on the canvas, and each side must not be longer than the longest side of the canvas. The box of a placement without a rotation must be fully on the canvas.
 - A group cannot have a shadow or an entrance. A playlist zone cannot have an entrance. Only text can use the `words` entrance.
 
+- Only a media placement with the `cover` fit can have a crop.
+
+A crop is `playback.crop` with `x`, `y`, and `zoom`. `x` and `y` are a point of the media from 0 to 1, and they set the CSS `object-position`. `zoom` is from 1 to 10 and scales the media around that point. The box of the placement clips the media. The crop does not change the file. A Player that does not know a crop fills the box from the center of the media. `cropCss` in `layout-effects.ts` changes the crop to CSS for the Player and for Studio, and `mediaCrop.ts` in Studio changes a drag of the picture or of the frame to a crop.
+
 Studio keeps copied layers in the local storage of the browser with the ID of the account. `pastedLayers` gives them new IDs, scales them to the canvas, and removes a `record` that the target Layout cannot use. The Server validates the draft as usual.
 
 Custom text primitives may bind directly to a Data Source field using a safe typed binding model: the binding names a `dataSourceId` and one declared `field`, with optional prefix, suffix, bounded fallback text, hide-when-empty behavior, and fixed text/date/number/integer/currency formatting. Display syntax such as `{{lunch.option_1}}` is editor shorthand that compiles to a typed field reference; it is not a template language and cannot execute code. The bound Data Source is referenced directly — it is **not** placed in the Layout — and its bounded cached dataset and date policy are projected to the Player once and shared.
+
+### Layout templates
+
+Tilecast has two types of Layout template:
+
+- **Built-in templates** are designs in `apps/dashboard/src/layout-templates/designs/`. They are part of Studio, and the Server does not know them. Each design has a landscape page and can have a portrait page.
+- **Saved templates** are Layouts with `is_template` set. They have a draft, but the Server does not publish them. The usual list of Layouts, the choosers, and the content history do not include them.
+
+A Layout from a template is an independent copy. A later change to one does not change the other.
+
+When a person uses a built-in template, `create.ts` does these steps:
+
+1. It finds each font of the design in the font library by its catalog ID or its family name. If the font is not there, it adds the font from the Google Fonts catalog. The `layout.edit` capability is sufficient for the fonts of the templates.
+2. It finds each photo in the media library by its file name and size. If the photo is not there and the person has `media.upload`, it uploads the photo.
+3. It creates the Layout with an ID from Studio and saves the design as the draft. A retry uses the same ID, so it does not make a second Layout.
+
+If a font is not available, the text uses Inter. If a photo is not available, a rectangle with a color of the design is in its place. Studio tells the person which parts are missing.
+
+The names of the templates are translated. The sample text in a design is in English, because it is content that the author replaces.
+
+To add a design:
+
+1. Add its ID to `types.ts` and its layers to a file in `designs/`.
+2. If it uses a new font, add the font to `fonts.ts` and to `apps/server/internal/fonts/template_families.json`.
+3. Add its name to `templates.names` in all `layouts.json` locale files.
+4. Run `npm run templates:previews --workspace @tilecast/dashboard -- <id>`. This command draws the pictures in `previews/` with the same renderer as the Player. It downloads the fonts from the Fontsource CDN and gives a warning when a text does not fit.
+5. Run `npm test --workspace @tilecast/dashboard -- src/layout-templates`. The test compares each design with the Layout schema.
+
+Record the source and the license of each photo in `photos/CREDITS.md`.
 
 ## Date-aware structured content
 

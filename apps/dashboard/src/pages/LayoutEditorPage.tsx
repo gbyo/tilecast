@@ -2,6 +2,7 @@ import { newUuid } from "../lib/uuid";
 import { contentQueries } from "../data/content";
 import { isAppleControlClick } from "../lib/pointer";
 import { cn } from "cn";
+import { useSaveAsTemplate } from "../components/layout-templates/useSaveAsTemplate";
 import { layoutKeys, layoutQueries } from "../data/layouts";
 import { ContentPicker, PlaylistPicker } from "../components/content-picker";
 import {
@@ -138,6 +139,14 @@ import {
 import { VersionHistoryDialog } from "../components/layout-editor/VersionHistoryDialog";
 import { LayersPanel } from "../components/layout-editor/LayersPanel";
 import { CanvasTextEditor } from "../components/layout-editor/CanvasTextEditor";
+import {
+  MediaCropEditor,
+  MediaCropToolbar,
+} from "../components/layout-editor/MediaCropEditor";
+import {
+  canCrop,
+  useMediaCrop,
+} from "../components/layout-editor/useMediaCrop";
 import { layoutFill } from "@tilecast/player-runtime/layout-effects";
 import { canvasUnit } from "../components/layout-editor/layoutPrimitiveStyle";
 import {
@@ -205,6 +214,7 @@ import {
   Circle,
   ClipboardPaste,
   Copy,
+  Crop,
   CopyPlus,
   Eye,
   EyeOff,
@@ -238,6 +248,7 @@ import {
   Ungroup,
   ZoomIn,
   ZoomOut,
+  LayoutTemplate,
 } from "lucide-react";
 import {
   type DragEvent as ReactDragEvent,
@@ -292,6 +303,7 @@ const PAN_MARGIN = 80;
 const VIEW_ANIMATION_MS = 180;
 /** How near an edge comes to a target, on the display, before it snaps. */
 const SNAP_REACH_PIXELS = 6;
+const NO_ITEMS: LayoutPlacement[] = [];
 type Viewport = { zoom: number; panX: number; panY: number };
 
 type SaveState = "saved" | "unsaved" | "saving" | "conflict" | "error";
@@ -726,7 +738,8 @@ function LayoutEditor({ id }: { id: string }) {
   // Publishing directly needs layout.publish; an author without it submits
   // the draft for review instead.
   const canPublish = hasCapability(auth.status, "layout.publish");
-  const canSubmit = canPublish || hasCapability(auth.status, "layout.edit");
+  const canEdit = hasCapability(auth.status, "layout.edit");
+  const canSubmit = canPublish || canEdit;
   const queryClient = useQueryClient();
   const layoutQuery = useQuery(layoutQueries.detail(id));
   const contentQuery = useQuery({
@@ -1403,8 +1416,16 @@ function LayoutEditor({ id }: { id: string }) {
     },
     [changeTextEdit, markUnsaved],
   );
-  /** A menu that starts typing must not take the focus back when it closes. */
-  const focusAfterMenu = useCallback(() => textEditRef.current === null, []);
+  const crop = useMediaCrop(documentRef, update);
+  const { session: cropSession, sessionRef: cropRef } = crop;
+  /**
+   * A menu that starts typing or a crop must not take the focus back when it
+   * closes.
+   */
+  const focusAfterMenu = useCallback(
+    () => textEditRef.current === null && cropRef.current === null,
+    [cropRef],
+  );
   /** Stores the typed text as one step in the history. */
   const finishTextEdit = useCallback(() => {
     const edit = textEditRef.current;
@@ -1591,6 +1612,27 @@ function LayoutEditor({ id }: { id: string }) {
         type: "error",
       });
     },
+  });
+  const saveAsTemplate = useSaveAsTemplate();
+  const startFromTemplate = useMutation({
+    mutationFn: async () => {
+      if (!(await saveNow())) throw new Error(t("editor.saveFailed"));
+      return api.duplicateLayout(id, csrf, {
+        name: layoutQuery.data?.name ?? "",
+        template: false,
+      });
+    },
+    onSuccess: (layout) => {
+      toast.add({ title: t("library.toastCreated"), type: "success" });
+      void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
+      void navigate(`/layouts/${layout.id}`);
+    },
+    onError: (error) =>
+      toast.add({
+        title: t("templates.createFailed"),
+        description: apiErrorMessage(error),
+        type: "error",
+      }),
   });
   const rename = useMutation({
     mutationFn: (name: string) =>
@@ -2273,6 +2315,39 @@ function LayoutEditor({ id }: { id: string }) {
       if (target)
         swapContent(target, make(draft.canvas), previousName, providers);
     });
+  const libraryAssets = [...(contentQuery.data?.items ?? []), ...pickedAssets];
+  const contentByID = new Map(
+    libraryAssets.map((asset) => [asset.id, asset] as const),
+  );
+  /** Types a text or crops a picture where it is. */
+  const editOnCanvas = (item: LayoutPlacement) => {
+    const asset = item.assetId ? contentByID.get(item.assetId) : undefined;
+    if (crop.begin(item, asset)) setSelection(new Set([item.id]));
+    else beginTextEdit(item.id);
+  };
+  // A shape has nothing to edit, and it can be a shade over a photo. A
+  // double-click then goes to the first layer below it that is not a shape.
+  const editAtPoint = (
+    item: LayoutPlacement,
+    point: { clientX: number; clientY: number },
+  ) => {
+    const isShape = ({ primitive }: LayoutPlacement) =>
+      Boolean(primitive && primitive.kind !== "text");
+    const below = isShape(item)
+      ? window.document
+          .elementsFromPoint(point.clientX, point.clientY)
+          .flatMap((element) => {
+            const id = element
+              .closest("[data-layout-placement]")
+              ?.getAttribute("data-layout-placement");
+            const placement = documentRef.current?.placements.find(
+              (candidate) => candidate.id === id,
+            );
+            return placement && !isShape(placement) ? [placement] : [];
+          })[0]
+      : undefined;
+    editOnCanvas(below ?? item);
+  };
   const placementMenuItems = (
     target: LayoutPlacement,
     onCanvas = true,
@@ -2294,6 +2369,16 @@ function LayoutEditor({ id }: { id: string }) {
               icon: <TextCursorInput size={14} />,
               disabled: many || locked || hidden,
               onSelect: () => beginTextEdit(target.id),
+            },
+          ]
+        : []),
+      ...(onCanvas && target.type === "asset"
+        ? [
+            {
+              label: t("crop.action"),
+              icon: <Crop size={14} />,
+              disabled: many || locked || hidden,
+              onSelect: () => editOnCanvas(target),
             },
           ]
         : []),
@@ -2728,7 +2813,10 @@ function LayoutEditor({ id }: { id: string }) {
     if (event.key === "Enter" && selection.size === 1) {
       const [selectedId] = selection;
       event.preventDefault();
-      beginTextEdit(selectedId!);
+      const target = documentRef.current?.placements.find(
+        (item) => item.id === selectedId,
+      );
+      if (target) editOnCanvas(target);
       return;
     }
     const delta = event.shiftKey ? 10 : 1;
@@ -2783,13 +2871,19 @@ function LayoutEditor({ id }: { id: string }) {
       </div>
     );
   const publishedRevision = layoutQuery.data?.publishedRevision;
-  const publicationLabel = !publishedRevision
-    ? t("library.publicationDraft")
-    : layoutQuery.data?.hasUnpublishedChanges || saveState !== "saved"
-      ? t("library.publicationChanges")
-      : t("library.publicationPublished", { revision: publishedRevision });
+  const publicationLabel = layoutQuery.data?.isTemplate
+    ? t("templates.badge")
+    : !publishedRevision
+      ? t("library.publicationDraft")
+      : layoutQuery.data?.hasUnpublishedChanges || saveState !== "saved"
+        ? t("library.publicationChanges")
+        : t("library.publicationPublished", { revision: publishedRevision });
+  const isTemplate = Boolean(layoutQuery.data?.isTemplate);
   const publishDisabled =
-    saveState !== "saved" || publish.isPending || zoneIssues.issues.length > 0;
+    isTemplate ||
+    saveState !== "saved" ||
+    publish.isPending ||
+    zoneIssues.issues.length > 0;
   const requestPublish = () => {
     if (
       canSubmit &&
@@ -2800,14 +2894,10 @@ function LayoutEditor({ id }: { id: string }) {
       publish.mutate();
     }
   };
-  const libraryAssets = [...(contentQuery.data?.items ?? []), ...pickedAssets];
   const libraryPlaylists = [
     ...(playlistsQuery.data?.items ?? []),
     ...pickedPlaylists,
   ];
-  const contentByID = new Map(
-    libraryAssets.map((asset) => [asset.id, asset] as const),
-  );
   const playlistByID = new Map(
     libraryPlaylists.map((playlist) => [playlist.id, playlist] as const),
   );
@@ -2907,6 +2997,10 @@ function LayoutEditor({ id }: { id: string }) {
       await new Promise((resolve) => window.setTimeout(resolve, 50));
     return save();
   };
+  const saveTemplate = async () => {
+    if (await saveNow())
+      saveAsTemplate.mutate({ id, name: layoutQuery.data?.name ?? "" });
+  };
   const openEditor = async (path: string) => {
     if (await saveNow()) void navigate(path);
   };
@@ -3002,6 +3096,11 @@ function LayoutEditor({ id }: { id: string }) {
       replaceContent={
         selection.size === 1 && !primary.locked && swapPicker(primary)
           ? () => openSwap(primary)
+          : undefined
+      }
+      crop={
+        selection.size === 1 && canCrop(primary)
+          ? () => editOnCanvas(primary)
           : undefined
       }
       playEntrances={playLayout}
@@ -3611,153 +3710,42 @@ function LayoutEditor({ id }: { id: string }) {
   const textEditItem = document.placements.find(
     (item) => item.id === textEdit?.id,
   );
-  const selectionOverlay = selectionBox && !activeTool && !textEdit && (
-    <div className="pointer-events-none absolute inset-0 z-[1000]">
-      <div
-        role="toolbar"
-        aria-label={t("editor.selectionToolbar")}
-        className={cn(
-          "pointer-events-auto absolute -translate-x-1/2",
-          !desktop && "bottom-14 left-1/2",
-        )}
-        style={
-          desktop
-            ? {
-                left:
-                  ((selectionBox.x + selectionBox.right) / 2) * view.zoom +
-                  view.panX,
-                top: Math.max(
-                  8,
-                  selectionBox.y * view.zoom + view.panY - (turnable ? 96 : 48),
-                ),
-              }
-            : undefined
-        }
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        <ButtonGroup
+  const selectionOverlay = selectionBox &&
+    !activeTool &&
+    !textEdit &&
+    !cropSession && (
+      <div className="pointer-events-none absolute inset-0 z-[1000]">
+        <div
+          role="toolbar"
+          aria-label={t("editor.selectionToolbar")}
           className={cn(
-            "rounded-lg bg-background shadow-md",
-            !desktop && "hidden",
+            "pointer-events-auto absolute -translate-x-1/2",
+            !desktop && "bottom-14 left-1/2",
           )}
-        >
-          <ButtonGroupText className="max-w-40 gap-1.5 bg-background">
-            {primary && placementIcon(primary)}
-            <span className="truncate">
-              {selected.length > 1
-                ? t("editor.selectedCount", { count: selected.length })
-                : primary?.name}
-            </span>
-          </ButtonGroupText>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("editor.toolbarCenter")}
-            title={t("editor.toolbarCenter")}
-            onClick={() =>
-              // update() runs this once, outside React; it is not a state updater.
-              // react-doctor-disable-next-line react-doctor/no-impure-state-updater
-              mutateSelected((item) => {
-                if (!item.locked)
-                  item.x = (document.canvas.width - item.width) / 2;
-              })
-            }
-          >
-            <AlignCenterVertical aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("editor.toolbarFront")}
-            title={t("editor.toolbarFront")}
-            onClick={() => arrangeSelection("front")}
-          >
-            <ArrowUpToLine aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={t("editor.menuDuplicate")}
-            title={t("editor.menuDuplicate")}
-            onClick={duplicateSelection}
-          >
-            <Copy aria-hidden="true" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label={
-              primary?.locked ? t("editor.menuUnlock") : t("editor.menuLock")
-            }
-            title={
-              primary?.locked ? t("editor.menuUnlock") : t("editor.menuLock")
-            }
-            aria-pressed={primary?.locked}
-            onClick={() => toggleSelectionFlag("locked")}
-          >
-            {primary?.locked ? (
-              <Lock aria-hidden="true" />
-            ) : (
-              <LockOpen aria-hidden="true" />
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="text-destructive"
-            aria-label={t("editor.menuDelete")}
-            title={t("editor.menuDelete")}
-            onClick={deleteSelection}
-          >
-            <Trash2 aria-hidden="true" />
-          </Button>
-          {primary && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    aria-label={t("editor.toolbarMore")}
-                    title={t("editor.toolbarMore")}
-                  />
-                }
-              >
-                <Ellipsis aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="min-w-48"
-                finalFocus={focusAfterMenu}
-              >
-                {placementMenuItems(primary).map((entry) =>
-                  entry.submenu ? null : (
-                    <Fragment key={entry.label}>
-                      {entry.separated && <DropdownMenuSeparator />}
-                      <DropdownMenuItem
-                        variant={entry.danger ? "destructive" : "default"}
-                        disabled={entry.disabled}
-                        onClick={entry.onSelect}
-                      >
-                        {entry.icon}
-                        {entry.label}
-                      </DropdownMenuItem>
-                    </Fragment>
+          style={
+            desktop
+              ? {
+                  left:
+                    ((selectionBox.x + selectionBox.right) / 2) * view.zoom +
+                    view.panX,
+                  top: Math.max(
+                    8,
+                    selectionBox.y * view.zoom +
+                      view.panY -
+                      (turnable ? 96 : 48),
                   ),
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </ButtonGroup>
-        {!desktop && (
-          <ButtonGroup className="rounded-lg bg-background shadow-md">
-            <ButtonGroupText className="max-w-28 gap-1.5 bg-background">
+                }
+              : undefined
+          }
+          onPointerDown={(event) => event.stopPropagation()}
+        >
+          <ButtonGroup
+            className={cn(
+              "rounded-lg bg-background shadow-md",
+              !desktop && "hidden",
+            )}
+          >
+            <ButtonGroupText className="max-w-40 gap-1.5 bg-background">
               {primary && placementIcon(primary)}
               <span className="truncate">
                 {selected.length > 1
@@ -3769,11 +3757,28 @@ function LayoutEditor({ id }: { id: string }) {
               type="button"
               variant="outline"
               size="icon"
-              aria-label={t("editor.panesInspectorTitle")}
-              title={t("editor.panesInspectorTitle")}
-              onClick={() => setMobileInspectorOpen(true)}
+              aria-label={t("editor.toolbarCenter")}
+              title={t("editor.toolbarCenter")}
+              onClick={() =>
+                // update() runs this once, outside React; it is not a state updater.
+                // react-doctor-disable-next-line react-doctor/no-impure-state-updater
+                mutateSelected((item) => {
+                  if (!item.locked)
+                    item.x = (document.canvas.width - item.width) / 2;
+                })
+              }
             >
-              <Settings aria-hidden="true" />
+              <AlignCenterVertical aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={t("editor.toolbarFront")}
+              title={t("editor.toolbarFront")}
+              onClick={() => arrangeSelection("front")}
+            >
+              <ArrowUpToLine aria-hidden="true" />
             </Button>
             <Button
               type="button"
@@ -3784,6 +3789,36 @@ function LayoutEditor({ id }: { id: string }) {
               onClick={duplicateSelection}
             >
               <Copy aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={
+                primary?.locked ? t("editor.menuUnlock") : t("editor.menuLock")
+              }
+              title={
+                primary?.locked ? t("editor.menuUnlock") : t("editor.menuLock")
+              }
+              aria-pressed={primary?.locked}
+              onClick={() => toggleSelectionFlag("locked")}
+            >
+              {primary?.locked ? (
+                <Lock aria-hidden="true" />
+              ) : (
+                <LockOpen aria-hidden="true" />
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="text-destructive"
+              aria-label={t("editor.menuDelete")}
+              title={t("editor.menuDelete")}
+              onClick={deleteSelection}
+            >
+              <Trash2 aria-hidden="true" />
             </Button>
             {primary && (
               <DropdownMenu>
@@ -3807,7 +3842,7 @@ function LayoutEditor({ id }: { id: string }) {
                 >
                   {placementMenuItems(primary).map((entry) =>
                     entry.submenu ? null : (
-                      <Fragment key={`${entry.label}-mobile`}>
+                      <Fragment key={entry.label}>
                         {entry.separated && <DropdownMenuSeparator />}
                         <DropdownMenuItem
                           variant={entry.danger ? "destructive" : "default"}
@@ -3824,20 +3859,90 @@ function LayoutEditor({ id }: { id: string }) {
               </DropdownMenu>
             )}
           </ButtonGroup>
-        )}
+          {!desktop && (
+            <ButtonGroup className="rounded-lg bg-background shadow-md">
+              <ButtonGroupText className="max-w-28 gap-1.5 bg-background">
+                {primary && placementIcon(primary)}
+                <span className="truncate">
+                  {selected.length > 1
+                    ? t("editor.selectedCount", { count: selected.length })
+                    : primary?.name}
+                </span>
+              </ButtonGroupText>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={t("editor.panesInspectorTitle")}
+                title={t("editor.panesInspectorTitle")}
+                onClick={() => setMobileInspectorOpen(true)}
+              >
+                <Settings aria-hidden="true" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={t("editor.menuDuplicate")}
+                title={t("editor.menuDuplicate")}
+                onClick={duplicateSelection}
+              >
+                <Copy aria-hidden="true" />
+              </Button>
+              {primary && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={t("editor.toolbarMore")}
+                        title={t("editor.toolbarMore")}
+                      />
+                    }
+                  >
+                    <Ellipsis aria-hidden="true" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
+                    className="min-w-48"
+                    finalFocus={focusAfterMenu}
+                  >
+                    {placementMenuItems(primary).map((entry) =>
+                      entry.submenu ? null : (
+                        <Fragment key={`${entry.label}-mobile`}>
+                          {entry.separated && <DropdownMenuSeparator />}
+                          <DropdownMenuItem
+                            variant={entry.danger ? "destructive" : "default"}
+                            disabled={entry.disabled}
+                            onClick={entry.onSelect}
+                          >
+                            {entry.icon}
+                            {entry.label}
+                          </DropdownMenuItem>
+                        </Fragment>
+                      ),
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </ButtonGroup>
+          )}
+        </div>
+        <span
+          className="absolute -translate-x-1/2 rounded-sm bg-blue-500 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white"
+          style={{
+            left:
+              ((selectionBox.x + selectionBox.right) / 2) * view.zoom +
+              view.panX,
+            top: selectionBox.bottom * view.zoom + view.panY + 8,
+          }}
+        >
+          {Math.round(selectionSize.width)} × {Math.round(selectionSize.height)}
+        </span>
       </div>
-      <span
-        className="absolute -translate-x-1/2 rounded-sm bg-blue-500 px-1.5 py-0.5 text-[11px] font-medium whitespace-nowrap text-white"
-        style={{
-          left:
-            ((selectionBox.x + selectionBox.right) / 2) * view.zoom + view.panX,
-          top: selectionBox.bottom * view.zoom + view.panY + 8,
-        }}
-      >
-        {Math.round(selectionSize.width)} × {Math.round(selectionSize.height)}
-      </span>
-    </div>
-  );
+    );
   const draftBox = toolDraft && (
     <div
       className="pointer-events-none absolute z-[1000] border border-blue-500 bg-blue-500/10"
@@ -4052,7 +4157,7 @@ function LayoutEditor({ id }: { id: string }) {
                 <Kbd>← ↑ ↓ →</Kbd>
               </li>
               <li className="flex items-center justify-between gap-3">
-                <span>{t("editor.menuEditText")}</span>
+                <span>{t("editor.shortcutEdit")}</span>
                 <Kbd>{/* i18n-ignore: key name */}Enter</Kbd>
               </li>
               <li className="flex items-center justify-between gap-3">
@@ -4251,7 +4356,8 @@ function LayoutEditor({ id }: { id: string }) {
                         : item
                     }
                     editingText={textEdit?.id === item.id}
-                    onDoubleClick={() => beginTextEdit(item.id)}
+                    cropping={cropSession?.id === item.id}
+                    onDoubleClick={(event) => editAtPoint(item, event)}
                     content={
                       item.widgetId
                         ? contentByID.get(item.widgetId)
@@ -4275,11 +4381,22 @@ function LayoutEditor({ id }: { id: string }) {
                 ))}
             </div>
             <LayoutSelectionLayer
-              items={selected}
+              items={cropSession ? NO_ITEMS : selected}
               guides={guides}
               onResize={beginMove}
               onRotate={beginRotate}
             >
+              {cropSession && (
+                <MediaCropEditor
+                  key={cropSession.id}
+                  session={cropSession}
+                  canvas={document.canvas}
+                  scale={view.zoom}
+                  onChange={crop.change}
+                  onDone={crop.finish}
+                  onCancel={crop.cancel}
+                />
+              )}
               {textEditItem && textEdit && (
                 <CanvasTextEditor
                   key={textEditItem.id}
@@ -4293,6 +4410,20 @@ function LayoutEditor({ id }: { id: string }) {
             {draftBox}
           </div>
           {selectionOverlay}
+          {cropSession && (
+            <div className="pointer-events-none absolute inset-0 z-[1000]">
+              <MediaCropToolbar
+                session={cropSession}
+                className={cn(
+                  "pointer-events-auto absolute left-1/2 -translate-x-1/2",
+                  desktop ? "top-3" : "bottom-14",
+                )}
+                onChange={crop.change}
+                onDone={crop.finish}
+                onCancel={crop.cancel}
+              />
+            </div>
+          )}
         </ContextMenuTrigger>
         <ContextMenuContent
           finalFocus={focusAfterMenu}
@@ -4421,11 +4552,22 @@ function LayoutEditor({ id }: { id: string }) {
                         <Scan aria-hidden="true" />
                         {t("editor.toolbarPreview")}
                       </MenubarItem>
-                      <MenubarItem onClick={openHistory}>
-                        <History aria-hidden="true" />
-                        {t("editor.menubar.history")}
-                      </MenubarItem>
-                      {canSubmit && (
+                      {!isTemplate && (
+                        <MenubarItem onClick={openHistory}>
+                          <History aria-hidden="true" />
+                          {t("editor.menubar.history")}
+                        </MenubarItem>
+                      )}
+                      {canEdit && !isTemplate && (
+                        <MenubarItem
+                          disabled={saveAsTemplate.isPending}
+                          onClick={() => void saveTemplate()}
+                        >
+                          <LayoutTemplate aria-hidden="true" />
+                          {t("templates.saveAs")}
+                        </MenubarItem>
+                      )}
+                      {canSubmit && !isTemplate && (
                         <>
                           <MenubarSeparator />
                           <MenubarItem
@@ -4725,10 +4867,21 @@ function LayoutEditor({ id }: { id: string }) {
                       <Save aria-hidden="true" />
                       {t("editor.saveNow")}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={openHistory}>
-                      <History aria-hidden="true" />
-                      {t("editor.menubar.history")}
-                    </DropdownMenuItem>
+                    {!isTemplate && (
+                      <DropdownMenuItem onClick={openHistory}>
+                        <History aria-hidden="true" />
+                        {t("editor.menubar.history")}
+                      </DropdownMenuItem>
+                    )}
+                    {canEdit && !isTemplate && (
+                      <DropdownMenuItem
+                        disabled={saveAsTemplate.isPending}
+                        onClick={() => void saveTemplate()}
+                      >
+                        <LayoutTemplate aria-hidden="true" />
+                        {t("templates.saveAs")}
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem disabled={!past.length} onClick={undo}>
                       <Undo2 aria-hidden="true" />
@@ -4752,7 +4905,15 @@ function LayoutEditor({ id }: { id: string }) {
                         {t("pageMap.open")}
                       </DropdownMenuItem>
                     )}
-                    {canSubmit && (
+                    {canEdit && isTemplate && (
+                      <DropdownMenuItem
+                        disabled={startFromTemplate.isPending}
+                        onClick={() => startFromTemplate.mutate()}
+                      >
+                        {t("templates.use")}
+                      </DropdownMenuItem>
+                    )}
+                    {canSubmit && !isTemplate && (
                       <DropdownMenuItem
                         disabled={publishDisabled}
                         onClick={requestPublish}
@@ -4838,7 +4999,19 @@ function LayoutEditor({ id }: { id: string }) {
                 {t("editor.toolbarPreview")}
               </Button>
             )}
-            {!phone && canSubmit && (
+            {!phone && canEdit && isTemplate && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={startFromTemplate.isPending}
+                aria-busy={startFromTemplate.isPending || undefined}
+                onClick={() => startFromTemplate.mutate()}
+              >
+                {startFromTemplate.isPending && <Spinner aria-hidden="true" />}
+                {t("templates.use")}
+              </Button>
+            )}
+            {!phone && canSubmit && !isTemplate && (
               <Button
                 type="button"
                 size="sm"

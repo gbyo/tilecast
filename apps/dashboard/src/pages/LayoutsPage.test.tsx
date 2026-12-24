@@ -170,6 +170,28 @@ describe("layout library page", () => {
     );
   });
 
+  it("saves a copy of a Layout as a template", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.duplicateLayout).mockResolvedValue(savedLayout as never);
+    renderPage();
+    expect(
+      await screen.findByRole("link", { name: "Templates" }),
+    ).toHaveAttribute("href", "/layouts/templates");
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for Lobby" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Save as template" }),
+    );
+    await vi.waitFor(() =>
+      expect(api.duplicateLayout).toHaveBeenCalledWith(
+        "layout-1",
+        "csrf-token",
+        { name: "Lobby", template: true },
+      ),
+    );
+  });
+
   it("retries announcement template setup on the already-created Layout", async () => {
     const user = userEvent.setup();
     vi.mocked(api.createLayout).mockResolvedValue(
