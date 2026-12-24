@@ -31,21 +31,13 @@
     "card": {
       "actionsFor": "Actions pour {{name}}",
       "archive": "Archiver",
-      "archiveAsset": "Archiver {{name}}",
       "duplicate": "Dupliquer",
-      "duplicateAsset": "Dupliquer {{name}}",
       "editAsset": "Modifier {{name}}",
-      "layoutUsage_one": " · Disposition {{count}}",
-      "layoutUsage_other": " · Dispositions {{count}}",
       "openMenu": "Ouvert",
-      "playlistUsage_one": "Liste de lecture {{count}}",
-      "playlistUsage_other": "Listes de lecture {{count}}",
       "restoreToLibrary": "Restaurer dans la bibliothèque",
       "selectAsset": "Sélectionnez {{name}}",
       "selectItem": "Sélectionnez",
-      "viewAsset": "Voir {{name}}",
-      "layoutUsage_many": " · Dispositions {{count}}",
-      "playlistUsage_many": "Listes de lecture {{count}}"
+      "viewAsset": "Voir {{name}}"
     },
     "deleteDialog": {
       "keepItem": "Conserver l'article",
@@ -86,7 +78,10 @@
       "organizationFailed": "Impossible de mettre à jour l'organisation des actifs.",
       "statusField": "Statut",
       "tags": "Balises",
-      "unfiled": "Non classé"
+      "unfiled": "Non classé",
+      "availability": "Disponibilité",
+      "fileInfo": "Détails du fichier",
+      "uploaded": "Importé"
     },
     "dialog": {
       "cannotUndo": "Cela ne peut pas être annulé."
@@ -97,7 +92,10 @@
       "chooseFiles": "Choisir des fichiers",
       "dropHint": "Faites glisser des images ou des vidéos ici, ou choisissez des fichiers pour commencer votre bibliothèque.",
       "libraryTitle": "Pas encore de média",
-      "uploadRoles": "Un propriétaire, un administrateur ou un éditeur peut télécharger des médias."
+      "uploadRoles": "Un propriétaire, un administrateur ou un éditeur peut télécharger des médias.",
+      "filteredTitle": "Aucun média correspondant",
+      "filteredDescription": "Essayez une autre recherche ou effacez les filtres.",
+      "clearSearchAndFilters": "Effacer la recherche et les filtres"
     },
     "errors": {
       "archiveFailed": "Impossible d'archiver l'élément.",
@@ -120,6 +118,16 @@
       "viewLabel": "Vue Bibliothèque",
       "viewLibrary": "Bibliothèque",
       "totalAssets_many": "Actifs {{count}}"
+    },
+    "list": {
+      "columns": {
+        "name": "Nom",
+        "type": "Type",
+        "size": "Taille",
+        "labels": "Organisation",
+        "updated": "Mis à jour",
+        "actions": "Actions"
+      }
     },
     "manage": {
       "collectionsTitle": "Collections",

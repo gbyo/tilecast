@@ -1,14 +1,13 @@
 {
   "count": {
-    "items_other": "{{count}} 个项目"
+    "items_other": "{{count}} 个项目",
+    "playlists_other": "{{count}} 个播放列表"
   },
   "units": {
     "secondsShort": "秒"
   },
   "library": {
     "title": "播放列表",
-    "noDescription": "无描述",
-    "subtitle": "查找、预览并整理屏幕的全屏播放内容。",
     "loadError": "无法加载播放列表。",
     "create": "创建播放列表",
     "searchLabel": "搜索播放列表",
@@ -25,13 +24,8 @@
     "noMatchTitle": "没有匹配的播放列表",
     "noMatchDescription": "请尝试其他搜索或清除播放列表筛选条件。",
     "clearFilters": "清除筛选条件",
-    "openPlaylist": "打开 {{name}}",
-    "tagDrivenBadge": "标签驱动的播放列表",
-    "revision": "版本 {{revision}}",
     "status": {
-      "empty": "空",
-      "tag": "标签驱动",
-      "standard": "标准"
+      "tag": "标签驱动"
     },
     "filters": {
       "all": "所有播放列表",
@@ -58,7 +52,13 @@
       "open": "打开播放列表",
       "duplicate": "复制"
     },
-    "actionsFor": "{{name}}的操作"
+    "actionsFor": "{{name}}的操作",
+    "columns": {
+      "name": "名称",
+      "items": "项目",
+      "updated": "更新时间",
+      "actions": "操作"
+    }
   },
   "preview": {
     "preparingWidget": "正在准备小组件…",

@@ -711,7 +711,7 @@ describe("Media library toolbar", () => {
       await openFilters(user);
       await user.click(screen.getByRole("radio", { name: "Ready" }));
       await user.click(screen.getByRole("button", { name: "Done" }));
-      await user.click(screen.getByRole("button", { name: "Archive" }));
+      await user.click(screen.getByRole("tab", { name: "Archive" }));
 
       await waitFor(() => expect(lastParams().get("archived")).toBe("true"));
       expect(lastParams().get("type")).toBe("image");
