@@ -115,14 +115,19 @@ fn next_availability_transition(document: &Value, now_ms: i64) -> Result<Option<
 /// This screen's panel of a Span canvas, or `None` for a Mirror screen.
 pub use player_core::span_viewport;
 
-/// Everything in `document` this renderer cannot safely provide. An empty
-/// list means compatible. The host prepares against the installed release;
-/// the connected renderer's support is checked at activation.
-pub fn incompatibilities(document: &Value, assets: &[ManifestAsset]) -> Vec<Incompatibility> {
+/// Everything in `document` a renderer with `features` cannot safely
+/// provide. An empty list means compatible. The host prepares against the
+/// installed release; the connected renderer's support is checked at
+/// activation.
+pub fn incompatibilities(
+    document: &Value,
+    assets: &[ManifestAsset],
+    features: crate::host::RendererFeatures,
+) -> Vec<Incompatibility> {
     player_core::manifest_incompatibilities(
         document,
         assets,
-        player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile()),
+        player_core::CompatibilityProfiles::Packaged(&crate::renderer_adapter::packaged_profile(features)),
     )
 }
 
@@ -689,6 +694,10 @@ impl<'a> Projector<'a> {
 mod tests {
     use super::*;
 
+    /// The Windows host: every optional feature.
+    const FULL: crate::host::RendererFeatures =
+        crate::host::RendererFeatures { remote_web: true, external_frames: true };
+
     fn website_native() -> NativeManifest {
         NativeManifest {
             digest: player_types::Sha256Digest::from_bytes([7; 32]),
@@ -708,6 +717,18 @@ mod tests {
             required_bundles: Vec::new(),
             required_frames: Vec::new(),
         }
+    }
+
+    #[test]
+    fn website_playlist_requires_remote_web() {
+        let mut native = website_native();
+        native.document["playlists"] = serde_json::json!([{"items": [{"assetType": "website", "assetId": "site-1"}]}]);
+        assert!(matches!(
+            incompatibilities(&native.document, &native.assets, crate::host::RendererFeatures::BASE).as_slice(),
+            [Incompatibility::ContentType(kind)] if kind == "website"
+        ));
+        let remote_web = crate::host::RendererFeatures { remote_web: true, external_frames: false };
+        assert!(incompatibilities(&native.document, &native.assets, remote_web).is_empty());
     }
 
     #[test]
@@ -742,7 +763,7 @@ mod tests {
         assert_eq!(native.required_frames.len(), 1);
         assert_eq!(native.required_frames[0].kind, player_types::frames::FrameKind::ExternalPlugin);
         assert!(aliases.is_empty() && content.is_empty());
-        assert!(incompatibilities(&native.document, &native.assets).is_empty());
+        assert!(incompatibilities(&native.document, &native.assets, crate::host::RendererFeatures::BASE).is_empty());
     }
 
     #[test]
@@ -758,7 +779,7 @@ mod tests {
         let (forwarded, aliases, content) = Projector::new(&native).plugins().expect("state channel");
         assert_eq!(forwarded, vec![entry]);
         assert!(aliases.is_empty() && content.is_empty());
-        assert!(incompatibilities(&native.document, &native.assets).is_empty());
+        assert!(incompatibilities(&native.document, &native.assets, crate::host::RendererFeatures::BASE).is_empty());
     }
 
     #[test]
@@ -853,11 +874,11 @@ mod tests {
                 .expect("corpus");
         let conformance = &corpus["hostConformance"];
         for case in conformance["acceptedByEveryNativeHost"].as_array().expect("accepted") {
-            assert_eq!(incompatibilities(&case["document"], &[]), vec![], "{}", case["name"]);
+            assert_eq!(incompatibilities(&case["document"], &[], FULL), vec![], "{}", case["name"]);
         }
         for case in conformance["rejectedByEveryNativeHost"].as_array().expect("rejected") {
             let codes: Vec<&str> =
-                incompatibilities(&case["document"], &[]).iter().map(Incompatibility::code).collect();
+                incompatibilities(&case["document"], &[], FULL).iter().map(Incompatibility::code).collect();
             let expected: Vec<&str> =
                 case["expect"].as_array().expect("expect").iter().filter_map(|pair| pair[0].as_str()).collect();
             assert_eq!(codes, expected, "{}", case["name"]);

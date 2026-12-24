@@ -183,21 +183,34 @@ pub fn frame_response_headers(size_bytes: u64) -> String {
 }
 
 pub fn frame_response_headers_for(size_bytes: u64, kind: player_types::frames::FrameKind) -> String {
-    frame_headers(size_bytes, kind.response_policy())
+    header_block(&frame_headers(size_bytes, kind))
+}
+
+/// The frame response headers as name/value pairs, in their fixed order.
+pub fn frame_headers(size_bytes: u64, kind: player_types::frames::FrameKind) -> Vec<(&'static str, String)> {
+    policy_headers(size_bytes, kind.response_policy())
 }
 
 /// Conformance only: the frame headers with the weakened policy of a
 /// positive-control frame ([`crate::ui::ConformanceUi::control_frame_policies`]).
 /// `None` for a policy that could break out of its header line.
-pub fn control_frame_response_headers(size_bytes: u64, policy: &str) -> Option<String> {
-    (!policy.is_empty() && !policy.contains(['\r', '\n', '\0'])).then(|| frame_headers(size_bytes, policy))
+pub fn control_frame_headers(size_bytes: u64, policy: &str) -> Option<Vec<(&'static str, String)>> {
+    (!policy.is_empty() && !policy.contains(['\r', '\n', '\0'])).then(|| policy_headers(size_bytes, policy))
 }
 
-fn frame_headers(size_bytes: u64, policy: &str) -> String {
-    format!(
-        "Content-Type: {}\r\nContent-Length: {size_bytes}\r\nContent-Security-Policy: {policy}\r\nX-Content-Type-Options: nosniff\r\nAccept-Ranges: none\r\nCache-Control: no-store\r\n",
-        player_types::frames::FRAME_MIME_TYPE,
-    )
+fn policy_headers(size_bytes: u64, policy: &str) -> Vec<(&'static str, String)> {
+    vec![
+        ("Content-Type", player_types::frames::FRAME_MIME_TYPE.to_owned()),
+        ("Content-Length", size_bytes.to_string()),
+        ("Content-Security-Policy", policy.to_owned()),
+        ("X-Content-Type-Options", "nosniff".to_owned()),
+        ("Accept-Ranges", "none".to_owned()),
+        ("Cache-Control", "no-store".to_owned()),
+    ]
+}
+
+fn header_block(headers: &[(&'static str, String)]) -> String {
+    headers.iter().map(|(name, value)| format!("{name}: {value}\r\n")).collect()
 }
 
 /// Whether a resource-request initiator is the trusted Runtime origin.
@@ -398,12 +411,18 @@ mod tests {
 
     #[test]
     fn control_frame_headers_refuse_header_breaks() {
-        let headers = control_frame_response_headers(7, "sandbox allow-scripts; img-src http:").expect("valid");
-        assert!(headers.contains("Content-Security-Policy: sandbox allow-scripts; img-src http:\r\n"), "{headers}");
-        assert!(control_frame_response_headers(7, "a\r\nSet-Cookie: x").is_none());
-        assert!(control_frame_response_headers(7, "").is_none());
+        let headers = control_frame_headers(7, "sandbox allow-scripts; img-src http:").expect("valid");
+        assert!(
+            headers.contains(&("Content-Security-Policy", "sandbox allow-scripts; img-src http:".to_owned())),
+            "{headers:?}"
+        );
+        assert!(control_frame_headers(7, "a\r\nSet-Cookie: x").is_none());
+        assert!(control_frame_headers(7, "").is_none());
         // Production headers are unchanged by the control path.
-        assert_eq!(frame_response_headers(7), frame_headers(7, player_types::frames::FRAME_RESPONSE_POLICY));
+        assert_eq!(
+            frame_response_headers(7),
+            header_block(&policy_headers(7, player_types::frames::FRAME_RESPONSE_POLICY))
+        );
     }
 
     #[test]

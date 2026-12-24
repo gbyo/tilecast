@@ -145,6 +145,14 @@ impl MediaRegistry {
         }
     }
 
+    /// Retires the old document's grants before a reload in the same view.
+    pub fn reload_renderer(&mut self, session: uuid::Uuid) {
+        if self.renderer.is_some_and(|renderer| renderer.session == session) {
+            self.generations.clear();
+            self.grants.clear();
+        }
+    }
+
     /// Reuse only active grants for this exact renderer and generation.
     pub fn active_grants(
         &self,
