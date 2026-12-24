@@ -24,6 +24,7 @@ import { Spinner } from "@tilecast/studio/ui/spinner";
 import { SubmissionEditor } from "./forms/SubmissionEditor";
 import { canSubmitToForm } from "./forms/capabilities";
 import { stateLabel, stateTone } from "./forms/formStatus";
+import { submitsToScreens } from "./forms/workflowModel";
 import type { FormRecord } from "./types";
 import type { ReactNode } from "react";
 import {
@@ -382,7 +383,11 @@ export function FormPortalDetailPage() {
 
       {justSubmitted && (
         <PortalNotice variant="success" title={t("portal.detail.sentTitle")}>
-          {t("portal.detail.sentBody")}
+          {t(
+            submitsToScreens(detail.workflow)
+              ? "portal.detail.sentLiveBody"
+              : "portal.detail.sentBody",
+          )}
         </PortalNotice>
       )}
 

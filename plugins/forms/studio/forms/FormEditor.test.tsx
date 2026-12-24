@@ -398,7 +398,7 @@ describe("saving", () => {
     );
     const { router, user } = open();
     await user.type(await screen.findByLabelText("Form title"), "!");
-    await user.click(screen.getByRole("tab", { name: "Workflow" }));
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
     await waitFor(
       () => expect(screen.getByRole("status")).toHaveTextContent("Not saved"),
       { timeout: 3000 },

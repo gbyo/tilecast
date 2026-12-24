@@ -12,26 +12,30 @@ import {
 import { formsApi } from "../api";
 import en from "../locales/en.json";
 import type { FormDataSource } from "../types";
-import { AccessPanel } from "./AccessPanel";
 import { canManageForm, canReviewForm, canViewResponses } from "./capabilities";
 import { reviewStates } from "./formStatus";
 import { OutputsPanel } from "./OutputsPanel";
 import { ResponsesTab } from "./ResponsesTab";
+import { SettingsTab } from "./SettingsTab";
 import { ViewsEditor } from "./ViewsEditor";
-import { WorkflowEditor } from "./WorkflowEditor";
 
 const TAB_LABELS = {
   form: "detail.tabs.form",
   responses: "detail.tabs.responses",
-  workflow: "detail.tabs.workflow",
   views: "detail.tabs.views",
   outputs: "detail.tabs.outputs",
-  access: "detail.tabs.access",
+  settings: "detail.tabs.settings",
 } as const;
 
 type TabValue = keyof typeof TAB_LABELS;
 
 const TABS = Object.keys(TAB_LABELS) as TabValue[];
+
+/** Tabs that are part of Settings now. Their links still open the right one. */
+const MOVED_TABS: Record<string, TabValue | undefined> = {
+  workflow: "settings",
+  access: "settings",
+};
 
 const isTab = (value: string | null): value is TabValue =>
   TABS.some((tab) => tab === value);
@@ -57,15 +61,17 @@ export function FormTabs({
   const permitted: Record<TabValue, boolean> = {
     form: true,
     responses: canViewAll,
-    workflow: canManage,
     views: canManage,
     outputs: canViewAll,
-    access: canManage,
+    settings: canManage,
   };
 
   const recordParam = searchParams.get("record");
   const tabParam = searchParams.get("tab");
-  const requested = recordParam && canViewAll ? "responses" : tabParam;
+  const requested =
+    recordParam && canViewAll
+      ? "responses"
+      : ((tabParam && MOVED_TABS[tabParam]) ?? tabParam);
   const activeTab =
     form && isTab(requested) && permitted[requested] ? requested : "form";
 
@@ -134,14 +140,12 @@ export function FormTabs({
           questions
         ) : activeTab === "responses" ? (
           <ResponsesTab form={form} csrf={csrf} />
-        ) : activeTab === "workflow" ? (
-          <WorkflowEditor form={form} csrf={csrf} />
         ) : activeTab === "views" ? (
           <ViewsEditor form={form} csrf={csrf} />
         ) : activeTab === "outputs" ? (
           <OutputsPanel form={form} csrf={csrf} canManage={canManage} />
         ) : (
-          <AccessPanel form={form} csrf={csrf} />
+          <SettingsTab form={form} csrf={csrf} />
         )}
       </TabsContent>
     </Tabs>

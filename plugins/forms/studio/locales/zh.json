@@ -389,84 +389,6 @@
     "removeLabel": "移除 {{label}}",
     "copyName": "{{name}}（副本）"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "提交"
-      },
-      "review": {
-        "label": "审核"
-      },
-      "approve": {
-        "label": "批准"
-      },
-      "manage": {
-        "label": "管理"
-      },
-      "viewAll": {
-        "label": "查看全部"
-      },
-      "viewOwn": {
-        "label": "查看自己的"
-      }
-    },
-    "leaveTitle": "不保存就离开？",
-    "leaveBody": "工作流有未保存的更改。",
-    "notSaved": "工作流未保存",
-    "saveFallback": "无法保存工作流。",
-    "fixBefore": "保存前请修正这些问题",
-    "statesSection": "状态",
-    "statesTitle": "状态",
-    "addState": "添加状态",
-    "stateLabel": "标签",
-    "stateKey": "键",
-    "lockedHint": "正在使用 — 已锁定",
-    "keyHint": "小写、稳定",
-    "stateRecords_other": "{{count}} 条记录",
-    "initialOption": "初始",
-    "eligibleOption": "可输出",
-    "terminalOption": "终止",
-    "moveUp": "上移 {{label}}",
-    "moveDown": "下移 {{label}}",
-    "deleteState": "删除 {{label}}",
-    "deleteLockedTitle": "被记录引用",
-    "deleteTitle": "删除状态",
-    "newStateLabel": "新状态",
-    "transitionsSection": "状态转换",
-    "transitionsTitle": "状态转换",
-    "addTransition": "添加转换",
-    "colFrom": "从",
-    "colTo": "到",
-    "colLabel": "标签",
-    "colCapability": "所需权限",
-    "fromStateLabel": "起始状态",
-    "toStateLabel": "目标状态",
-    "capabilityLabel": "所需权限",
-    "moveTransitionUp": "上移转换",
-    "moveTransitionDown": "下移转换",
-    "removeTransition": "移除转换 {{label}}",
-    "newTransitionLabel": "新转换",
-    "impactTitle": "此更改会影响输出或提交路径",
-    "reviewAgain": "重新审核",
-    "saveAnyway": "仍然保存",
-    "saveWorkflow": "保存工作流",
-    "validation": {
-      "noStates": "至少添加一个状态。",
-      "invalidStateKey": "状态键“{{key}}”无效（仅限小写字母、数字和下划线）。",
-      "emptyKey": "（空）",
-      "duplicateStateKey": "状态键“{{key}}”重复。",
-      "stateNeedsLabel": "每个状态都需要标签。",
-      "exactlyOneInitial": "必须且只能有一个初始状态。",
-      "needEligible": "至少一个状态必须可输出。",
-      "badReference": "每个转换都必须引用现有状态。",
-      "duplicateTransition": "转换 {{from}} → {{to}} 重复。"
-    },
-    "warnings": {
-      "lostEligible": "状态“{{key}}”不再可输出；其记录将离开屏幕显示。",
-      "gainedEligible": "状态“{{key}}”现在可输出；其记录可能显示在屏幕上。",
-      "submissionPaths": "提交路径已更改；这会影响提交者如何移动记录。"
-    }
-  },
   "validation": {
     "imageRequired": "{{label}}需要图片。",
     "required": "{{label}}为必填项。",
@@ -520,10 +442,9 @@
     "tabs": {
       "responses": "回复",
       "form": "问题",
-      "workflow": "工作流",
       "views": "视图",
       "outputs": "输出",
-      "access": "访问权限"
+      "settings": "设置"
     },
     "loading": "正在加载表单…",
     "unavailable": "表单不可用",
@@ -612,7 +533,8 @@
       "submissionsPages": "您的提交页面",
       "pagination": "第 {{page}} 页，共 {{totalPages}} 页 · 共 {{total}} 条",
       "updatedAt": "更新于 {{date}}",
-      "untitled": "无标题提交"
+      "untitled": "无标题提交",
+      "sentLiveBody": "您的提交已被接受。您可以在下方查看状态。"
     },
     "submission": {
       "loading": "正在加载…",
@@ -646,8 +568,7 @@
     "submissionUpdated": "提交已更新。",
     "attachmentUploaded": "附件已上传。",
     "attachmentRemoved": "附件已移除。",
-    "viewSaved": "表单视图已保存。",
-    "workflowSaved": "表单工作流已保存。"
+    "viewSaved": "表单视图已保存。"
   },
   "templates": {
     "blank": {
@@ -727,6 +648,129 @@
       "from": "来自",
       "status": "状态",
       "received": "收到时间"
+    }
+  },
+  "settings": {
+    "review": {
+      "title": "审核",
+      "description": "有人提交此表单后会发生什么。",
+      "approval": "每条回复都由人批准",
+      "approvalHint": "审核者批准后，回复即可使用。",
+      "direct": "无需审核",
+      "directHint": "回复一经提交即可使用。",
+      "requestChanges": "审核者可以要求修改",
+      "requestChangesHint": "将回复连同备注退回给提交者。",
+      "requestChangesLabel": "要求修改",
+      "approvers_other": "{{count}} 人可以批准",
+      "others_other": "另外 {{count}} 人",
+      "waiting_other": "仍有 {{count}} 条回复等待决定。",
+      "openWaiting": "打开回复",
+      "custom": "此表单使用自己的步骤",
+      "path": "回复可供使用前的步骤",
+      "customize": "自定义步骤",
+      "saved": "审核设置已保存。",
+      "error": "审核设置未保存",
+      "directTitle": "关闭审核？",
+      "directBody": "新回复无需审核即可使用。",
+      "directEveryone": "所有拥有账户的人都可以提交此表单。",
+      "directWaiting_other": "目前等待中的 {{count}} 条回复仍需要决定。",
+      "directAction": "关闭审核"
+    },
+    "people": {
+      "title": "人员",
+      "description": "谁可以提交、审核和管理此表单。"
+    },
+    "steps": {
+      "title": "自定义步骤",
+      "description": "每条回复同一时间只有一个状态。按钮会将其移到下一个状态。",
+      "groups": {
+        "submitter": "在提交者处",
+        "submitterHint": "提交者可以编辑回复。",
+        "review": "等待审核",
+        "reviewHint": "在有人作出决定之前，回复会留在“审批”中。",
+        "screens": "可供使用",
+        "screensHint": "Widgets 和布局可以在回复的起止日期之间显示它。",
+        "closed": "已关闭",
+        "closedHint": "Widgets 和布局无法显示该回复。"
+      },
+      "who": {
+        "submit": "提交者",
+        "review": "任何审核者",
+        "approve": "批准者",
+        "manage": "管理者",
+        "viewAll": "可以查看所有回复的人",
+        "viewOwn": "可以查看自己回复的人"
+      },
+      "addStatus": "添加状态",
+      "addStatusTo": "向“{{group}}”添加状态",
+      "edit": "编辑 {{name}}",
+      "newStatus": "新状态",
+      "name": "状态名称",
+      "group": "回复所在位置",
+      "startsHere": "从这里开始",
+      "responses_other": "{{count}} 条回复",
+      "actionsFor": "{{name}} 的操作",
+      "startHere": "设为起点",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "delete": "删除状态",
+      "done": "完成",
+      "buttons": "按钮",
+      "noButtons": "没有按钮",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "添加按钮",
+      "buttonName": "按钮名称",
+      "buttonTo": "移到",
+      "buttonWho": "谁可以使用",
+      "removeButton": "移除按钮",
+      "newButton": "下一步",
+      "newSubmit": "提交",
+      "newApprove": "批准",
+      "expiredHint": "回复的结束日期过后会移到这里。",
+      "showInView": "在“{{view}}”视图中显示",
+      "keepInitial": "新回复从这里开始，因此无法删除此状态。",
+      "keepRecords_other": "有 {{count}} 条回复处于此状态，因此无法删除。",
+      "keepView": "有视图使用此状态（{{views}}），因此无法删除。",
+      "useStandard": "使用标准步骤",
+      "problems": {
+        "noName": "请输入名称。",
+        "noSubmit": "请为提交者添加按钮，以便其编辑并发送回复。",
+        "noButtonName": "请为每个按钮输入名称。",
+        "sameTarget": "两个按钮指向同一状态。",
+        "noScreens": "请至少在“可供使用”中添加一个状态。"
+      },
+      "warnings": {
+        "stuck": "回复会停在这里。请添加按钮让其继续。",
+        "unreachable": "没有按钮指向这里。",
+        "noView": "没有视图显示此状态。"
+      },
+      "unsaved": "有未保存的更改",
+      "save": "保存步骤",
+      "saved": "步骤已保存。",
+      "error": "步骤未保存",
+      "viewError": "步骤已保存，但视图未保存",
+      "viewErrorBody": "请在“视图”标签页中将新状态添加到视图。",
+      "leaveTitle": "不保存就离开？",
+      "leaveBody": "您对步骤的更改尚未保存。",
+      "confirmTitle": "保存这些步骤？",
+      "confirmAction": "保存步骤",
+      "effects": {
+        "leaves_other": "{{count}} 条“{{status}}”回复将不再可供使用。",
+        "enters_other": "{{count}} 条“{{status}}”回复将可供使用。"
+      },
+      "standard": {
+        "draft": "草稿",
+        "submitted": "已提交",
+        "changesRequested": "已要求修改",
+        "approved": "已批准",
+        "rejected": "已拒绝",
+        "expired": "已过期",
+        "submit": "提交",
+        "resubmit": "重新提交",
+        "approve": "批准",
+        "reject": "拒绝",
+        "expire": "设为过期"
+      }
     }
   }
 }

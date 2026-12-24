@@ -174,10 +174,9 @@ describe("Form tabs — capability visibility and normalization", () => {
     for (const label of [
       "Questions",
       "Responses",
-      "Workflow",
       "Views",
       "Outputs",
-      "Access",
+      "Settings",
     ]) {
       expect(
         await screen.findByRole("tab", { name: label }),
@@ -196,17 +195,14 @@ describe("Form tabs — capability visibility and normalization", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Outputs" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("tab", { name: "Workflow" }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole("tab", { name: "Views" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("tab", { name: "Access" }),
+      screen.queryByRole("tab", { name: "Settings" }),
     ).not.toBeInTheDocument();
-    // The Workflow editor never renders for an unauthorized deep link.
+    // Settings never render for an unauthorized deep link.
     expect(
-      screen.queryByRole("button", { name: "Add state" }),
+      screen.queryByRole("link", { name: "Customize steps" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toBe("?tab=form"));
   });
@@ -224,40 +220,34 @@ describe("Form tabs — capability visibility and normalization", () => {
   });
 });
 
-describe("Workflow tab", () => {
-  it("locks the key and deletion for states referenced by records", async () => {
+describe("Settings tab", () => {
+  it.each(["workflow", "access"])("opens for an old %s link", async (tab) => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
-    renderPage("/plugins/forms/f1?tab=workflow");
-
-    // The used "draft" state (recordCount 2, removable false) has a locked key and delete control.
-    // Hidden select inputs mirror option values, so name the visible key field
-    // rather than matching on its value alone.
-    const keyInputs = await screen.findAllByRole("textbox", { name: "Key" });
-    const draftKey = keyInputs.find(
-      (input) => (input as HTMLInputElement).value === "draft",
-    );
-    expect(draftKey).toBeDefined();
-    expect(draftKey).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete Draft" })).toBeDisabled();
-    // An unused state remains editable/removable.
+    vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([]);
+    const router = renderPage(`/plugins/forms/f1?tab=${tab}`);
     expect(
-      screen.getByRole("button", { name: "Delete Submitted" }),
-    ).toBeEnabled();
+      await screen.findByRole("tab", { name: "Settings", selected: true }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?tab=settings"),
+    );
   });
 
   it.each([
     ["pathname", "/somewhere-else"],
     ["query string", "/plugins/forms/f1?tab=views"],
-    ["hash", "/plugins/forms/f1?tab=workflow#transitions"],
+    ["hash", "/plugins/forms/f1?tab=settings&steps=edit#buttons"],
   ])(
-    "blocks %s navigation and keeps beforeunload while dirty",
+    "blocks %s navigation and keeps beforeunload while steps are unsaved",
     async (_kind, target) => {
       vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
       const user = userEvent.setup();
-      const router = renderPage("/plugins/forms/f1?tab=workflow");
+      const router = renderPage("/plugins/forms/f1?tab=settings&steps=edit");
 
-      const labels = await screen.findAllByLabelText("Label");
-      await user.type(labels[0]!, " changed");
+      await user.click(
+        await screen.findByRole("button", { name: "Edit Draft" }),
+      );
+      await user.type(screen.getByLabelText("Status name"), " changed");
       const unload = new Event("beforeunload", { cancelable: true });
       window.dispatchEvent(unload);
       expect(unload.defaultPrevented).toBe(true);
@@ -317,7 +307,7 @@ describe("Views tab", () => {
 
   it.each([
     ["pathname", "/somewhere-else"],
-    ["query string", "/plugins/forms/f1?tab=workflow"],
+    ["query string", "/plugins/forms/f1?tab=settings"],
     ["hash", "/plugins/forms/f1?tab=views#preview"],
   ])(
     "blocks %s navigation and keeps beforeunload while dirty",
@@ -377,7 +367,7 @@ describe("Outputs tab", () => {
   });
 });
 
-describe("Access tab", () => {
+describe("People", () => {
   it("locks the creator and replaces a user's grants", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([
@@ -413,7 +403,7 @@ describe("Access tab", () => {
       .spyOn(formsApi, "replaceFormGrants")
       .mockResolvedValue([]);
     const user = userEvent.setup();
-    renderPage("/plugins/forms/f1?tab=access");
+    renderPage("/plugins/forms/f1?tab=settings");
 
     // The creator is an unremovable manager (no Edit control).
     expect(await screen.findByText("Manager (creator)")).toBeInTheDocument();

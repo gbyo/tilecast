@@ -25,9 +25,39 @@ To reorder questions, drag a question by its handle or use **Move** in its **…
 
 To copy or remove a form, open the **…** menu next to it and select **Duplicate** or **Delete form**. A copy has the same questions, review steps, and Views, but no responses. You cannot delete a form that a Widget or Layout uses.
 
-## Review steps and versions
+## Choose how responses are reviewed
 
-The default workflow includes draft, submitted, changes requested, approved, rejected, and expired states.
+A form's **Settings** tab decides what happens after someone submits it:
+
+- **Someone approves each response**: a response is ready to use after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
+- **No review needed**: a response is ready to use as soon as it is submitted. Responses that already wait for review still need a decision.
+
+A response that is ready to use shows only where you add the form's View to a Widget or Layout.
+
+A change applies at once. Under **People**, choose who can submit, review, approve, and manage the form.
+
+:::caution
+If everyone with an account can submit to the form, **No review needed** lets any of them add content to the Widgets and Layouts that use it.
+:::
+
+### Customize the steps
+
+Select **Customize steps** to rename a status or to add steps, such as a second approval. A response has one status at a time, and each status is in one of four groups:
+
+| Group                  | What it means                                                |
+| ---------------------- | ------------------------------------------------------------ |
+| **With the submitter** | The submitter can edit the response.                         |
+| **Waiting for review** | The response is in **Approvals** until someone decides.      |
+| **Ready to use**       | Widgets and Layouts can show the response between its dates. |
+| **Closed**             | Widgets and Layouts cannot show the response.                |
+
+1. Select a status to change its name, its group, or its buttons. A button moves a response to another status. For each one, choose its name, where it leads, and who can use it.
+2. Select **Add status** next to a group to add a status there. For a new status in **Ready to use**, keep **Show in the … View** on, or no View shows its responses.
+3. Select **Save steps**. If responses would start or stop being ready to use, Studio says how many and asks you to confirm.
+
+You cannot delete a status that responses have or that a View uses. A form with its own steps shows **Use the standard steps** in the step editor when it can go back to them.
+
+## Form versions
 
 Publishing a new form version does not rewrite older submissions. Existing records keep the form version they were created with.
 
@@ -49,7 +79,7 @@ A Form View chooses which records and fields can be used by Tilecast content.
 
 A View with no fields selected includes every field, up to 16, and picks up new fields when you publish the form. The **Approved** View starts this way.
 
-A response with a **Display from** date appears on screens from that time. It leaves screens at its **Expires at** time, unless its status is **Expired**, that status is ready for screens, and the View includes it.
+A View includes a response from its **Display from** date until its **Expires at** time. A response with the **Expired** status stays in a View that includes that status, if the status is in the **Ready to use** group.
 
 Approved records can then feed Widgets and Layouts like other structured data in Tilecast.
 
