@@ -62,106 +62,131 @@
   },
   "builder": {
     "actions": {
+      "move": "Verplaatsen",
       "moveUp": "Ga omhoog",
       "moveDown": "Ga naar beneden",
       "moveTop": "Ga naar boven",
       "moveBottom": "Verplaats naar beneden",
-      "deleteField": "Veld verwijderen",
-      "move": "Verplaatsen"
+      "duplicate": "Dupliceren",
+      "deleteQuestion": "Vraag verwijderen"
     },
     "row": {
-      "editField": "Bewerk {{name}}",
-      "actionsFor": "Acties voor {{name}}"
+      "edit": "{{name}} bewerken, {{type}}",
+      "editRequired": "{{name}} bewerken, {{type}}, verplicht",
+      "actionsFor": "Acties voor {{name}}",
+      "reorder": "{{name}} verplaatsen",
+      "reorderHint": "Sleep om te verplaatsen",
+      "duplicate": "{{name}} dupliceren",
+      "delete": "{{name}} verwijderen"
     },
-    "fieldsPanel": "Formuliervelden",
-    "emptyFields": "Nog geen velden. Voeg de eerste hieronder toe.",
-    "previewPanel": "Formuliervoorbeeld",
-    "formTitle": "Titel van formulier",
-    "formDescription": "Formulierbeschrijving",
-    "inspectorPanel": "Lokale instellingen",
-    "inspectorEyebrow": "Inspecteur",
-    "inspectorEmpty": "Selecteer een veld om de instellingen ervan te bewerken.",
+    "question": {
+      "label": "Vraag",
+      "heading": "Kop",
+      "text": "Tekst",
+      "textPlaceholder": "Schrijf je instructies",
+      "untitled": "Naamloze vraag",
+      "type": "Type: {{type}}",
+      "moreSettings": "Meer instellingen"
+    },
+    "types": {
+      "title": "Vraagtypen",
+      "search": "Vraagtypen zoeken",
+      "none": "Geen passende typen.",
+      "questions": "Vragen",
+      "layout": "Opmaak"
+    },
+    "problems": {
+      "summary": "Corrigeer eerst de gemarkeerde vraag.",
+      "sameOption": "Twee opties zijn hetzelfde.",
+      "range": "Het minimum is hoger dan het maximum.",
+      "length": "De minimale lengte is groter dan de maximale lengte."
+    },
+    "preview": {
+      "open": "Voorbeeld",
+      "title": "Voorbeeld",
+      "body": "Dit zien indieners. Antwoorden die je hier invult, worden niet opgeslagen."
+    },
+    "state": {
+      "published": "Gepubliceerd",
+      "changed": "Niet-gepubliceerde wijzigingen"
+    },
     "status": {
       "saving": "Opslaan…",
-      "saveFailed": "Opslaan mislukt",
-      "unsaved": "Niet-opgeslagen wijzigingen",
+      "saveFailed": "Niet opgeslagen",
       "saved": "Opgeslagen"
     },
-    "saveDraft": "Concept opslaan",
-    "publish": "Publiceren",
+    "questionList": "Vragen",
+    "addQuestion": "Vraag toevoegen",
+    "empty": "Nog geen vragen",
+    "emptyHint": "Voeg een vraag toe om je formulier te beginnen.",
+    "limit": "Een formulier kan maximaal {{max}} vragen hebben.",
+    "deleted": "{{name}} verwijderd.",
+    "undo": "Ongedaan maken",
+    "formTitle": "Titel van formulier",
+    "formDescription": "Formulierbeschrijving",
+    "descriptionPlaceholder": "Beschrijving (optioneel)",
     "leave": {
-      "title": "Vertrekken zonder te sparen?",
-      "body": "U heeft niet-opgeslagen wijzigingen in dit formulier. Als je nu weggaat, worden ze weggegooid."
+      "title": "Weggaan zonder op te slaan?",
+      "body": "Sommige wijzigingen in dit formulier konden niet worden opgeslagen. Als je nu weggaat, gaan ze verloren."
     },
     "draftError": "Concept niet opgeslagen",
     "draftFallback": "Kan het concept niet opslaan.",
-    "publishTitle": "Een nieuwe revisie publiceren?",
-    "publishBody": "Door te publiceren ontstaat er een nieuwe, onveranderlijke revisie. Bestaande inzendingen blijven gebonden aan de revisie waarvoor ze zijn gemaakt.",
-    "publishConfirm": "Revisie publiceren",
-    "publishConflict": "Elders veranderde de vorm. Herlaad en probeer het opnieuw.",
-    "publishFallback": "Kan niet publiceren.",
-    "layout": {
-      "group": "Formuliervelden, voorbeeld en infovenster",
-      "fields": "Formuliervelden",
-      "resizeFieldsPreview": "Wijzig het formaat van velden en voorbeeldvensters",
-      "preview": "Formuliervoorbeeld",
-      "resizePreviewInspector": "Formaat van voorbeeld- en infovensters wijzigen",
-      "inspector": "Lokale instellingen"
-    }
+    "retrySave": "Opnieuw proberen",
+    "publish": "Publiceren",
+    "publishTitle": "Dit formulier publiceren?",
+    "publishBody": "Mensen met toegang kunnen het dan indienen. Je kiest ze op het tabblad Toegang.",
+    "publishAgainTitle": "Je wijzigingen publiceren?",
+    "publishAgainBody": "Indieners zien de nieuwe versie. Reacties die je al hebt, veranderen niet.",
+    "publishFallback": "Kan het formulier niet publiceren"
   },
   "fieldEditor": {
-    "publishedTitle": "Gepubliceerd veld",
-    "publishedWithType": "Dit veld maakt deel uit van het gepubliceerde formulier, dus de sleutel en het uitvoertype zijn vergrendeld om Widgets en opgeslagen weergaven te laten werken. U kunt het label, de helptekst, de validatie en de bestelling nog steeds bewerken.",
-    "publishedBase": "Dit veld maakt deel uit van het gepubliceerde formulier, dus de sleutel ervan is vergrendeld om Widgets en opgeslagen weergaven te laten werken. U kunt het label, de helptekst, de validatie en de bestelling nog steeds bewerken.",
-    "label": "Label",
+    "options": "Opties",
+    "addOption": "Optie toevoegen",
+    "removeOption": "{{name}} verwijderen",
+    "optionLabel": "Optie {{n}}",
+    "optionValue": "Opgeslagen waarde voor optie {{n}}",
+    "storedValues": "Opgeslagen waarden",
+    "storedValuesHint": "Weergaven en Widgets gebruiken deze waarden. Normaal zijn ze gelijk aan de opties.",
     "key": "Veldsleutel",
-    "keyHint": "Stabiele identificatie gebruikt door Widgets en weergaven.",
-    "type": "Veldtype",
+    "keyHint": "Weergaven en Widgets gebruiken deze naam om het antwoord te vinden.",
+    "keyLocked": "Het gepubliceerde formulier of een weergave gebruikt deze sleutel, dus die kan niet veranderen.",
     "help": "Help-tekst",
-    "helpHint": "Getoond onder het veld.",
     "required": "Vereist",
-    "defaultValue": "Standaardwaarde",
+    "defaultValue": "Standaardantwoord",
+    "noDefault": "Geen",
+    "startsChecked": "Standaard aangevinkt",
     "minimum": "Minimaal",
     "maximum": "Maximaal",
     "minLength": "Minimale lengte",
-    "maxLength": "Maximale lengte",
-    "options": "Opties",
-    "remove": "Verwijderen",
-    "addOption": "Optie toevoegen",
-    "optionLabel": "Optie {{n}}-label",
-    "optionValue": "Optie {{n}}-waarde",
-    "newOptionLabel": "Optie {{index}}"
-  },
-  "palette": {
-    "title": "Voeg een veld toe"
+    "maxLength": "Maximale lengte"
   },
   "controls": {
     "shortText": {
-      "label": "Korte tekst",
-      "description": "Eén enkele regel tekst."
+      "label": "Kort antwoord",
+      "description": "Eén regel tekst."
     },
     "longText": {
-      "label": "Lange tekst",
-      "description": "Een alinea van meerdere regels."
+      "label": "Alinea",
+      "description": "Meerdere regels tekst."
     },
     "number": {
-      "label": "Nummer",
-      "description": "Een decimaal getal."
+      "label": "Getal",
+      "description": "Een getal, met of zonder decimalen."
     },
     "integer": {
       "label": "Geheel getal",
-      "description": "Een heel getal."
+      "description": "Een getal zonder decimalen."
     },
     "boolean": {
-      "label": "Ja / nee",
-      "description": "Een selectievakje-schakelaar."
+      "label": "Selectievakje",
+      "description": "Ja of nee."
     },
     "select": {
-      "label": "Selecteer",
+      "label": "Kies er één",
       "description": "Kies één optie."
     },
     "multiSelect": {
-      "label": "Meervoudig selecteren",
+      "label": "Kies er meer",
       "description": "Kies een of meer opties."
     },
     "date": {
@@ -169,31 +194,28 @@
       "description": "Een kalenderdatum."
     },
     "datetime": {
-      "label": "Datum & tijd",
+      "label": "Datum en tijd",
       "description": "Een date met een tijd."
     },
     "url": {
-      "label": "URL",
+      "label": "Link",
       "description": "Een weblink."
     },
     "image": {
-      "label": "Afbeelding uploaden",
+      "label": "Foto",
       "description": "Een geüploade afbeelding."
     },
     "section": {
-      "label": "Sectiekop",
-      "description": "Een kop naar groepsvelden."
+      "label": "Kop",
+      "description": "Een titel voor een groep vragen."
     },
     "helpText": {
-      "label": "Help-tekst",
-      "description": "Begeleiding voor indieners."
+      "label": "Tekst",
+      "description": "Instructies voor wie het formulier invult."
     }
   },
   "defaults": {
-    "sectionLabel": "Sectie",
-    "helpTextLabel": "Help-tekst",
-    "optionLabel": "Optie {{n}}",
-    "titleLabel": "Titel"
+    "optionLabel": "Optie {{n}}"
   },
   "renderer": {
     "empty": "Dit formulier heeft nog geen velden.",
@@ -454,7 +476,7 @@
     "dateInvalid": "{{label}} moet een datum zijn.",
     "keyPattern": "Sleutels moeten beginnen met een letter en mogen alleen letters, cijfers en onderstrepingstekens bevatten.",
     "keyReserved": "\"{{key}}\" is een gereserveerde sleutel.",
-    "keyTaken": "Een ander veld gebruikt deze sleutel al."
+    "keyTaken": "Een andere vraag gebruikt deze sleutel al."
   },
   "outputFields": {
     "synthetic": {
@@ -479,21 +501,20 @@
     "breadcrumb": "Plug-ins",
     "title": "Formulieren",
     "subtitle": "Creëer formulieren, beheer reacties en maak goedgekeurde documenten beschikbaar voor bewegwijzering.",
-    "create": "Formulier maken",
+    "create": "Nieuw formulier",
     "loadError": "Kan formulieren niet laden",
     "loadFallback": "Formulieren konden niet worden geladen.",
     "empty": "Nog geen formulieren",
     "emptyCreate": "Maak een formulier om inzendingen te verzamelen.",
     "emptyDenied": "U heeft geen toegang tot formulieren.",
-    "publishedRevision": "Gepubliceerde revisie {{number}}",
-    "draft": "Diepgang",
+    "draft": "Concept",
     "noDescription": "Geen beschrijving",
-    "manage": "Beheer formulier"
+    "published": "Gepubliceerd"
   },
   "detail": {
     "tabs": {
       "responses": "Reacties",
-      "form": "Vorm",
+      "form": "Vragen",
       "workflow": "Werkstroom",
       "views": "Bekeken",
       "outputs": "Uitgangen",
@@ -502,7 +523,6 @@
     "loading": "Formulier laden…",
     "unavailable": "Formulier niet beschikbaar",
     "unavailableBody": "Dit formulier kon niet worden geladen.",
-    "pluginEyebrow": "Formulieren plug-in",
     "sectionsLabel": "Formulier secties",
     "filters": {
       "needsReview": "Moet worden beoordeeld",
@@ -555,60 +575,15 @@
     "saveDetails": "Bewaar gegevens",
     "readOnlyTitle": "Alleen-lezen",
     "readOnlyBody": "U kunt dit formulier bekijken, maar u heeft geen toestemming om het te bewerken.",
-    "publishedMeta": "Gepubliceerde revisie {{revision}} · {{date}}"
+    "publishedMeta": "Gepubliceerde revisie {{revision}} · {{date}}",
+    "editDetailsHint": "De naam en beschrijving in Studio. Indieners zien de titel van het formulier."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "Waar is dit formulier voor?",
-        "description": "De naam die wordt weergegeven in de Forms-plug-in en bij het selecteren van formulieruitvoer in Widgets.",
-        "label": "Formuliernaam"
-      },
-      "description": {
-        "title": "Beschrijf het doel",
-        "description": "Optioneel. Een korte opmerking voor andere Studio-auteurs over wat dit formulier verzamelt.",
-        "label": "Formulierbeschrijving"
-      },
-      "formTitle": {
-        "title": "Wat zien indieners als eerste?",
-        "description": "Optioneel. De titel die boven het formulier wordt weergegeven, is bestemd voor de persoon die het formulier invult.",
-        "label": "Naar de indiener gerichte titel"
-      },
-      "formDescription": {
-        "title": "Voeg richtlijnen toe voor indieners",
-        "description": "Optioneel. Korte instructies weergegeven onder de titel op het formulier zelf.",
-        "label": "Naar de indiener gerichte beschrijving"
-      }
-    },
-    "phasePurpose": "Doel",
-    "phaseDisplay": "Weergave",
-    "phaseReview": "Beoordeling",
-    "starterFieldLabel": "Titel",
-    "createFallback": "Kan het formulier niet maken.",
-    "nameRequired": "Er is een naam vereist.",
+    "title": "Nieuw formulier",
+    "subtitle": "Kies een beginpunt. Je kunt elke vraag aanpassen.",
+    "untitled": "Naamloos formulier",
     "deniedTitle": "Onvoldoende toegang",
-    "deniedBody": "U heeft geen toestemming om formulieren te maken.",
-    "reviewEyebrow": "Formulierenplug-in · Stap 3 van 3 · Review",
-    "reviewTitle": "Beoordeel en creëer",
-    "reviewBody": "Controleer de gegevens voordat u dit formulier maakt.",
-    "createErrorTitle": "Kan formulier niet maken",
-    "summaryName": "Formuliernaam",
-    "summaryPurpose": "Doel",
-    "summarySubmitterTitle": "Titel van indiener",
-    "summaryGuidance": "Begeleiding van indieners",
-    "starterTitle": "Er is een startersveld inbegrepen",
-    "starterBody": "Uw formulier begint met een verplicht veld “{{starterLabel}}” en blijft een concept totdat u het publiceert. Voeg uw velden toe in de builder en publiceer het formulier om inzendingen te ontvangen. Wie mag indienen en de beoordelingsregels worden na het maken geconfigureerd op de tabbladen Toegang en Workflow van de bouwer.",
-    "createButton": "Formulier maken",
-    "backToQuestions": "Terug naar vragen",
-    "backHint": "Keert terug naar begeleide creatie zonder uw antwoorden te verliezen.",
-    "stepHeader": "Formulierenplug-in · Stap {{step}} van 3 · {{phase}}",
-    "createTitle": "Maak een formulier",
-    "createSubtitle": "Verzamel inzendingen, keur ze goed en publiceer records naar Widgets.",
-    "progress": "Vraag {{index}} of {{total}}",
-    "navPrevious": "Vorige",
-    "navSkip": "Overslaan",
-    "navNext": "Volgende",
-    "navReview": "Beoordeling"
+    "deniedBody": "U heeft geen toestemming om formulieren te maken."
   },
   "portal": {
     "loadingIcon": "Laden",
@@ -703,9 +678,7 @@
     }
   },
   "toasts": {
-    "formCreated": "Formulier gemaakt.",
     "accessUpdated": "Formuliertoegang bijgewerkt.",
-    "draftSaved": "Formulierconcept opgeslagen.",
     "published": "Formulier gepubliceerd.",
     "outputsRebuilt": "Formulieruitvoer opnieuw opgebouwd.",
     "submissionUpdated": "Inzending bijgewerkt.",
@@ -714,5 +687,52 @@
     "attachmentRemoved": "Bijlage verwijderd.",
     "viewSaved": "Formulierweergave opgeslagen.",
     "workflowSaved": "Formulierworkflow opgeslagen."
+  },
+  "templates": {
+    "blank": {
+      "name": "Leeg formulier",
+      "description": "Begin zonder vragen."
+    },
+    "announcement": {
+      "name": "Aankondiging",
+      "headline": "Kop",
+      "message": "Bericht"
+    },
+    "event": {
+      "name": "Evenement",
+      "eventName": "Naam van het evenement",
+      "startsAt": "Datum en tijd",
+      "location": "Locatie",
+      "details": "Details"
+    },
+    "shoutout": {
+      "name": "Compliment",
+      "recipient": "Voor wie is het?",
+      "message": "Wat heeft diegene gedaan?",
+      "from": "Van"
+    },
+    "photo": {
+      "name": "Foto",
+      "caption": "Bijschrift",
+      "takenBy": "Gemaakt door"
+    },
+    "fields": {
+      "photo": "Foto"
+    }
+  },
+  "actions": {
+    "menu": "Acties voor {{name}}",
+    "open": "Bewerken",
+    "duplicate": "Dupliceren",
+    "delete": "Formulier verwijderen",
+    "copyName": "{{name}} (kopie)",
+    "duplicateTitle": "{{name}} dupliceren?",
+    "duplicateBody": "De kopie heeft dezelfde vragen, beoordelingsstappen en weergaven. Ze heeft geen reacties en blijft een concept tot je haar publiceert.",
+    "duplicateError": "Kan het formulier niet dupliceren",
+    "duplicated": "{{name}} gemaakt.",
+    "deleteTitle": "{{name}} verwijderen?",
+    "deleteBody": "Het formulier, de reacties en de foto’s worden definitief verwijderd. Een formulier dat een Widget gebruikt, kan niet worden verwijderd.",
+    "deleteError": "Kan het formulier niet verwijderen",
+    "deleted": "{{name}} verwijderd."
   }
 }

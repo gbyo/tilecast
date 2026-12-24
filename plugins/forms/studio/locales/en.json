@@ -62,106 +62,131 @@
   },
   "builder": {
     "actions": {
+      "move": "Move",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "moveTop": "Move to top",
       "moveBottom": "Move to bottom",
-      "deleteField": "Delete field",
-      "move": "Move"
+      "duplicate": "Duplicate",
+      "deleteQuestion": "Delete question"
     },
     "row": {
-      "editField": "Edit {{name}}",
-      "actionsFor": "Actions for {{name}}"
+      "edit": "Edit {{name}}, {{type}}",
+      "editRequired": "Edit {{name}}, {{type}}, required",
+      "actionsFor": "Actions for {{name}}",
+      "reorder": "Reorder {{name}}",
+      "reorderHint": "Drag to reorder",
+      "duplicate": "Duplicate {{name}}",
+      "delete": "Delete {{name}}"
     },
-    "fieldsPanel": "Form fields",
-    "emptyFields": "No fields yet. Add the first one below.",
-    "previewPanel": "Form preview",
-    "formTitle": "Form title",
-    "formDescription": "Form description",
-    "inspectorPanel": "Field settings",
-    "inspectorEyebrow": "Inspector",
-    "inspectorEmpty": "Select a field to edit its settings.",
+    "question": {
+      "label": "Question",
+      "heading": "Heading",
+      "text": "Text",
+      "textPlaceholder": "Write your instructions",
+      "untitled": "Untitled question",
+      "type": "Type: {{type}}",
+      "moreSettings": "More settings"
+    },
+    "types": {
+      "title": "Question types",
+      "search": "Search question types",
+      "none": "No matching types.",
+      "questions": "Questions",
+      "layout": "Layout"
+    },
+    "problems": {
+      "summary": "Fix the highlighted question first.",
+      "sameOption": "Two options are the same.",
+      "range": "The minimum is higher than the maximum.",
+      "length": "The minimum length is higher than the maximum length."
+    },
+    "preview": {
+      "open": "Preview",
+      "title": "Preview",
+      "body": "This is what submitters see. Answers you enter here are not saved."
+    },
+    "state": {
+      "published": "Published",
+      "changed": "Unpublished changes"
+    },
     "status": {
       "saving": "Saving…",
-      "saveFailed": "Save failed",
-      "unsaved": "Unsaved changes",
+      "saveFailed": "Not saved",
       "saved": "Saved"
     },
-    "saveDraft": "Save draft",
-    "publish": "Publish",
+    "questionList": "Questions",
+    "addQuestion": "Add question",
+    "empty": "No questions yet",
+    "emptyHint": "Add a question to start your form.",
+    "limit": "A form can have up to {{max}} questions.",
+    "deleted": "{{name}} deleted.",
+    "undo": "Undo",
+    "formTitle": "Form title",
+    "formDescription": "Form description",
+    "descriptionPlaceholder": "Description (optional)",
     "leave": {
       "title": "Leave without saving?",
-      "body": "You have unsaved changes to this form. Leaving now will discard them."
+      "body": "Some changes to this form could not be saved. Leaving now will discard them."
     },
     "draftError": "Draft not saved",
     "draftFallback": "Could not save the draft.",
-    "publishTitle": "Publish a new revision?",
-    "publishBody": "Publishing creates a new immutable revision. Existing submissions stay tied to the revision they were created against.",
-    "publishConfirm": "Publish revision",
-    "publishConflict": "The form changed elsewhere. Reload and try again.",
-    "publishFallback": "Could not publish.",
-    "layout": {
-      "group": "Form fields, preview, and inspector",
-      "fields": "Form fields",
-      "resizeFieldsPreview": "Resize fields and preview panes",
-      "preview": "Form preview",
-      "resizePreviewInspector": "Resize preview and inspector panes",
-      "inspector": "Field settings"
-    }
+    "retrySave": "Try again",
+    "publish": "Publish",
+    "publishTitle": "Publish this form?",
+    "publishBody": "People who have access can then submit it. You choose them in the Access tab.",
+    "publishAgainTitle": "Publish your changes?",
+    "publishAgainBody": "Submitters see the new version. Responses you already have do not change.",
+    "publishFallback": "Could not publish the form"
   },
   "fieldEditor": {
-    "publishedTitle": "Published field",
-    "publishedWithType": "This field is part of the published form, so its key and output type are locked to keep Widgets and saved views working. You can still edit its label, help text, validation, and order.",
-    "publishedBase": "This field is part of the published form, so its key are locked to keep Widgets and saved views working. You can still edit its label, help text, validation, and order.",
-    "label": "Label",
+    "options": "Options",
+    "addOption": "Add option",
+    "removeOption": "Remove {{name}}",
+    "optionLabel": "Option {{n}}",
+    "optionValue": "Stored value for option {{n}}",
+    "storedValues": "Stored values",
+    "storedValuesHint": "Views and Widgets use these values. They normally match the options.",
     "key": "Field key",
-    "keyHint": "Stable identifier used by Widgets and views.",
-    "type": "Field type",
+    "keyHint": "Views and Widgets use this name to find the answer.",
+    "keyLocked": "The published form or a view uses this key, so it cannot change.",
     "help": "Help text",
-    "helpHint": "Shown under the field.",
     "required": "Required",
-    "defaultValue": "Default value",
+    "defaultValue": "Default answer",
+    "noDefault": "None",
+    "startsChecked": "Checked by default",
     "minimum": "Minimum",
     "maximum": "Maximum",
     "minLength": "Minimum length",
-    "maxLength": "Maximum length",
-    "options": "Options",
-    "remove": "Remove",
-    "addOption": "Add option",
-    "optionLabel": "Option {{n}} label",
-    "optionValue": "Option {{n}} value",
-    "newOptionLabel": "Option {{index}}"
-  },
-  "palette": {
-    "title": "Add a field"
+    "maxLength": "Maximum length"
   },
   "controls": {
     "shortText": {
-      "label": "Short text",
+      "label": "Short answer",
       "description": "A single line of text."
     },
     "longText": {
-      "label": "Long text",
-      "description": "A multi-line paragraph."
+      "label": "Paragraph",
+      "description": "Several lines of text."
     },
     "number": {
       "label": "Number",
-      "description": "A decimal number."
+      "description": "A number, with or without decimals."
     },
     "integer": {
-      "label": "Integer",
-      "description": "A whole number."
+      "label": "Whole number",
+      "description": "A number without decimals."
     },
     "boolean": {
-      "label": "Yes / no",
-      "description": "A checkbox toggle."
+      "label": "Checkbox",
+      "description": "Yes or no."
     },
     "select": {
-      "label": "Select",
+      "label": "Pick one",
       "description": "Choose one option."
     },
     "multiSelect": {
-      "label": "Multi-select",
+      "label": "Pick several",
       "description": "Choose one or more options."
     },
     "date": {
@@ -169,31 +194,28 @@
       "description": "A calendar date."
     },
     "datetime": {
-      "label": "Date & time",
+      "label": "Date and time",
       "description": "A date with a time."
     },
     "url": {
-      "label": "URL",
+      "label": "Link",
       "description": "A web link."
     },
     "image": {
-      "label": "Image upload",
+      "label": "Photo",
       "description": "An uploaded image."
     },
     "section": {
-      "label": "Section heading",
-      "description": "A heading to group fields."
+      "label": "Heading",
+      "description": "A title for a group of questions."
     },
     "helpText": {
-      "label": "Help text",
-      "description": "Guidance shown to submitters."
+      "label": "Text",
+      "description": "Instructions for the person filling in the form."
     }
   },
   "defaults": {
-    "sectionLabel": "Section",
-    "helpTextLabel": "Help text",
-    "optionLabel": "Option {{n}}",
-    "titleLabel": "Title"
+    "optionLabel": "Option {{n}}"
   },
   "renderer": {
     "empty": "This form has no fields yet.",
@@ -454,7 +476,7 @@
     "dateInvalid": "{{label}} must be a date.",
     "keyPattern": "Keys must start with a letter and use only letters, numbers, and underscores.",
     "keyReserved": "\"{{key}}\" is a reserved key.",
-    "keyTaken": "Another field already uses this key."
+    "keyTaken": "Another question already uses this key."
   },
   "outputFields": {
     "synthetic": {
@@ -479,21 +501,20 @@
     "breadcrumb": "Plugins",
     "title": "Forms",
     "subtitle": "Build forms, manage responses, and make approved records available to signage.",
-    "create": "Create form",
+    "create": "New form",
     "loadError": "Could not load forms",
     "loadFallback": "Forms could not be loaded.",
     "empty": "No forms yet",
     "emptyCreate": "Create a form to start collecting submissions.",
     "emptyDenied": "You do not have access to any forms.",
-    "publishedRevision": "Published revision {{number}}",
     "draft": "Draft",
     "noDescription": "No description",
-    "manage": "Manage form"
+    "published": "Published"
   },
   "detail": {
     "tabs": {
       "responses": "Responses",
-      "form": "Form",
+      "form": "Questions",
       "workflow": "Workflow",
       "views": "Views",
       "outputs": "Outputs",
@@ -502,7 +523,6 @@
     "loading": "Loading form…",
     "unavailable": "Form unavailable",
     "unavailableBody": "This form could not be loaded.",
-    "pluginEyebrow": "Forms plugin",
     "sectionsLabel": "Form sections",
     "filters": {
       "needsReview": "Needs review",
@@ -555,60 +575,15 @@
     "saveDetails": "Save details",
     "readOnlyTitle": "Read-only",
     "readOnlyBody": "You can view this form but do not have permission to edit it.",
-    "publishedMeta": "Published revision {{revision}} · {{date}}"
+    "publishedMeta": "Published revision {{revision}} · {{date}}",
+    "editDetailsHint": "The name and description shown in Studio. Submitters see the form title instead."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "What is this form for?",
-        "description": "The name shown in the Forms plugin and when selecting form output in Widgets.",
-        "label": "Form name"
-      },
-      "description": {
-        "title": "Describe the purpose",
-        "description": "Optional. A short note for other Studio authors about what this form collects.",
-        "label": "Form description"
-      },
-      "formTitle": {
-        "title": "What do submitters see first?",
-        "description": "Optional. The title shown above the form to the person filling it in.",
-        "label": "Submitter-facing title"
-      },
-      "formDescription": {
-        "title": "Add guidance for submitters",
-        "description": "Optional. Short instructions shown under the title on the form itself.",
-        "label": "Submitter-facing description"
-      }
-    },
-    "phasePurpose": "Purpose",
-    "phaseDisplay": "Display",
-    "phaseReview": "Review",
-    "starterFieldLabel": "Title",
-    "createFallback": "Could not create the form.",
-    "nameRequired": "A name is required.",
+    "title": "New form",
+    "subtitle": "Pick a starting point. You can change every question.",
+    "untitled": "Untitled form",
     "deniedTitle": "Insufficient access",
-    "deniedBody": "You do not have permission to create forms.",
-    "reviewEyebrow": "Forms plugin · Step 3 of 3 · Review",
-    "reviewTitle": "Review and create",
-    "reviewBody": "Check the details before creating this form.",
-    "createErrorTitle": "Could not create form",
-    "summaryName": "Form name",
-    "summaryPurpose": "Purpose",
-    "summarySubmitterTitle": "Submitter title",
-    "summaryGuidance": "Submitter guidance",
-    "starterTitle": "A starter field is included",
-    "starterBody": "Your form starts with a required “{{starterLabel}}” field and stays a draft until you publish it. Add your fields in the builder, then publish the form to open it for submissions. Who may submit and the review rules are configured in the builder’s Access and Workflow tabs after creation.",
-    "createButton": "Create form",
-    "backToQuestions": "Back to questions",
-    "backHint": "Returns to guided creation without losing your answers.",
-    "stepHeader": "Forms plugin · Step {{step}} of 3 · {{phase}}",
-    "createTitle": "Create a Form",
-    "createSubtitle": "Collect submissions, approve them, and publish records to Widgets.",
-    "progress": "Question {{index}} of {{total}}",
-    "navPrevious": "Previous",
-    "navSkip": "Skip",
-    "navNext": "Next",
-    "navReview": "Review"
+    "deniedBody": "You do not have permission to create forms."
   },
   "portal": {
     "loadingIcon": "Loading",
@@ -703,9 +678,7 @@
     }
   },
   "toasts": {
-    "formCreated": "Form created.",
     "accessUpdated": "Form access updated.",
-    "draftSaved": "Form draft saved.",
     "published": "Form published.",
     "outputsRebuilt": "Form outputs rebuilt.",
     "submissionUpdated": "Submission updated.",
@@ -714,5 +687,52 @@
     "attachmentRemoved": "Attachment removed.",
     "viewSaved": "Form view saved.",
     "workflowSaved": "Form workflow saved."
+  },
+  "templates": {
+    "blank": {
+      "name": "Blank form",
+      "description": "Start with no questions."
+    },
+    "announcement": {
+      "name": "Announcement",
+      "headline": "Headline",
+      "message": "Message"
+    },
+    "event": {
+      "name": "Event",
+      "eventName": "Event name",
+      "startsAt": "Date and time",
+      "location": "Location",
+      "details": "Details"
+    },
+    "shoutout": {
+      "name": "Shout-out",
+      "recipient": "Who is it for?",
+      "message": "What did they do?",
+      "from": "From"
+    },
+    "photo": {
+      "name": "Photo",
+      "caption": "Caption",
+      "takenBy": "Taken by"
+    },
+    "fields": {
+      "photo": "Photo"
+    }
+  },
+  "actions": {
+    "menu": "Actions for {{name}}",
+    "open": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete form",
+    "copyName": "{{name}} (copy)",
+    "duplicateTitle": "Duplicate {{name}}?",
+    "duplicateBody": "The copy has the same questions, review steps, and views. It has no responses and stays a draft until you publish it.",
+    "duplicateError": "Could not duplicate the form",
+    "duplicated": "{{name}} created.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "This permanently deletes the form, its responses, and their photos. A form that a Widget uses cannot be deleted.",
+    "deleteError": "Could not delete the form",
+    "deleted": "{{name}} deleted."
   }
 }
