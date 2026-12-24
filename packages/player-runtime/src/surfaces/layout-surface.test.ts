@@ -150,11 +150,20 @@ describe("LayoutSurface playlist zones", () => {
     );
     surface.dispose();
   });
+  it("keeps each playlist zone at its own place", () => {
+    const { surface } = surfaceFor([playlistZone({})]);
+    const zone = surface.element.firstElementChild as HTMLElement;
+    expect(zone.style.position).toBe("absolute");
+    surface.dispose();
+  });
+
   it("applies item radius and hides a failed zone when selected", async () => {
     const { surface } = surfaceFor([playlistZone({ fallback: "hide" })]);
     const zone = surface.element.firstElementChild as HTMLElement;
     const image = zone.firstElementChild as HTMLImageElement;
-    expect(image.style.borderRadius).toBe("12px");
+    expect(image.style.borderRadius).toBe(
+      "calc(12px * var(--tc-layout-scale, 1))",
+    );
     image.dispatchEvent(new Event("error"));
     await settle();
     expect(zone.style.visibility).toBe("hidden");

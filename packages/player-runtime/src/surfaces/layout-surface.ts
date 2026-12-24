@@ -25,7 +25,22 @@ import {
   zoneOwesContinuingEvidence,
   type ZoneActor,
 } from "../engine/zone-machine";
-import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
+import {
+  applyAutoFit,
+  buildRenderNode,
+  type AnyNode,
+} from "../compat/render-tree-dom";
+import {
+  buildLayoutPrimitive,
+  screenLength,
+  type LayoutPrimitiveView,
+} from "./layout-primitive-view";
+import { placementEffectCss } from "../views/layout-effects";
+import {
+  prepareEntrances,
+  type EntranceTarget,
+  type RunningEntrance,
+} from "../views/layout-entrance";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
 import type { WidgetInput } from "@tilecast/widget-sdk";
 import { keyboardLayout } from "../views/keyboard-layout";
@@ -45,6 +60,9 @@ import { WidgetSurface } from "./widget-surface";
 // media kind from the layout. Allow several progress-report intervals.
 export const ZONE_VIDEO_TIMEOUT_MS = 3 * VIDEO_PROGRESS_INTERVAL_MS;
 
+/** How long the entrances of a Layout wait for its content. */
+export const ENTRANCE_WAIT_MS = 1500;
+
 export class LayoutSurface implements MediaSurface {
   readonly element: HTMLDivElement;
   private readonly timers: TimerGroup;
@@ -60,6 +78,13 @@ export class LayoutSurface implements MediaSurface {
     string,
     { box: HTMLElement; widget: WidgetExecution }
   >();
+  private readonly primitives: LayoutPrimitiveView[] = [];
+  private readonly entrances: EntranceTarget[] = [];
+  /** Placements that enter and have not shown their content yet. */
+  private readonly awaited = new Set<string>();
+  private entering: RunningEntrance | null = null;
+  private readonly canvasSize: { width: number; height: number };
+  private resize: ResizeObserver | null = null;
   private disposed = false;
   private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
@@ -74,12 +99,9 @@ export class LayoutSurface implements MediaSurface {
     canvas.style.position = "relative";
     canvas.style.width = "100%";
     canvas.style.height = "100%";
-    canvas.style.background = payload.background || "#000";
     canvas.style.overflow = "hidden";
-    if (payload.backgroundImage) {
-      const bg = document.createElement("img");
-      bg.alt = "";
-      bg.src = payload.backgroundImage;
+    // On a wall, each panel shows its part of one background.
+    const addBackground = (bg: HTMLElement) => {
       bg.style.position = "absolute";
       const crop = payload.backgroundImageViewport;
       if (crop) {
@@ -92,11 +114,25 @@ export class LayoutSurface implements MediaSurface {
         bg.style.width = "100%";
         bg.style.height = "100%";
       }
-      bg.style.objectFit = "cover";
       canvas.appendChild(bg);
+    };
+    if (payload.background?.includes("gradient(")) {
+      const fill = document.createElement("div");
+      fill.style.background = payload.background;
+      addBackground(fill);
+    } else {
+      canvas.style.background = payload.background || "#000";
+    }
+    if (payload.backgroundImage) {
+      const image = document.createElement("img");
+      image.alt = "";
+      image.src = payload.backgroundImage;
+      image.style.objectFit = "cover";
+      addBackground(image);
     }
     const w = payload.canvasWidth || 1920;
     const h = payload.canvasHeight || 1080;
+    this.canvasSize = { width: w, height: h };
     for (const zone of payload.zones) {
       canvas.appendChild(this.buildZone(zone, w, h));
       if (zone.id) {
@@ -107,6 +143,22 @@ export class LayoutSurface implements MediaSurface {
       }
     }
     this.element = canvas;
+    if (typeof ResizeObserver !== "undefined") {
+      this.resize = new ResizeObserver(() => this.scaleToScreen());
+      this.resize.observe(canvas);
+    }
+  }
+
+  /** Text, borders and corners follow the size that the canvas has here. */
+  private scaleToScreen(): void {
+    const { clientWidth, clientHeight } = this.element;
+    if (this.disposed || !clientWidth || !clientHeight) return;
+    const scale = Math.min(
+      clientWidth / this.canvasSize.width,
+      clientHeight / this.canvasSize.height,
+    );
+    this.element.style.setProperty("--tc-layout-scale", String(scale));
+    for (const primitive of this.primitives) primitive.fit();
   }
 
   prepare(): Promise<void> {
@@ -129,16 +181,47 @@ export class LayoutSurface implements MediaSurface {
 
   activate(): Promise<void> {
     if (this.disposed || this.active) return Promise.resolve();
+    this.scaleToScreen();
     applyAutoFit(this.element);
     this.active = true;
     this.declareZones();
+    this.enter();
     for (const zone of this.playlistLifecycles) zone.activate();
     for (const surface of this.nested) void surface.activate();
     return Promise.resolve();
   }
 
+  /**
+   * Covers the placements that enter, and starts them together when their
+   * content is ready. A picture that is slow to load does not hold them back
+   * for longer than a moment.
+   */
+  private enter(): void {
+    const { entrance } = this.env;
+    if (!entrance || this.entrances.length === 0) return;
+    this.entering = prepareEntrances(this.entrances, {
+      length: screenLength,
+      canvas: this.canvasSize,
+      delayMs: entrance.delayMs,
+    });
+    if (!this.entering) return;
+    if (this.awaited.size === 0) this.entering.play();
+    else
+      this.timers.after(ENTRANCE_WAIT_MS, () => {
+        if (this.awaited.size === 0) return;
+        this.awaited.clear();
+        this.entering?.play();
+      });
+  }
+
+  private contentReady(zoneId: string): void {
+    if (this.awaited.delete(zoneId) && this.awaited.size === 0)
+      this.entering?.play();
+  }
+
   pause(): void {
     this.active = false;
+    this.entering?.cancel();
     for (const zone of this.playlistLifecycles) zone.pause();
     for (const surface of this.nested) surface.pause();
   }
@@ -155,6 +238,8 @@ export class LayoutSurface implements MediaSurface {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.resize?.disconnect();
+    this.entering?.cancel();
     this.timers.cancelAll();
     for (const surface of this.nested) surface.dispose();
     for (const zone of this.zones) {
@@ -179,12 +264,37 @@ export class LayoutSurface implements MediaSurface {
     el.style.height = `${(zone.height / canvasHeight) * 100}%`;
     el.style.opacity = String(zone.opacity ?? 1);
     el.style.overflow = "hidden";
-    if (zone.radius) el.style.borderRadius = `${zone.radius}px`;
+    if (zone.radius) el.style.borderRadius = screenLength(zone.radius);
+    const primitive = zone.render
+      ? buildLayoutPrimitive(zone.render as AnyNode)
+      : null;
+    Object.assign(
+      el.style,
+      placementEffectCss(
+        zone,
+        primitive !== null || zone.image !== undefined,
+        screenLength,
+      ),
+    );
+    // A host can draw web content in a view of its own, which stays in place.
+    if (zone.entrance && !zone.remoteWeb) {
+      this.awaited.add(zone.id);
+      this.entrances.push({
+        element: el,
+        entrance: zone.entrance,
+        opacity: zone.opacity ?? 1,
+        rotation: zone.rotation,
+        shadow: zone.shadow,
+        text: primitive?.text,
+      });
+    }
     const rendered = () => {
-      if (!this.disposed)
-        this.env.sink.evidence("layout-zone-rendered", zone.id);
+      if (this.disposed) return;
+      this.contentReady(zone.id);
+      this.env.sink.evidence("layout-zone-rendered", zone.id);
     };
     const zoneFailed = (message: string) => {
+      this.contentReady(zone.id);
       if (!this.disposed) this.env.sink.zoneFailed(zone.id, message);
     };
 
@@ -245,10 +355,13 @@ export class LayoutSurface implements MediaSurface {
         if (interactive) this.visitorWidgets.set(zone.id, { box: el, widget });
       }
     } else if (zone.render) {
-      const node = buildRenderNode(zone.render, {
-        clock: this.env.clock,
-        timers: this.timers,
-      });
+      if (primitive) this.primitives.push(primitive);
+      const node =
+        primitive?.element ??
+        buildRenderNode(zone.render, {
+          clock: this.env.clock,
+          timers: this.timers,
+        });
       el.appendChild(node);
       // A render node is only evidence once its first frame has painted.
       requestAnimationFrame(() => {
@@ -371,7 +484,6 @@ export class LayoutSurface implements MediaSurface {
     loop: boolean,
     fallback: "hide" | "background" | "previous",
   ): void {
-    container.style.position = "relative";
     container.style.visibility = "visible";
     const owned = new Set<MediaSurface>();
     const youtube = new Set<MediaSurface>();
@@ -579,7 +691,7 @@ export class LayoutSurface implements MediaSurface {
       element.style.inset = "0";
       element.style.width = "100%";
       element.style.height = "100%";
-      element.style.borderRadius = `${entry.radius ?? 0}px`;
+      element.style.borderRadius = screenLength(entry.radius ?? 0);
       // Staged transparent until show() fades it in (or cuts to it). Media
       // stays visible while staged: an engine need not present a hidden
       // video's frames, and the first-frame wait needs one. Other content is

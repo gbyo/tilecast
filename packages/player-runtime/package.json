@@ -29,6 +29,18 @@
       "types": "./src/views/interaction-text.ts",
       "default": "./src/views/interaction-text.ts"
     },
+    "./layout-primitive": {
+      "types": "./src/views/layout-primitive.ts",
+      "default": "./src/views/layout-primitive.ts"
+    },
+    "./layout-effects": {
+      "types": "./src/views/layout-effects.ts",
+      "default": "./src/views/layout-effects.ts"
+    },
+    "./layout-entrance": {
+      "types": "./src/views/layout-entrance.ts",
+      "default": "./src/views/layout-entrance.ts"
+    },
     "./visitor": {
       "types": "./src/visitor.ts",
       "default": "./src/visitor.ts"

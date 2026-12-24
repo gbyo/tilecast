@@ -288,6 +288,26 @@ export interface LayoutBinding {
   record?: string | null;
 }
 
+/** Blends the color beside it into a second color (views/layout-effects.ts). */
+export interface LayoutGradientSpec {
+  type: string; // linear|radial
+  color: string;
+  angle?: number;
+}
+
+export interface LayoutShadowSpec {
+  color: string;
+  x: number;
+  y: number;
+  blur: number;
+}
+
+export interface LayoutEntranceSpec {
+  effect: string;
+  durationMs: number;
+  delayMs?: number;
+}
+
 export interface LayoutPrimitive {
   kind: string; // text|rectangle|circle|line|group
   text?: string;
@@ -296,10 +316,12 @@ export interface LayoutPrimitive {
   fontId?: string | null;
   fontSize?: number;
   fontWeight?: number;
+  italic?: boolean;
   textAlign?: string;
   verticalAlign?: string;
   color?: string;
   backgroundColor?: string;
+  backgroundGradient?: LayoutGradientSpec | null;
   lineHeight?: number;
   letterSpacing?: number;
   padding?: number;
@@ -311,6 +333,7 @@ export interface LayoutPrimitive {
   autoFit?: boolean;
   minimumFontSize?: number;
   fillColor?: string;
+  fillGradient?: LayoutGradientSpec | null;
   strokeColor?: string;
   strokeWidth?: number;
   binding?: LayoutBinding | null;
@@ -336,6 +359,10 @@ export interface LayoutPlacement {
   opacity: number;
   visible: boolean;
   locked: boolean;
+  /** Degrees clockwise around the center. */
+  rotation?: number;
+  shadow?: LayoutShadowSpec | null;
+  entrance?: LayoutEntranceSpec | null;
   groupId?: string | null;
   widgetId?: string | null;
   assetId?: string | null;
@@ -361,6 +388,7 @@ export interface LayoutCanvas {
   height: number;
   orientation: string;
   backgroundColor: string;
+  backgroundGradient?: LayoutGradientSpec | null;
   backgroundAssetId?: string | null;
   backgroundVariantId?: string | null;
   safeAreaPercent?: number;

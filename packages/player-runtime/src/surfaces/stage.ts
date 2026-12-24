@@ -26,7 +26,11 @@ import {
   videoReuseVerdict,
   type VideoReuseRejection,
 } from "../engine/playback-policy";
-import { swapLayers, type RunningTransition } from "../transitions/crossfade";
+import {
+  CROSSFADE_MS,
+  swapLayers,
+  type RunningTransition,
+} from "../transitions/crossfade";
 import { ImageSurface } from "./image-surface";
 import { LayoutSurface } from "./layout-surface";
 import { isRestartable, type MediaSurface, type SurfaceSink } from "./surface";
@@ -46,6 +50,8 @@ interface Layer {
   el: HTMLDivElement;
   surface: MediaSurface | null;
   mount: number | null;
+  /** The item, to tell new data for a Layout from the Layout coming back. */
+  item: string | null;
   /** The content of a surface that can show Data Source values. */
   content: string | null;
   restarts: number;
@@ -66,6 +72,7 @@ export interface StageOptions {
   };
   /** 0 makes transitions instant (snapshot conformance runs). */
   animationScale: number;
+  reducedMotion?: () => boolean;
   /** Present when the host advertises `remoteWeb: "host-view"`. */
   remoteWeb?: RemoteWebPort | null;
   widgets?: RuntimeWidgetHost;
@@ -101,6 +108,7 @@ export class Stage {
       el: layerA,
       surface: null,
       mount: null,
+      item: null,
       content: null,
       restarts: 0,
       fill: 0,
@@ -109,6 +117,7 @@ export class Stage {
       el: layerB,
       surface: null,
       mount: null,
+      item: null,
       content: null,
       restarts: 0,
       fill: 0,
@@ -234,6 +243,7 @@ export class Stage {
     if (!this.transition && this.back.surface) this.empty(this.back);
     const mount = entry.mount;
     front.mount = mount;
+    front.item = entry.item.id;
     front.restarts = entry.restarts;
     diagnostics?.count("decoders-reused");
     surface.rebind(entry.item, this.sink(mount), mount).then(
@@ -267,6 +277,7 @@ export class Stage {
     this.fillSequence += 1;
     layer.fill = this.fillSequence;
     layer.mount = entry.mount;
+    layer.item = entry.item.id;
     layer.content =
       entry.item.kind === "image" || entry.item.kind === "video"
         ? null
@@ -350,6 +361,7 @@ export class Stage {
     layer.surface?.dispose();
     layer.surface = null;
     layer.mount = null;
+    layer.item = null;
     layer.content = null;
     layer.el.replaceChildren();
   }
@@ -406,6 +418,13 @@ export class Stage {
 
   private create(entry: StageEntry, sink: SurfaceSink): MediaSurface {
     const { visitor } = this.options;
+    const continues =
+      this.front.item === entry.item.id &&
+      this.front.el.classList.contains("visible");
+    const entering =
+      !continues &&
+      this.options.animationScale > 0 &&
+      this.options.reducedMotion?.() !== true;
     const env = {
       clock: this.options.clock,
       sink,
@@ -413,6 +432,17 @@ export class Stage {
       remoteWeb: (item: RuntimeItem, zoneSink: SurfaceSink) =>
         this.remoteSurface(item, zoneSink, entry.mount),
       widgets: this.options.widgets,
+      ...(entering
+        ? {
+            entrance: {
+              // An entrance under a dissolve would be over before it shows.
+              delayMs:
+                entry.transition === "none"
+                  ? 0
+                  : CROSSFADE_MS * this.options.animationScale,
+            },
+          }
+        : {}),
       ...(visitor
         ? {
             visitor: {

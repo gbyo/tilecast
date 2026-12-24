@@ -48,6 +48,7 @@ export interface TextStyle {
   background?: string;
   fontSize?: number;
   fontWeight?: number;
+  italic?: boolean;
   fontFamily?: string;
   align?: "left" | "center" | "right";
   verticalAlign?: "top" | "center" | "bottom";
@@ -65,10 +66,17 @@ export interface TextStyle {
 
 export type RenderNode =
   | { t: "box"; style: BoxStyle; children: RenderNode[] }
-  | { t: "text"; value: string; style: TextStyle }
+  // `placement` marks the text and shapes of a Layout itself. They fill their
+  // zone, and their lengths are in canvas units (views/layout-primitive.ts).
+  | { t: "text"; value: string; style: TextStyle; placement?: true }
   | { t: "image"; src: string; fit: string; radius?: number }
   | { t: "qr"; src: string; label?: string }
-  | { t: "shape"; shape: "rectangle" | "circle" | "line"; style: ShapeStyle }
+  | {
+      t: "shape";
+      shape: "rectangle" | "circle" | "line";
+      style: ShapeStyle;
+      placement?: true;
+    }
   | {
       t: "marquee";
       text: string;
@@ -143,6 +151,11 @@ export interface LayoutZone {
   layer: number;
   opacity: number;
   radius?: number;
+  /** Degrees clockwise around the center. */
+  rotation?: number;
+  shadow?: { color: string; x: number; y: number; blur: number };
+  /** Plays when the Layout comes on screen. */
+  entrance?: { effect: string; durationMs: number; delayMs?: number };
   loop?: boolean;
   fallback?: "hide" | "background" | "previous";
   /** Exactly one of the following is set. */
@@ -164,6 +177,7 @@ export interface LayoutRenderPayload {
   interaction?: RuntimeInteractionLimitsV1;
   canvasWidth: number;
   canvasHeight: number;
+  /** A color, or a CSS gradient over the whole canvas. */
   background: string;
   backgroundImage?: string;
   backgroundImageViewport?: {

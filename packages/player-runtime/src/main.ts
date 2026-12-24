@@ -239,6 +239,7 @@ function run(
     clock,
     capabilities,
     animationScale,
+    reducedMotion,
     remoteWeb,
     widgets,
     providers,

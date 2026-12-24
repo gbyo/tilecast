@@ -1185,7 +1185,7 @@ describe("renderLayout", () => {
     ).toBeNull();
   });
 
-  it("clips layout zones to a Span viewport", () => {
+  it("shows each Span panel its own part of one text", () => {
     const document: LayoutDocument = {
       schemaVersion: 2,
       canvas: {
@@ -1207,6 +1207,7 @@ describe("renderLayout", () => {
           opacity: 1,
           visible: true,
           locked: false,
+          entrance: { effect: "fade", durationMs: 600 },
           primitive: { kind: "text", text: "wall" },
         },
       ],
@@ -1227,13 +1228,131 @@ describe("renderLayout", () => {
     )!;
     expect(payload.canvasWidth).toBe(1920);
     expect(payload.canvasHeight).toBe(1080);
+    // The canvas cuts the text off at the edge of the panel.
     expect(payload.zones[0]).toMatchObject({
-      x: 0,
+      x: -120,
       y: 0,
-      width: 1080,
+      width: 1200,
       height: 200,
     });
+    expect(payload.zones[0]!.entrance).toBeUndefined();
     expect(payload.backgroundImageViewport?.x).toBe(1920);
+  });
+
+  it("projects gradients, italics, rotation, shadows and entrances", () => {
+    const placement = (
+      id: string,
+      extra: Partial<LayoutDocument["placements"][number]>,
+    ): LayoutDocument["placements"][number] => ({
+      id,
+      type: "primitive",
+      name: id,
+      x: 100,
+      y: 100,
+      width: 200,
+      height: 100,
+      layer: 1,
+      opacity: 1,
+      visible: true,
+      locked: false,
+      ...extra,
+    });
+    const shadow = { color: "#00000080", x: 0, y: 8, blur: 24 };
+    const entrance = { effect: "words", durationMs: 800, delayMs: 200 };
+    const document: LayoutDocument = {
+      schemaVersion: 2,
+      canvas: {
+        width: 1920,
+        height: 1080,
+        orientation: "landscape",
+        backgroundColor: "#101418",
+        backgroundGradient: { type: "linear", color: "#203040", angle: 135 },
+      },
+      placements: [
+        placement("title", {
+          rotation: -12,
+          shadow,
+          entrance,
+          primitive: { kind: "text", text: "Hello", italic: true },
+        }),
+        placement("panel", {
+          shadow: { ...shadow, color: "red;}" },
+          primitive: {
+            kind: "rectangle",
+            fillColor: "#FFFFFF",
+            fillGradient: { type: "radial", color: "url(x)" },
+          },
+        }),
+      ],
+    };
+    const payload = renderLayout(document, {
+      manifest,
+      widgets: new Map(),
+      dataSources: new Map(),
+      at,
+    })!;
+    expect(payload.background).toBe(
+      "linear-gradient(135deg, #101418, #203040) border-box",
+    );
+    expect(payload.zones[0]).toMatchObject({
+      rotation: -12,
+      shadow,
+      entrance,
+      render: { style: { italic: true } },
+    });
+    // Only checked colors reach the CSS.
+    expect(payload.zones[1]).toMatchObject({
+      shadow: { color: "#00000000" },
+      render: {
+        style: { fill: "radial-gradient(#FFFFFF, #FFFFFF) border-box" },
+      },
+    });
+  });
+
+  it("shows a turned text on each Span panel that it reaches", () => {
+    const text = (rotation?: number): LayoutDocument => ({
+      schemaVersion: 2,
+      canvas: {
+        width: 3840,
+        height: 1080,
+        orientation: "landscape",
+        backgroundColor: "#101418",
+      },
+      placements: [
+        {
+          id: "side",
+          type: "primitive",
+          name: "side",
+          x: 1700,
+          y: 100,
+          width: 200,
+          height: 800,
+          layer: 1,
+          opacity: 1,
+          visible: true,
+          locked: false,
+          rotation,
+          primitive: { kind: "text", text: "wall" },
+        },
+      ],
+    });
+    const zones = (rotation?: number) =>
+      renderLayout(
+        text(rotation),
+        { manifest, widgets: new Map(), dataSources: new Map(), at },
+        {
+          x: 1920,
+          y: 0,
+          width: 1920,
+          height: 1080,
+          rotation: 0,
+          order: 1,
+          canvasWidth: 3840,
+          canvasHeight: 1080,
+        },
+      )!.zones;
+    expect(zones()).toHaveLength(0);
+    expect(zones(90)).toHaveLength(1);
   });
 
   it("keeps the canvas background when every visible placement is outside a Span panel", () => {

@@ -82,6 +82,11 @@ export interface SurfaceEnvironment {
   /** Scale for animations inside surfaces (0 in snapshot conformance runs). */
   animationScale: number;
   /**
+   * Set when the Layout comes on screen anew, so its placements enter. Absent
+   * with reduced motion, and when the Layout on screen only gets new data.
+   */
+  entrance?: { delayMs: number };
+  /**
    * Creates the remote web surface for a website or youtube item (a root
    * item, or a synthetic one for a Layout zone), or null when this host has
    * no isolated remote web mechanism.
