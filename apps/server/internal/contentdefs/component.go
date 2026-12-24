@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/tilecast/tilecast/widgets"
 )
@@ -42,6 +44,7 @@ const (
 	maxComponentConfigItems  = 200
 	maxComponentConfigString = 2000
 	maxComponentDataSources  = 8
+	maxComponentEvents       = 8
 	tilecastTagPrefix        = "tc-widget-"
 )
 
@@ -65,6 +68,39 @@ type ComponentSpec struct {
 	// component may read.
 	DataSourceFields []string `json:"dataSourceFields,omitempty"`
 	Empty            string   `json:"empty"`
+	// Interaction declares the visitor input of the component. A component
+	// without it is display-only.
+	Interaction *ComponentInteraction `json:"interaction,omitempty"`
+}
+
+// ComponentInteraction says what a visitor can do in a component and which
+// events the component can send (docs/adr/interactive-presentations.md).
+type ComponentInteraction struct {
+	Input  []string         `json:"input"`
+	Events []ComponentEvent `json:"events,omitempty"`
+}
+
+// ComponentEvent is an event that an author can map to an action.
+type ComponentEvent struct {
+	Name string `json:"name"`
+	// Label describes the event to an author.
+	Label string `json:"label"`
+	// RecordSource is the configuration key of the Data Source whose record
+	// the event selects. It is empty when the event selects no record.
+	RecordSource string `json:"recordSource,omitempty"`
+}
+
+// Event finds a declared event.
+func (i *ComponentInteraction) Event(name string) (ComponentEvent, bool) {
+	if i == nil {
+		return ComponentEvent{}, false
+	}
+	for _, event := range i.Events {
+		if event.Name == name {
+			return event, true
+		}
+	}
+	return ComponentEvent{}, false
 }
 
 // Compatibility says how Players without the component render the Widget.
@@ -187,6 +223,9 @@ func validateComponent(definition WidgetDefinition) error {
 			return fmt.Errorf("component Data Source field %q is not a data_source control", key)
 		}
 	}
+	if err := validateComponentInteraction(*spec); err != nil {
+		return err
+	}
 	if definition.Compatibility == nil {
 		return errors.New("a component requires a compatibility declaration")
 	}
@@ -202,6 +241,43 @@ func validateComponent(definition WidgetDefinition) error {
 	case "none":
 	default:
 		return errors.New("compatibility fallback must be legacy, template or none")
+	}
+	return nil
+}
+
+var componentEventPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+
+func validateComponentInteraction(spec ComponentSpec) error {
+	interaction := spec.Interaction
+	if interaction == nil {
+		return nil
+	}
+	if len(interaction.Input) == 0 {
+		return errors.New("component interaction must declare its input")
+	}
+	inputs := map[string]bool{}
+	for _, input := range interaction.Input {
+		if inputs[input] || (input != "select" && input != "scroll" && input != "text") {
+			return fmt.Errorf("component interaction input %q is invalid", input)
+		}
+		inputs[input] = true
+	}
+	if len(interaction.Events) > maxComponentEvents {
+		return fmt.Errorf("component interaction may declare at most %d events", maxComponentEvents)
+	}
+	names := map[string]bool{}
+	for _, event := range interaction.Events {
+		// A placement owns "activate", so a component cannot send it.
+		if names[event.Name] || event.Name == "activate" || !componentEventPattern.MatchString(event.Name) {
+			return fmt.Errorf("component event %q is invalid", event.Name)
+		}
+		names[event.Name] = true
+		if label := strings.TrimSpace(event.Label); label == "" || utf8.RuneCountInString(event.Label) > 80 {
+			return fmt.Errorf("component event %q requires a label of at most 80 characters", event.Name)
+		}
+		if event.RecordSource != "" && !slices.Contains(spec.DataSourceFields, event.RecordSource) {
+			return fmt.Errorf("component event %q reads the record of an undeclared Data Source field %q", event.Name, event.RecordSource)
+		}
 	}
 	return nil
 }

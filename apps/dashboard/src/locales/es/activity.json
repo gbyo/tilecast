@@ -21,6 +21,7 @@
     "tabs": {
       "overview": "Resumen",
       "proof": "Prueba de reproducción",
+      "visitors": "Visitantes",
       "incidents": "Incidentes",
       "contentHealth": "Salud del contenido",
       "events": "Eventos de pantalla",
@@ -102,6 +103,8 @@
         "renderer_failure": "Falla del renderizador",
         "decoder_failure": "Falla del decodificador",
         "manual_skip": "Omisión manual",
+        "empty_content": "Nada que mostrar",
+        "visitor_navigation": "Un visitante abrió una página",
         "recovery_action": "Acción de recuperación",
         "bounded_timeout": "Tiempo de espera agotado",
         "unknown": "Desconocido"
@@ -494,6 +497,24 @@
         "takeoverId": "ID de toma de control"
       }
     }
+  },
+  "visitors": {
+    "emptyTitle": "No hay sesiones de visitantes",
+    "empty": "Una sesión empieza cuando alguien toca una pantalla cuyo contenido tiene acciones táctiles.",
+    "title": "Sesiones de visitantes",
+    "description": "Una sesión empieza con el primer toque y termina cuando la pantalla vuelve al inicio. No es una persona: una misma persona puede iniciar varias.",
+    "sessions": "Sesiones",
+    "averageDuration": "Duración media",
+    "averagePages": "Páginas por sesión",
+    "actions": "Acciones táctiles",
+    "topActions": "Acciones táctiles más usadas",
+    "action": "Acción",
+    "layout": "Diseño",
+    "uses": "Usos",
+    "removedAction": "Ya no está en el diseño",
+    "deletedLayout": "Diseño eliminado",
+    "screens": "Pantallas",
+    "screen": "Pantalla"
   },
   "events": {
     "title": "Eventos de pantalla",

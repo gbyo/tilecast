@@ -226,6 +226,44 @@ function normalizeDocumentObjectRaw(
   );
 }
 
+/** Whether a visitor can open a page for this record. */
+export function hasRecord(
+  source: ManifestDataSource | undefined,
+  recordId: string,
+): boolean {
+  const dataset =
+    source?.dataDocument && firstRecordsDataset(source.dataDocument);
+  return dataset?.records?.some((record) => record.id === recordId) === true;
+}
+
+/**
+ * The source with one record. Its date selection does not apply: the visitor
+ * selected the record, so the page shows it also after its day ends.
+ */
+export function selectRecord(
+  source: ManifestDataSource,
+  recordId: string | undefined,
+): ManifestDataSource {
+  const document = source.dataDocument;
+  const dataset = document && firstRecordsDataset(document);
+  if (!dataset) return { ...source, configuration: {} };
+  const { dateSelection: _selection, ...rest } = dataset;
+  return {
+    ...source,
+    dataDocument: {
+      ...document,
+      datasets: [
+        {
+          ...rest,
+          records: (dataset.records ?? []).filter(
+            (record) => record.id === recordId,
+          ),
+        },
+      ],
+    },
+  };
+}
+
 /** Normalize any manifest data source into uniform records. */
 export function normalizeSource(
   source: ManifestDataSource,

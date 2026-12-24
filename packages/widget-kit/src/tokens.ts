@@ -68,6 +68,7 @@ export function themeProperties(theme: WidgetTheme): Record<string, string> {
     "--tc-color-surface": mixColors(bg, fg, 0.055),
     "--tc-color-surface-raised": mixColors(bg, fg, 0.1),
     "--tc-color-separator": mixColors(bg, fg, 0.16),
+    "--tc-color-pressed": mixColors(bg, fg, 0.22),
     "--tc-color-accent": accent,
     "--tc-color-on-accent": onColor(accent),
     "--tc-color-positive": status.positive,
@@ -241,5 +242,93 @@ export const surfaceStyles = css`
     height: var(--tc-stroke);
     background: var(--tc-color-separator);
     margin: 0;
+  }
+`;
+
+/**
+ * How an interactive Widget answers a visitor. The host attributes are there
+ * only when a visitor can use the placement, so a display-only Widget draws
+ * exactly as before. The fade says that a list goes on; there is no scroll bar.
+ */
+export const interactionStyles = css`
+  :host {
+    /* A finger needs this much of an item, whatever the Widget's size. */
+    --tc-touch-target: 56px;
+    --tc-fade: clamp(24px, 8cqmin, 96px);
+    --tc-item-inset: calc(var(--tc-gutter) * 0.4);
+  }
+  :host([data-interactive]) [data-tc-scroller] {
+    --before: 0px;
+    --after: 0px;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--before),
+      #000 calc(100% - var(--after)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--before),
+      #000 calc(100% - var(--after)),
+      transparent
+    );
+  }
+  :host([data-interactive]) [data-tc-axis="x"] {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--before),
+      #000 calc(100% - var(--after)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--before),
+      #000 calc(100% - var(--after)),
+      transparent
+    );
+  }
+  :host([data-interactive]) [data-tc-more="before"],
+  :host([data-interactive]) [data-tc-more="both"] {
+    --before: var(--tc-fade);
+  }
+  :host([data-interactive]) [data-tc-more="after"],
+  :host([data-interactive]) [data-tc-more="both"] {
+    --after: var(--tc-fade);
+  }
+  /* Rows get room around their text for the pressed and focused look. */
+  :host([data-selectable]) [data-tc-rows][data-tc-axis="y"] {
+    margin-inline: calc(-1 * var(--tc-item-inset));
+    padding-inline: var(--tc-item-inset);
+  }
+  :host([data-selectable]) [data-tc-rows][data-tc-axis="y"] [data-tc-item] {
+    margin-inline: calc(-1 * var(--tc-item-inset));
+    padding-inline: var(--tc-item-inset);
+  }
+  :host([data-selectable])
+    [data-tc-rows]
+    :is([data-tc-pressed], [data-tc-focused]) {
+    border-radius: var(--tc-radius-m);
+  }
+  :host([data-selectable]) [data-tc-item] {
+    min-height: var(--tc-touch-target);
+  }
+  :host([data-interactive]) [data-tc-pressed],
+  :host([data-interactive]) [data-tc-focused] {
+    /* An image, so it shows above the color of a card. */
+    background-image: linear-gradient(
+      var(--tc-color-pressed),
+      var(--tc-color-pressed)
+    );
+  }
+  :host([data-interactive]) [data-tc-focused] {
+    outline: max(3px, 0.5cqmin) solid var(--tc-color-accent);
+    outline-offset: calc(-1 * max(3px, 0.5cqmin));
   }
 `;

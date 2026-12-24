@@ -239,6 +239,12 @@
           "title": "Effacer les données du site Web au redémarrage"
         }
       },
+      "interaction": {
+        "enabled": {
+          "title": "Tactile et saisie des visiteurs",
+          "description": "Les visiteurs peuvent utiliser les actions tactiles d’une mise en page. Les écrans d’un groupe d’affichage n’acceptent jamais de saisie."
+        }
+      },
       "identify": {
         "show_location": {
           "title": "Afficher l'emplacement lors de l'identification"
@@ -898,6 +904,9 @@
       },
       "identity": {
         "title": "Identification et diagnostic"
+      },
+      "interaction": {
+        "title": "Tactile"
       }
     },
     "reliability": {
@@ -1849,6 +1858,10 @@
       "sync": {
         "title": "Synchronisation",
         "description": "Réconciliation, état et diagnostics du serveur."
+      },
+      "interaction": {
+        "title": "Tactile",
+        "description": "Si les visiteurs peuvent utiliser cet écran."
       },
       "websites": {
         "title": "Sites Web",

@@ -223,6 +223,42 @@ Core accepts a target with a lower version than the committed manifest. A
 Server that restores its database from a backup reports lower versions, and
 the Player must converge to that answer without another Server change.
 
+### Visitor sessions
+
+A Runtime reports when a visitor starts and stops the use of an
+[interactive presentation](adr/interactive-presentations.md). Each native host
+sends the report to `RendererCoordinator::interaction_reported`. Core keeps one
+session in `RendererTracker` and measures it on the monotonic clock. A report for
+a different renderer connection or activation has no effect. A new activation, a
+cleared presentation, and a renderer that disconnects remove the session.
+
+A report can have `privateInput`: the screen shows text that a visitor entered,
+with the keyboard open or closed.
+`RendererTracker::capture_state` then changes a capturable presentation to
+`CaptureState::PrivateInput`, which is protected. The protection continues for one
+capture time limit after the text goes away. A host must read the capture state
+from this function before and after each capture.
+
+`interaction_holds_change` is the one rule for a change during a session:
+
+- A schedule change, an item boundary, the end of the grace period, and a new
+  manifest wait until the session ends. They wait for at most the limit that the
+  Runtime reported, which Core keeps between 60 seconds and 30 minutes.
+- A takeover, a Quick Present, AirPlay, a disabled screen, and the end of active
+  hours do not wait. The end of one of them does not wait.
+- A plugin-only refresh does not wait, because the presentation does not change.
+- A change waits for one session. A visitor who starts a session after that cannot
+  hold the same change.
+
+A host sends each report for the current session to Activity as
+`ActivitySignal::Visitor`, and sends `ActivitySignal::RendererLost` when a renderer
+disconnects during a session. The Activity tracker then reports one
+`interaction.completed` event.
+
+When a session ends, `interaction_reported` returns `ended`. The host then wakes
+the activation driver, and Core applies the change that waited without a wait
+for an item boundary.
+
 Core also owns the plugin-only manifest refresh decision. The full manifest
 comparison permits changes only to `plugins`, `manifestVersion`, `generatedAt`,
 and `serverTime`. Every other field must be equal, including unknown fields.
@@ -458,8 +494,13 @@ Intentional differences from the reference player:
   seconds and five minutes). The stall threshold, ladder spacing, and Safe Mode
   limits are the existing configuration and are unchanged.
 
-Hosts project the result. Edge writes `playback_stalled` and `playback_recovered`
-log lines when the stall state changes, adds the cause to every `heal_action`
+Hosts project the result. Edge writes a `playback_stalled` log line when a stall
+starts. When the stall ends, `RendererCoordinator::stall_end` says how:
+`playback_recovered` only when the content on screen paid what it owes after the
+stall was reported (the same evidence that feeds the supervisor), and
+`playback_stall_ended` with `outcome=safe_mode` or `outcome=evidence_reset` when
+safe mode began or the evidence was cleared by a renderer reconnect or a new
+activation. Edge adds the cause to every `heal_action`
 log line and to the `self_heal.attempted` and `safe_mode.entered` Activity
 events, and reports `stallReason`, `playbackStallDurationMs`, and
 `expectedMotion` in telemetry. Logs name content kinds and identifiers and

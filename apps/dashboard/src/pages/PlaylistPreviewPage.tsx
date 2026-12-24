@@ -227,7 +227,12 @@ function PreviewMedia({
 
 export function PlaylistPreviewPage({
   publishedId,
-}: { publishedId?: string } = {}) {
+  onComplete,
+}: {
+  publishedId?: string;
+  /** Called after the last item. Without it the playlist repeats. */
+  onComplete?: () => void;
+} = {}) {
   const { t } = useTranslation("playlists");
   const regional = useOrganizationRegionalProfile();
   const { id: routeId = "" } = useParams();
@@ -332,7 +337,10 @@ export function PlaylistPreviewPage({
     },
     [items, currentItemKey],
   );
-  const advance = useCallback(() => move(1), [move]);
+  const advance = useCallback(() => {
+    if (onComplete && indexRef.current >= items.length - 1) onComplete();
+    else move(1);
+  }, [items.length, move, onComplete]);
 
   useEffect(() => {
     indexRef.current = 0;
@@ -513,7 +521,9 @@ export function PlaylistPreviewPage({
               onError={() => {
                 setReadyItemKey(undefined);
                 setCrossfade(undefined);
-                setFailed(true);
+                // A visitor's Playlist has no controls, so it skips the item.
+                if (onComplete) advance();
+                else setFailed(true);
               }}
             />
             {crossfade && (

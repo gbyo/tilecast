@@ -141,7 +141,80 @@ function usage(s: State, id: string) {
       .map((a) => summary(find(s.screens, a.screenId))),
     schedules: s.schedules.filter(assigned).map(summary),
     campaigns: [],
+    linkedFrom: s.layouts
+      .filter((layout) =>
+        layout.draft.placements
+          .flatMap(linksOf)
+          .some((action) => (action.layoutId ?? action.playlistId) === id),
+      )
+      .map(summary),
+    startPageOf: s.playlists
+      .filter((playlist) => playlist.interaction?.startLayoutId === id)
+      .map(summary),
   };
+}
+type LayoutLink = Schema["LayoutWidgetAction"];
+/** The actions of a placement that open another page. */
+function linksOf({
+  interaction,
+  widgetInput,
+}: State["layouts"][number]["draft"]["placements"][number]): LayoutLink[] {
+  return [
+    ...(interaction?.on.activate ? [interaction.on.activate] : []),
+    ...Object.values(widgetInput?.on ?? {}),
+  ].filter((action) => action.layoutId ?? action.playlistId);
+}
+/** The pages that visitors can reach from a Layout, as the Server lists them. */
+function pageMap(s: State, start: string): Schema["LayoutPageMap"] {
+  const pages: Schema["LayoutMapPage"][] = [];
+  const layouts = new Map(s.layouts.map((layout) => [layout.id, layout]));
+  const read = (type: "layout" | "playlist", id: string) => {
+    const known = pages.find((page) => page.type === type && page.id === id);
+    if (known) return known;
+    const rows: Presentation[] = type === "layout" ? s.layouts : s.playlists;
+    const row = rows.find((item) => item.id === id);
+    const record =
+      type === "layout"
+        ? s.layouts.find((item) => item.id === id)?.draft.interaction?.record
+        : null;
+    const page: Schema["LayoutMapPage"] = {
+      type,
+      id,
+      name: row?.name ?? "",
+      state: !row
+        ? "deleted"
+        : !row.publishedRevision
+          ? "unpublished"
+          : row.hasUnpublishedChanges
+            ? "changed"
+            : "published",
+      openedFrom: [],
+      ...(record ? { recordDataSourceId: record.dataSourceId } : {}),
+    };
+    pages.push(page);
+    return page;
+  };
+  read("layout", start);
+  // The list grows while the loop follows the links.
+  for (const page of pages) {
+    if (page.type !== "layout") continue;
+    const layout = layouts.get(page.id);
+    for (const placement of layout?.draft.placements ?? []) {
+      if (!placement.visible) continue;
+      for (const { action, layoutId, playlistId } of linksOf(placement)) {
+        read(
+          layoutId ? "layout" : "playlist",
+          (layoutId ?? playlistId)!,
+        ).openedFrom.push({
+          layoutId: page.id,
+          label: (placement.interaction ?? placement.widgetInput)!.label,
+          action:
+            action as Schema["LayoutMapPage"]["openedFrom"][number]["action"],
+        });
+      }
+    }
+  }
+  return { pages, exceeded: false };
 }
 export async function presentations(c: Context) {
   const { s, domain, id, method, action, body, now, q } = c;
@@ -180,7 +253,13 @@ export async function presentations(c: Context) {
       hasUnpublishedChanges: true,
       updatedAt: now,
       createdAt: now,
-      usage: { screens: [], schedules: [], campaigns: [] },
+      usage: {
+        screens: [],
+        schedules: [],
+        campaigns: [],
+        linkedFrom: [],
+        startPageOf: [],
+      },
     };
     if (playlist) {
       if (body.sourceType && body.sourceType !== "static") unsupported();
@@ -226,6 +305,8 @@ export async function presentations(c: Context) {
     const current = q.get("view") === "published" ? find(published, id) : p;
     return ok({ ...current, usage: usage(s, id) });
   }
+  if (method === "GET" && action === "pages" && !playlist)
+    return ok(pageMap(s, id));
   if (method === "GET" && action === "revisions") {
     const live = published.find((r) => r.id === id);
     const items = live
@@ -254,6 +335,21 @@ export async function presentations(c: Context) {
         ]
       : [];
     return playlist ? ok({ items, kept: 1 }) : page(items, q);
+  }
+  if (method === "PUT" && action === "interaction" && "items" in p) {
+    const start = z.string().nullable().parse(body.startLayoutId);
+    if (start) {
+      const target = find(s.layouts, start);
+      p.interaction = {
+        startLayoutId: start,
+        startLayoutName: target.name,
+        published: Boolean(target.publishedRevision),
+      };
+    } else delete p.interaction;
+    p.draftRevision = (p.draftRevision ?? 0) + 1;
+    p.hasUnpublishedChanges = true;
+    p.updatedAt = now;
+    return ok({ ...p, usage: usage(s, id) });
   }
   if (method === "DELETE" && !action) {
     if (referenced(s, id)) inUse();

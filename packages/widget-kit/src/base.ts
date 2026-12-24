@@ -19,21 +19,27 @@ import {
   type TemplateResult,
 } from "lit";
 import {
+  announceAction,
   announceEmpty,
   announceError,
   announceReady,
+  announceTextRequest,
+  announceView,
   LIBRARY_FONT_FAMILY,
   resolveTheme,
   type WidgetContext,
   type WidgetElementInputs,
+  type WidgetInput,
   type WidgetTheme,
 } from "@tilecast/widget-sdk";
+import { VisitorController } from "./controllers/visitor.ts";
 import type { LibraryFontData } from "./library-font.ts";
 import { emptyState, statusStyles } from "./templates.ts";
 import {
   BUNDLED_FONT_STACK,
   displayTokens,
   hostStyles,
+  interactionStyles,
   surfaceStyles,
   themeProperties,
   withAlpha,
@@ -57,6 +63,7 @@ export abstract class TilecastWidgetElement<Config, Data>
     hostStyles,
     surfaceStyles,
     statusStyles,
+    interactionStyles,
   ];
 
   declare config: Config;
@@ -67,6 +74,13 @@ export abstract class TilecastWidgetElement<Config, Data>
   private appliedTheme = "";
   private appliedFont: string | null = null;
   private lastPresentationState = "";
+  private readonly visitor = new VisitorController(this, {
+    active: () => this.context?.interaction !== undefined,
+    selectable: () => this.offers("select"),
+    select: (id) => announceAction(this, "select", id),
+    changed: (view) =>
+      announceView(this, { ...this.visitorView(), position: view }),
+  });
 
   /** The theme after this Widget's permitted author overrides. */
   protected get theme(): WidgetTheme {
@@ -106,6 +120,56 @@ export abstract class TilecastWidgetElement<Config, Data>
     return (this.data as Partial<LibraryFontData> | null)?.font ?? null;
   }
 
+  /** A visitor can use this Widget, not only read it. */
+  protected get interactive(): boolean {
+    return this.context.interaction !== undefined;
+  }
+
+  /** The placement does something with this event. */
+  protected offers(event: string): boolean {
+    return this.context?.interaction?.events.includes(event) === true;
+  }
+
+  /**
+   * What the Widget keeps for a visitor who opens another page and comes back,
+   * next to the scroll position. `resumeView` receives it again.
+   */
+  protected visitorView(): Record<string, unknown> {
+    return {};
+  }
+
+  protected resumeView(_view: Record<string, unknown>): void {}
+
+  /** The items are others now, so a visitor starts at the top. */
+  protected resetPosition(): void {
+    this.visitor.reset();
+  }
+
+  /** The host has a keyboard for a field that opens with `requestText`. */
+  protected get textInput(): boolean {
+    return this.context.interaction?.textInput === true;
+  }
+
+  /** Open the keyboard of the host for a field in this Widget. */
+  protected requestText(field: Element, value: string, label: string): void {
+    const box = this.getBoundingClientRect();
+    const rect = field.getBoundingClientRect();
+    const scale = this.offsetHeight / box.height || 1;
+    announceTextRequest(this, {
+      value,
+      label,
+      y: ((rect.top + rect.bottom) / 2 - box.top) * scale,
+    });
+  }
+
+  /** The text of the field so far. `done`: the keyboard closed. */
+  protected receiveText(_value: string, _done: boolean): void {}
+
+  receiveInput(input: WidgetInput): void {
+    if (input.type === "text") this.receiveText(input.value, input.done);
+    else this.visitor.receive(input);
+  }
+
   protected abstract renderContent(data: Data | null): TemplateResult;
 
   /** The expected-empty presentation. Override for a Widget-specific one. */
@@ -136,6 +200,7 @@ export abstract class TilecastWidgetElement<Config, Data>
   }
 
   protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("context")) this.applyInteraction();
     if (changed.has("context") || changed.has("config")) this.applyTheme();
     if (changed.has("config") || changed.has("data")) this.applyFont();
   }
@@ -163,6 +228,16 @@ export abstract class TilecastWidgetElement<Config, Data>
     if (state.state === "empty") announceEmpty(this, state.reason);
     else if (state.state === "error") announceError(this, state.code);
     else announceReady(this);
+  }
+
+  private applyInteraction(): void {
+    this.toggleAttribute("data-interactive", this.interactive);
+    this.toggleAttribute("data-selectable", this.offers("select"));
+    const view = this.context.interaction?.view;
+    if (!view || typeof view !== "object") return;
+    const { position, ...own } = view as Record<string, unknown>;
+    this.visitor.resume(position);
+    this.resumeView(own);
   }
 
   private applyFont(): void {

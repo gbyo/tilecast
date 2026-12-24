@@ -171,10 +171,11 @@ pub async fn build_heartbeat(context: &DaemonContext) -> serde_json::Value {
     let native: serde_json::Map<String, serde_json::Value> = crate::renderer_adapter::profile::NATIVE_CAPABILITIES
         .iter()
         .chain(crate::widget_capabilities::WIDGET_COMPONENTS)
-        .chain(std::iter::once(&(
+        .chain(&[(
             player_types::frames::EXTERNAL_RUNTIME_CAPABILITY,
             player_types::frames::EXTERNAL_RUNTIME_FRAME_VERSION,
-        )))
+        )])
+        .chain(player_core::INTERACTION_CAPABILITIES)
         .map(|(name, version)| ((*name).to_owned(), serde_json::json!(version)))
         // Plugin API v2: the Shared Runtime hosts it on this player, and the
         // native services this build provides are reported as they are.

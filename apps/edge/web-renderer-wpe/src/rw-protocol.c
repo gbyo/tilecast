@@ -343,6 +343,7 @@ tc_rw_parse_request (JsonObject *object, TcRwRequest *out, const char **reason)
   *reason = "invalid_request";
   if (object == NULL || !get_string (object, "type", &type))
     return FALSE;
+  static const char *const hello_all[] = { "type", "version", "frames", NULL };
   static const char *const hello[] = { "type", "version", NULL };
   static const char *const surface_only[] = { "type", "surfaceId", NULL };
   static const char *const resize[] = { "type", "surfaceId", "width", "height", NULL };
@@ -352,7 +353,13 @@ tc_rw_parse_request (JsonObject *object, TcRwRequest *out, const char **reason)
   gboolean ok = FALSE;
   if (strcmp (type, "hello") == 0) {
     out->type = TC_RW_REQ_HELLO;
-    ok = members_are (object, hello, hello) && get_uint (object, "version", 1, 65535, &out->version);
+    ok = members_are (object, hello_all, hello) && get_uint (object, "version", 1, 65535, &out->version);
+    /* `frames` is optional: absent means the helper's own choice. */
+    const char *frames = NULL;
+    if (ok && json_object_has_member (object, "frames")) {
+      ok = get_string (object, "frames", &frames) && strcmp (frames, "software") == 0;
+      out->software_frames = ok;
+    }
   } else if (strcmp (type, "create") == 0) {
     out->type = TC_RW_REQ_CREATE;
     ok = parse_create (object, &out->create);
@@ -511,6 +518,13 @@ add_string (JsonBuilder *builder, const char *name, const char *value)
 {
   json_builder_set_member_name (builder, name);
   json_builder_add_string_value (builder, value);
+}
+
+char *
+tc_rw_build_hello (gboolean software_frames)
+{
+  return g_strdup (software_frames ? "{\"type\":\"hello\",\"version\":1,\"frames\":\"software\"}"
+                                   : "{\"type\":\"hello\",\"version\":1}");
 }
 
 char *

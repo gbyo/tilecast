@@ -412,7 +412,13 @@
     "precedenceTitle": "Precedência de seleção",
     "contentPathTitle": "Caminho do conteúdo",
     "contentPathBody": "Apresentações e dados por trás de {{name}}.",
-    "inspectAnotherTime": "Inspecione outra vez"
+    "inspectAnotherTime": "Inspecione outra vez",
+    "touchOffTitle": "Os visitantes não podem usar este conteúdo aqui",
+    "touchDisplayGroup": "O conteúdo tem ações de toque, mas {{group}} o reproduz em todas as telas ao mesmo tempo. As telas de um grupo de exibição ignoram toques.",
+    "touchTurnedOff": "O conteúdo tem ações de toque, mas “Toque e entrada de visitantes” está desativado nesta tela. Ative nas configurações da tela.",
+    "touchPlayerUnsupported": "O conteúdo tem ações de toque, mas o Player desta tela não oferece suporte a elas. Atualize o Player.",
+    "touchLastUsed": "Os visitantes podem tocar neste conteúdo. Última visita: {{at}}",
+    "touchNotUsed": "Os visitantes podem tocar neste conteúdo. Nenhuma visita foi registrada ainda. Para testar a tela sensível ao toque, use a identificação da tela."
   },
   "screenSchedule": {
     "title": "Cronograma",
@@ -533,7 +539,8 @@
       "fallbackHint": "Escolha “Sem apresentação alternativa” para remover a tarefa.",
       "discardWallTitle": "Descartar alterações não salvas no mural?",
       "discardWallBody": "A configuração do seu mural do Grupo de Exibição tem alterações que não foram salvas.",
-      "membersSummary_many": "As telas {{count}} atualmente compartilham o estado de reprodução deste grupo."
+      "membersSummary_many": "As telas {{count}} atualmente compartilham o estado de reprodução deste grupo.",
+      "touchHint": "Este conteúdo tem ações de toque. As telas de um grupo de exibição ignoram toques, então os visitantes veem apenas a primeira página."
     },
     "createShort": "Criar grupo",
     "updated": "Grupo de exibição atualizado.",

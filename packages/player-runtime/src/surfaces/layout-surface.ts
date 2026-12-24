@@ -27,8 +27,11 @@ import {
 } from "../engine/zone-machine";
 import { applyAutoFit, buildRenderNode } from "../compat/render-tree-dom";
 import type { MediaSurface, SurfaceEnvironment, SurfaceSink } from "./surface";
+import type { WidgetInput } from "@tilecast/widget-sdk";
+import { keyboardLayout } from "../views/keyboard-layout";
 import type { WidgetExecution } from "@tilecast/widget-sdk/executor";
 import { ImageSurface } from "./image-surface";
+import { inputInBox } from "./visitor-input";
 import { HtmlVideoSurface, VIDEO_PROGRESS_INTERVAL_MS } from "./video-surface";
 import {
   CROSSFADE_MS,
@@ -53,6 +56,10 @@ export class LayoutSurface implements MediaSurface {
   private youtubeZones = 0;
   private active = false;
   private readonly widgetMounts: WidgetExecution[] = [];
+  private readonly visitorWidgets = new Map<
+    string,
+    { box: HTMLElement; widget: WidgetExecution }
+  >();
   private disposed = false;
   private declared = false;
   private readonly declarations: { id: string; rotating: boolean }[] = [];
@@ -140,6 +147,11 @@ export class LayoutSurface implements MediaSurface {
     return Promise.resolve();
   }
 
+  input(zoneId: string, input: WidgetInput): void {
+    const found = this.visitorWidgets.get(zoneId);
+    found?.widget.input(inputInBox(found.box, input));
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
@@ -184,8 +196,12 @@ export class LayoutSurface implements MediaSurface {
         zoneFailed("widget components are unavailable");
       } else {
         let readinessReported = false;
-        this.widgetMounts.push(
-          widgets.mount(el, zone.component, (state) => {
+        const { visitor } = this.env;
+        const interactive = zone.widgetInput && visitor;
+        const widget = widgets.mount(
+          el,
+          zone.component,
+          (state) => {
             if (this.disposed) return;
             if (state.state === "error") {
               zoneFailed(`widget ${state.code}`);
@@ -201,8 +217,32 @@ export class LayoutSurface implements MediaSurface {
             }
             readinessReported = true;
             rendered();
-          }),
+          },
+          interactive
+            ? {
+                interaction: {
+                  events: Object.keys(zone.widgetInput!.on),
+                  view: visitor.view(zone.id),
+                  textInput:
+                    zone.widgetInput!.input.includes("text") &&
+                    keyboardLayout(zone.component.regional.locale) !== null,
+                },
+                onAction: (action) =>
+                  visitor.message(zone.id, { type: "action", ...action }),
+                onView: (view) =>
+                  visitor.message(zone.id, { type: "view", view }),
+                onTextRequest: ({ value, label, y }) =>
+                  visitor.message(zone.id, {
+                    type: "text",
+                    value,
+                    label: zone.widgetInput!.label || label,
+                    y: zone.y + (y * zone.height) / (el.offsetHeight || 1),
+                  }),
+              }
+            : undefined,
         );
+        this.widgetMounts.push(widget);
+        if (interactive) this.visitorWidgets.set(zone.id, { box: el, widget });
       }
     } else if (zone.render) {
       const node = buildRenderNode(zone.render, {
