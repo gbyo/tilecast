@@ -103,12 +103,12 @@ describe("sidebar navigation and focus", () => {
     const user = userEvent.setup();
     renderNav();
     await user.click(screen.getByRole("button", { name: "Toggle Sidebar" }));
-    const sheet = await screen.findByRole("dialog");
+    await screen.findByRole("dialog");
     await user.click(screen.getByRole("link", { name: "Fleet" }));
     await waitFor(() =>
       expect(screen.getByTestId("current-path")).toHaveTextContent("/screens"),
     );
-    await waitFor(() => expect(sheet).not.toHaveAttribute("data-open"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
   it("removes a collapsed offcanvas sidebar from focus navigation", async () => {

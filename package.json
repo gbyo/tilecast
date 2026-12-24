@@ -60,15 +60,15 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@playwright/test": "^1.66.0",
-    "@redocly/cli": "2.90.0",
-    "@rrweb/record": "^2.4.0",
+    "@playwright/test": "^1.66.1",
+    "@redocly/cli": "2.97.0",
+    "@rrweb/record": "^2.4.1",
     "@vitest/coverage-v8": "^5.1.2",
-    "jsdom": "^31.2.0",
+    "jsdom": "^31.3.0",
     "openapi-typescript": "7.13.0",
-    "prettier": "^3.10.2",
+    "prettier": "^3.10.3",
     "sharp": "^0.35.5",
-    "vite": "^8.4.3",
+    "vite": "^8.4.4",
     "yaml": "^2.9.1"
   },
   "overrides": {
