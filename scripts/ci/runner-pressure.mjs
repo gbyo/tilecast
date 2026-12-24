@@ -8,7 +8,9 @@ export function runnerLimit(value) {
   if (!value) return 40;
   const limit = Number(value);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500)
-    throw new Error("TILECAST_CI_RUNNER_LIMIT must be an integer from 1 to 500");
+    throw new Error(
+      "TILECAST_CI_RUNNER_LIMIT must be an integer from 1 to 500",
+    );
   return limit;
 }
 
@@ -38,9 +40,9 @@ export async function estimateDemand(get, limit = 40) {
   let demand = 0;
   for (let index = 0; index < ids.length; index += 8) {
     const jobs = await Promise.all(
-      ids.slice(index, index + 8).map((id) =>
-        get("runs/" + id + "/jobs?per_page=100&filter=latest"),
-      ),
+      ids
+        .slice(index, index + 8)
+        .map((id) => get("runs/" + id + "/jobs?per_page=100&filter=latest")),
     );
     for (const page of jobs) {
       if (!Array.isArray(page.jobs)) throw new Error("Invalid jobs response");
@@ -91,7 +93,8 @@ async function main() {
         "X-GitHub-Api-Version": "2022-11-28",
       },
     });
-    if (!response.ok) throw new Error("Actions API returned " + response.status);
+    if (!response.ok)
+      throw new Error("Actions API returned " + response.status);
     return response.json();
   };
   const { mode, reason, demand } = await chooseMode({
