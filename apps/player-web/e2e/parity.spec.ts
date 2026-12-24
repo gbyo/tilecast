@@ -402,7 +402,7 @@ test("a Layout composes an asset zone and a native text element", async ({
           fontSize: 64,
           fontWeight: 700,
           textAlign: "center",
-          verticalAlign: "middle",
+          verticalAlign: "center",
           color: "#FFFFFF",
           backgroundColor: "#6B1E2E",
         },
@@ -411,9 +411,9 @@ test("a Layout composes an asset zone and a native text element", async ({
   );
   await studio.assign(slot.screenId, { layoutId: layout });
   await expectPixel(page, [320, 360], GREEN);
-  // The text element takes its own height at the top of its zone.
+  // The text box fills its zone, with the text in the middle.
   await expectPixel(page, [1200, 30], hex("6B1E2E"), { tolerance: 8 });
-  await expectPixel(page, [900, 400], [0, 0, 0], { tolerance: 4 });
+  await expectPixel(page, [900, 650], hex("6B1E2E"), { tolerance: 8 });
   await expect(page.getByText("Go Falcons")).toBeVisible();
 });
 

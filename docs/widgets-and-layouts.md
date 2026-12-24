@@ -237,6 +237,19 @@ Studio filters playlist-zone items with the same availability windows as the Pla
 
 A Widget placement stores a Widget ID, bounds, layer, opacity, and visibility. A Widget manifest may publish a Studio-only `authoring.preview.recommendedFrame` so new placements and previews start at geometry that matches the visual purpose instead of inheriting the Layout canvas aspect ratio. The frame is a preferred shape, not a maximum size: a new placement keeps the area of the default placement with the frame's aspect ratio, limited to 80 percent of the canvas on each side, centered when there is no drop position. The hint is never Player configuration; the placed bounds remain ordinary Layout geometry. Alert Banner uses 1920×160, so it places at 1536×128 on a 1920×1080 canvas and at 3072×256 on a 3840×2160 canvas. Its appearance comes from the shared Widget. Studio does not expose placement-level overrides because the Player Runtime does not apply them. Existing saved override values remain accepted for compatibility but have no effect. Publishing permits at most one visible video-capable placement or zone and one audio-emitting placement or zone.
 
+The canvas unit is the unit of all sizes in a Layout document. This includes the font size, padding, border, stroke, and corner radius of a primitive. `packages/player-runtime/src/views/layout-primitive.ts` changes these values to CSS for the Player and for Studio. Do not add a second set of these rules to Studio. A text primitive fills its bounds. `verticalAlign` puts the text at the top, center, or bottom, and the default is center. With `autoFit`, the text shrinks until it fits, but not below `minimumFontSize`.
+
+When the author changes the canvas size, `rescaleLayout.ts` changes all placements to the new size. It does not remove a placement. A change to a different shape scales each axis separately, but circles stay round. The document schema and the Server do not take part in this change.
+
+A placement can have a `rotation`, a `shadow`, and an `entrance`. A text or shape primitive can have `italic`, `backgroundGradient`, or `fillGradient`, and the canvas can have a `backgroundGradient`. All these fields are optional. A Player that does not know them ignores them: it shows the first color of a gradient and an upright placement without a shadow or an entrance. `packages/player-runtime/src/views/layout-effects.ts` changes the fields to CSS, and `layout-entrance.ts` plays the entrances. Studio uses the same two files.
+
+The Server applies these rules:
+
+- Only text, shapes, and media can have a rotation. The center of a rotated placement must be on the canvas, and each side must not be longer than the longest side of the canvas. The box of a placement without a rotation must be fully on the canvas.
+- A group cannot have a shadow or an entrance. A playlist zone cannot have an entrance. Only text can use the `words` entrance.
+
+Studio keeps copied layers in the local storage of the browser with the ID of the account. `pastedLayers` gives them new IDs, scales them to the canvas, and removes a `record` that the target Layout cannot use. The Server validates the draft as usual.
+
 Custom text primitives may bind directly to a Data Source field using a safe typed binding model: the binding names a `dataSourceId` and one declared `field`, with optional prefix, suffix, bounded fallback text, hide-when-empty behavior, and fixed text/date/number/integer/currency formatting. Display syntax such as `{{lunch.option_1}}` is editor shorthand that compiles to a typed field reference; it is not a template language and cannot execute code. The bound Data Source is referenced directly — it is **not** placed in the Layout — and its bounded cached dataset and date policy are projected to the Player once and shared.
 
 ## Date-aware structured content

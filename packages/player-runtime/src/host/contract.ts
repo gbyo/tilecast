@@ -476,6 +476,11 @@ export interface RuntimeLayoutZone {
   layer: number;
   opacity: number;
   radius?: number;
+  /** Degrees clockwise around the center. */
+  rotation?: number;
+  shadow?: { color: string; x: number; y: number; blur: number };
+  /** Plays when the Layout comes on screen. */
+  entrance?: { effect: string; durationMs: number; delayMs?: number };
   /** Playlist-zone behavior; omitted older manifests keep the historical defaults. */
   loop?: boolean;
   fallback?: "hide" | "background" | "previous";
@@ -496,6 +501,7 @@ export interface RuntimeLayoutPayload {
   interaction?: RuntimeInteractionLimitsV1;
   canvasWidth: number;
   canvasHeight: number;
+  /** A color, or a CSS gradient over the whole canvas. */
   background: string;
   backgroundImage?: string;
   backgroundImageViewport?: {

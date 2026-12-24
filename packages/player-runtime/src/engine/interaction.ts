@@ -39,6 +39,7 @@ import {
 } from "../host/contract";
 import { TimerGroup, type RuntimeClock } from "../clock/scheduler";
 import { layoutPayload, type StageEntry } from "./model";
+import { rotatedBounds } from "../views/layout-effects";
 
 /**
  * How long the previous page stays while the next one prepares. A visitor then
@@ -704,10 +705,7 @@ export class VisitorInteraction {
     const offered = new Set(this.offered(layout).map((zone) => zone.id));
     return layout.zones.map((zone) => ({
       id: zone.id,
-      x: zone.x,
-      y: zone.y,
-      width: zone.width,
-      height: zone.height,
+      ...rotatedBounds(zone, zone.rotation),
       layer: zone.layer,
       visible: true,
       ...(zone.groupId ? { groupId: zone.groupId } : {}),

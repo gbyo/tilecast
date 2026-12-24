@@ -30,10 +30,12 @@ import type {
   LayoutPlacement,
   LayoutPrimitive,
   LayoutBinding,
+  LayoutGradientSpec,
   ManifestDataSource,
   ManifestLayoutFont,
   ManifestWidget,
 } from "./content-types";
+import { layoutFill, rotatedBounds } from "../../views/layout-effects";
 import { projectLibraryFont, type ProjectedFontFace } from "../font-faces";
 import type {
   Manifest,
@@ -236,7 +238,11 @@ export function renderLayout(
   return {
     canvasWidth: viewport?.width ?? canvas.width,
     canvasHeight: viewport?.height ?? canvas.height,
-    background: safeColor(canvas.backgroundColor, "#000000"),
+    background: safeFill(
+      canvas.backgroundColor,
+      canvas.backgroundGradient,
+      "#000000",
+    ),
     backgroundImage,
     backgroundImageViewport: viewport
       ? {
@@ -254,6 +260,12 @@ export function renderLayout(
 }
 
 function clipZone(zone: LayoutZone, viewport: SpanViewport): LayoutZone | null {
+  // An entrance would start at a different time on each panel.
+  const { entrance: _entrance, ...still } = zone;
+  // The canvas cuts these off at its edge, so each panel shows its own part of
+  // one text, shape or image instead of a smaller copy that fits the panel.
+  if (zone.image || isLayoutPrimitive(zone.render))
+    return { ...still, x: zone.x - viewport.x, y: zone.y - viewport.y };
   const left = Math.max(zone.x, viewport.x);
   const top = Math.max(zone.y, viewport.y);
   const right = Math.min(zone.x + zone.width, viewport.x + viewport.width);
@@ -262,7 +274,7 @@ function clipZone(zone: LayoutZone, viewport: SpanViewport): LayoutZone | null {
     return null;
   }
   return {
-    ...zone,
+    ...still,
     x: left - viewport.x,
     y: top - viewport.y,
     width: right - left,
@@ -270,8 +282,15 @@ function clipZone(zone: LayoutZone, viewport: SpanViewport): LayoutZone | null {
   };
 }
 
+function isLayoutPrimitive(node: RenderNode | undefined): boolean {
+  return node !== undefined && "placement" in node && node.placement === true;
+}
+
 function intersectsViewport(
-  placement: Pick<LayoutPlacement, "x" | "y" | "width" | "height">,
+  placement: Pick<
+    LayoutPlacement,
+    "x" | "y" | "width" | "height" | "rotation" | "shadow"
+  >,
   viewport: SpanViewport,
 ): boolean {
   if (
@@ -283,11 +302,13 @@ function intersectsViewport(
   ) {
     return true;
   }
+  const box = rotatedBounds(placement, placement.rotation);
+  const { x = 0, y = 0, blur = 0 } = placement.shadow ?? {};
   return (
-    placement.x < viewport.x + viewport.width &&
-    placement.x + placement.width > viewport.x &&
-    placement.y < viewport.y + viewport.height &&
-    placement.y + placement.height > viewport.y
+    box.x + Math.min(0, x - blur) < viewport.x + viewport.width &&
+    box.x + box.width + Math.max(0, x + blur) > viewport.x &&
+    box.y + Math.min(0, y - blur) < viewport.y + viewport.height &&
+    box.y + box.height + Math.max(0, y + blur) > viewport.y
   );
 }
 
@@ -306,6 +327,16 @@ function renderPlacement(
     height: placement.height,
     layer: placement.layer,
     opacity: clamp01(placement.opacity),
+    ...(placement.rotation ? { rotation: placement.rotation } : {}),
+    ...(placement.shadow
+      ? {
+          shadow: {
+            ...placement.shadow,
+            color: safeColor(placement.shadow.color, "#00000000"),
+          },
+        }
+      : {}),
+    ...(placement.entrance ? { entrance: placement.entrance } : {}),
     ...(placement.groupId ? { groupId: placement.groupId } : {}),
     ...(placement.interaction?.on.activate
       ? {
@@ -361,6 +392,7 @@ function renderPlacement(
         const loop = placement.playback?.loop ?? true;
         return {
           ...base,
+          radius: placement.playback?.cornerRadius ?? 0,
           loop,
           playlistItems: [
             {
@@ -376,7 +408,11 @@ function renderPlacement(
           ],
         };
       }
-      return { ...base, image: { src: mediaSrc(asset), fit } };
+      return {
+        ...base,
+        radius: placement.playback?.cornerRadius ?? 0,
+        image: { src: mediaSrc(asset), fit },
+      };
     }
     case "playlistZone": {
       const playlist = findPlaylist(ctx.manifest, placement.playlistId ?? null);
@@ -389,6 +425,7 @@ function renderPlacement(
       }
       return {
         ...base,
+        radius: placement.playback?.cornerRadius ?? 0,
         loop: placement.playback?.loop ?? true,
         fallback:
           placement.playback?.fallback === "hide" ||
@@ -514,6 +551,19 @@ function findPlaylist(
   return (manifest.playlists ?? []).find((p) => p.id === id) ?? null;
 }
 
+/** Only checked colors reach the CSS of a gradient. */
+function safeFill(
+  color: string | undefined,
+  gradient: LayoutGradientSpec | null | undefined,
+  fallback: string,
+): string {
+  const from = safeColor(color, fallback);
+  return layoutFill(
+    from,
+    gradient && { ...gradient, color: safeColor(gradient.color, from) },
+  );
+}
+
 function renderPrimitive(
   primitive: LayoutPrimitive,
   ctx: LayoutRenderContext,
@@ -531,12 +581,18 @@ function renderPrimitive(
       const library = libraryFontFaces(primitive.fontId, ctx);
       return {
         t: "text",
+        placement: true,
         value,
         style: {
           color: safeColor(primitive.color, "#FFFFFF"),
-          background: safeColor(primitive.backgroundColor, "#00000000"),
+          background: safeFill(
+            primitive.backgroundColor,
+            primitive.backgroundGradient,
+            "#00000000",
+          ),
           fontSize: primitive.fontSize ?? 48,
           fontWeight: primitive.fontWeight ?? 400,
+          ...(primitive.italic ? { italic: true } : {}),
           fontFamily: library ? `${library.family}, ${fallback}` : fallback,
           ...(library ? { fontFaces: library.faces } : {}),
           align: (primitive.textAlign as "left" | "center" | "right") ?? "left",
@@ -559,9 +615,14 @@ function renderPrimitive(
     case "circle":
       return {
         t: "shape",
+        placement: true,
         shape: primitive.kind,
         style: {
-          fill: safeColor(primitive.fillColor, "#00000000"),
+          fill: safeFill(
+            primitive.fillColor,
+            primitive.fillGradient,
+            "#00000000",
+          ),
           stroke: safeColor(primitive.strokeColor, "#FFFFFF"),
           strokeWidth: primitive.strokeWidth ?? 0,
           radius: primitive.cornerRadius ?? 0,
@@ -570,6 +631,7 @@ function renderPrimitive(
     case "line":
       return {
         t: "shape",
+        placement: true,
         shape: "line",
         style: {
           stroke: safeColor(primitive.strokeColor, "#FFFFFF"),

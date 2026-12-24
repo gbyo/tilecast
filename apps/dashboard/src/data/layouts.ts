@@ -17,6 +17,7 @@ export const layoutKeys = {
   detail: (id: string) => [...layoutKeys.all, "detail", id] as const,
   pageMap: (id: string) => [...layoutKeys.detail(id), "page-map"] as const,
   revisions: (id: string) => [...layoutKeys.detail(id), "revisions"] as const,
+  history: (id: string) => [...layoutKeys.detail(id), "history"] as const,
 };
 
 export const layoutQueries = {
@@ -45,6 +46,15 @@ export const layoutQueries = {
       queryFn: () => api.layoutPageMap(id),
       // Other people edit the linked pages, so each opening reads them again.
       staleTime: 0,
+    }),
+  /** A page at a time, because each revision carries its whole document. */
+  history: (id: string) =>
+    infiniteQueryOptions({
+      queryKey: layoutKeys.history(id),
+      initialPageParam: 1,
+      queryFn: ({ pageParam }) => api.layoutRevisions(id, pageParam, 12),
+      getNextPageParam: (page) =>
+        hasNextPage(page) ? page.page + 1 : undefined,
     }),
   revisions: (id: string) =>
     queryOptions({

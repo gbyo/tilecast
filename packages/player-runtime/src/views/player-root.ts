@@ -41,6 +41,7 @@ export interface PlayerRootBindings {
   capabilities: RuntimeCapabilitiesV1;
   setup: SetupBridge;
   animationScale: number;
+  reducedMotion?: () => boolean;
   /** Present when the host advertises `remoteWeb: "host-view"`. */
   remoteWeb: RemoteWebPort | null;
   widgets: RuntimeWidgetHost;
@@ -119,6 +120,7 @@ export class PlayerRoot extends LitElement {
             bindings.controller.widgetMessage(mount, zoneId, message),
         },
         animationScale: bindings.animationScale,
+        reducedMotion: bindings.reducedMotion,
         remoteWeb: bindings.remoteWeb,
         widgets: bindings.widgets,
         diagnostics: bindings.controller.diagnostics,

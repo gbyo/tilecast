@@ -15,6 +15,11 @@ import (
 var (
 	colorPattern = regexp.MustCompile(`^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$`)
 	fieldPattern = regexp.MustCompile(`^[A-Za-z0-9_]{1,80}$`)
+
+	entranceEffects = map[string]bool{
+		"fade": true, "slide-up": true, "slide-down": true, "slide-left": true,
+		"slide-right": true, "zoom": true, "wipe": true, "words": true,
+	}
 )
 
 func ValidateDocument(document Document) error {
@@ -42,6 +47,9 @@ func ValidateDocument(document Document) error {
 	}
 	if canvas.BackgroundVariantID != nil && canvas.BackgroundAssetID == nil {
 		return errors.New("layout backgroundVariantId requires backgroundAssetId")
+	}
+	if err := validateGradient(canvas.BackgroundGradient); err != nil {
+		return err
 	}
 	if err := validateDocumentInteraction(document.Interaction); err != nil {
 		return err
@@ -78,7 +86,7 @@ func validatePlacement(p Placement, canvas Canvas) error {
 	if name := strings.TrimSpace(p.Name); name == "" || len(name) > 120 {
 		return errors.New("name must be between 1 and 120 characters")
 	}
-	if !finite(p.X) || !finite(p.Y) || !finite(p.Width) || !finite(p.Height) || p.X < 0 || p.Y < 0 || p.Width <= 0 || p.Height <= 0 || p.X+p.Width > float64(canvas.Width)+0.001 || p.Y+p.Height > float64(canvas.Height)+0.001 {
+	if !insideCanvas(p, canvas) {
 		return errors.New("bounds must fit inside the canvas")
 	}
 	if p.Layer < 0 || p.Layer > 999 || !finite(p.Opacity) || p.Opacity < 0 || p.Opacity > 1 {
@@ -165,10 +173,77 @@ func validatePlacement(p Placement, canvas Canvas) error {
 			return errors.New("playback corner radius is invalid")
 		}
 	}
+	if err := validatePlacementEffects(p); err != nil {
+		return err
+	}
 	if err := validatePlacementInteraction(p.Interaction); err != nil {
 		return err
 	}
 	return validateWidgetInput(p)
+}
+
+// insideCanvas accepts a box that lies in the canvas. The stored box of a
+// rotated placement can lie partly outside it, as text that runs up a side
+// does, so its center must be in the canvas instead.
+func insideCanvas(p Placement, canvas Canvas) bool {
+	width, height := float64(canvas.Width), float64(canvas.Height)
+	if !finite(p.X) || !finite(p.Y) || !finite(p.Width) || !finite(p.Height) || p.Width <= 0 || p.Height <= 0 {
+		return false
+	}
+	if p.Rotation != 0 {
+		side := max(width, height) + 0.001
+		return p.Width <= side && p.Height <= side && within(p.X+p.Width/2, 0, width) && within(p.Y+p.Height/2, 0, height)
+	}
+	return p.X >= 0 && p.Y >= 0 && p.X+p.Width <= width+0.001 && p.Y+p.Height <= height+0.001
+}
+
+// validatePlacementEffects checks the rotation, shadow and entrance. A group
+// has no picture of its own, so each of its members carries these. Widgets and
+// playlist zones cannot turn: a host can draw their web content in a separate
+// view that stays upright.
+func validatePlacementEffects(p Placement) error {
+	group := p.Primitive != nil && p.Primitive.Kind == "group"
+	if p.Rotation != 0 {
+		if !finite(p.Rotation) || p.Rotation < -180 || p.Rotation > 180 {
+			return errors.New("rotation must be between -180 and 180 degrees")
+		}
+		if group || (p.Type != "primitive" && p.Type != "asset") {
+			return errors.New("only text, shapes and media may be rotated")
+		}
+	}
+	if shadow := p.Shadow; shadow != nil {
+		if group {
+			return errors.New("a group may not have a shadow")
+		}
+		if !validColor(shadow.Color) || !within(shadow.X, -200, 200) || !within(shadow.Y, -200, 200) || !within(shadow.Blur, 0, 200) {
+			return errors.New("shadow is invalid")
+		}
+	}
+	if entrance := p.Entrance; entrance != nil {
+		if group || p.Type == "playlistZone" {
+			return errors.New("groups and playlist zones may not have an entrance")
+		}
+		if !entranceEffects[entrance.Effect] {
+			return errors.New("entrance effect is invalid")
+		}
+		if entrance.Effect == "words" && (p.Primitive == nil || p.Primitive.Kind != "text") {
+			return errors.New("only text may enter word by word")
+		}
+		if entrance.DurationMS < 100 || entrance.DurationMS > 5000 || entrance.DelayMS < 0 || entrance.DelayMS > 15000 {
+			return errors.New("entrance timing is invalid")
+		}
+	}
+	return nil
+}
+
+func validateGradient(gradient *Gradient) error {
+	if gradient == nil {
+		return nil
+	}
+	if (gradient.Type != "linear" && gradient.Type != "radial") || !validColor(gradient.Color) || (gradient.Angle != nil && !within(*gradient.Angle, 0, 360)) {
+		return errors.New("gradient is invalid")
+	}
+	return nil
 }
 
 func validatePrimitive(p Primitive) error {
@@ -180,6 +255,17 @@ func validatePrimitive(p Primitive) error {
 	}
 	if p.FontID != nil && (p.Kind != "text" || *p.FontID == uuid.Nil) {
 		return errors.New("only text primitives may choose a library font")
+	}
+	if p.Kind != "text" && (p.Italic || p.BackgroundGradient != nil) {
+		return errors.New("only text primitives may have italics or a background gradient")
+	}
+	if p.Kind != "rectangle" && p.Kind != "circle" && p.FillGradient != nil {
+		return errors.New("only rectangles and circles may have a fill gradient")
+	}
+	for _, gradient := range []*Gradient{p.BackgroundGradient, p.FillGradient} {
+		if err := validateGradient(gradient); err != nil {
+			return err
+		}
 	}
 	if p.Kind == "text" {
 		if p.FontFamily != "" && p.FontFamily != "Inter" && p.FontFamily != "Roboto" && p.FontFamily != "Source Sans 3" && p.FontFamily != "Noto Sans" {
@@ -213,6 +299,9 @@ func validatePrimitive(p Primitive) error {
 
 func validColor(value string) bool { return colorPattern.MatchString(value) }
 func finite(value float64) bool    { return !math.IsNaN(value) && !math.IsInf(value, 0) }
+func within(value, minimum, maximum float64) bool {
+	return finite(value) && value >= minimum && value <= maximum
+}
 
 // PlaybackDocument excludes hidden placements from Player projection and
 // playback dependency checks without changing the stored revision.

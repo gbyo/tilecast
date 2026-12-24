@@ -80,6 +80,7 @@ export function PlaylistLayoutPreview({
             maxWidth: "none",
             maxHeight: "none",
           }}
+          entrances
           paused={paused}
           muted={muted}
         />

@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 import {
   AlignCenter,
   FileText,
+  Image as ImageIcon,
   PaintBucket,
   Proportions,
   Timer,
@@ -14,6 +15,7 @@ import {
   type WayBackCorner,
 } from "@tilecast/presentation-model";
 import type {
+  Asset,
   DataSource,
   LayoutDocument,
   LayoutInteractionLimits,
@@ -31,9 +33,16 @@ import {
 } from "../ui/select";
 import { Accordion } from "../ui/accordion";
 import { Button } from "../ui/button";
-import { InspectorSection, NumberField } from "./PlacementInspector";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "../ui/input-group";
+import { GradientFields } from "./EffectFields";
+import { InspectorSection, NumberField } from "./InspectorFields";
 import { setDetailsSource } from "./detailsPage";
 import { hasTapActions } from "./tapActions";
+import { rescaleLayout } from "./rescaleLayout";
 
 const canvasPresetOptions = [
   { value: "1920x1080", label: "1920 × 1080" },
@@ -225,10 +234,63 @@ function DetailsPageField({
   );
 }
 
+/** The sizes that the Server accepts. */
+const CANVAS_MIN = 320;
+const CANVAS_MAX = 7680;
+
+/**
+ * A canvas side. It applies when the author finishes typing, because every size
+ * rescales the layers and a half-typed number is not a size.
+ */
+function CanvasSizeField({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  onCommit: (value: number) => void;
+}) {
+  const id = useId();
+  const [typed, setTyped] = useState<string>();
+  const commit = () => {
+    setTyped(undefined);
+    const next = Math.round(Number(typed));
+    if (!typed || !Number.isFinite(next)) return;
+    const size = Math.min(CANVAS_MAX, Math.max(CANVAS_MIN, next));
+    if (size !== value) onCommit(size);
+  };
+  return (
+    <Field>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <InputGroup>
+        <InputGroupInput
+          id={id}
+          type="number"
+          min={CANVAS_MIN}
+          max={CANVAS_MAX}
+          value={typed ?? value}
+          onChange={(event) => setTyped(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") commit();
+            else if (event.key === "Escape") setTyped(undefined);
+          }}
+        />
+        <InputGroupAddon align="inline-end">
+          <span aria-hidden="true">{/* i18n-ignore: unit */}px</span>
+        </InputGroupAddon>
+      </InputGroup>
+    </Field>
+  );
+}
+
 export function CanvasInspector({
   document,
   detailsSources = [],
   opened = false,
+  background,
+  chooseBackground,
   update,
   openPageMap,
 }: {
@@ -237,11 +299,15 @@ export function CanvasInspector({
   document: LayoutDocument;
   /** Another Layout or a playlist opens this one, so a visit can show it. */
   opened?: boolean;
+  /** The background image, once it is known. */
+  background?: Asset;
+  chooseBackground: () => void;
   openPageMap?: () => void;
   update: (change: (draft: LayoutDocument) => void) => void;
 }) {
   const { t } = useTranslation("layouts");
   const recordSource = document.interaction?.record?.dataSourceId;
+  const hasBackground = Boolean(document.canvas.backgroundAssetId);
   const presetValue = `${document.canvas.width}x${document.canvas.height}`;
   const orientationName =
     document.canvas.orientation === "landscape"
@@ -271,15 +337,9 @@ export function CanvasInspector({
                 .split("x")
                 .map(Number);
               update((draft) => {
-                draft.canvas.width = width!;
-                draft.canvas.height = height!;
+                rescaleLayout(draft, width!, height!);
                 draft.canvas.orientation =
                   width! > height! ? "landscape" : "portrait";
-                draft.placements = draft.placements.filter(
-                  (item) =>
-                    item.x + item.width <= width! &&
-                    item.y + item.height <= height!,
-                );
               });
             }}
             items={canvasPresetOptions}
@@ -300,33 +360,28 @@ export function CanvasInspector({
           </Select>
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
-          <NumberField
+          <CanvasSizeField
             label={t("inspector.fields.width")}
-            unit="px"
             value={document.canvas.width}
-            min={320}
-            max={7680}
-            onChange={(value) =>
+            onCommit={(value) =>
               update((d) => {
-                d.canvas.width = value;
+                rescaleLayout(d, value, d.canvas.height);
                 d.canvas.orientation = "custom";
               })
             }
           />
-          <NumberField
+          <CanvasSizeField
             label={t("inspector.fields.height")}
-            unit="px"
             value={document.canvas.height}
-            min={320}
-            max={7680}
-            onChange={(value) =>
+            onCommit={(value) =>
               update((d) => {
-                d.canvas.height = value;
+                rescaleLayout(d, d.canvas.width, value);
                 d.canvas.orientation = "custom";
               })
             }
           />
         </div>
+        <FieldDescription>{t("canvas.sizeHint")}</FieldDescription>
       </InspectorSection>
       <InspectorSection
         value="background"
@@ -346,6 +401,67 @@ export function CanvasInspector({
               update((d) => (d.canvas.backgroundColor = next))
             }
           />
+        </Field>
+        <GradientFields
+          id="canvas-background"
+          from={document.canvas.backgroundColor}
+          value={document.canvas.backgroundGradient}
+          onChange={(next) =>
+            update((draft) => {
+              if (next) draft.canvas.backgroundGradient = next;
+              else delete draft.canvas.backgroundGradient;
+            })
+          }
+        />
+        <Field>
+          <FieldLabel id="canvas-background-image">
+            {t("canvas.backgroundImage")}
+          </FieldLabel>
+          {background && (
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              {background.thumbnailUrl && (
+                <img
+                  src={background.thumbnailUrl}
+                  alt=""
+                  className="h-9 w-16 shrink-0 rounded-sm border object-cover"
+                />
+              )}
+              <span className="min-w-0 truncate">{background.name}</span>
+            </div>
+          )}
+          <div
+            role="group"
+            aria-labelledby="canvas-background-image"
+            className="flex flex-wrap gap-2"
+          >
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={chooseBackground}
+            >
+              <ImageIcon aria-hidden="true" />
+              {hasBackground
+                ? t("canvas.backgroundReplace")
+                : t("canvas.backgroundChoose")}
+            </Button>
+            {hasBackground && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  update((draft) => {
+                    delete draft.canvas.backgroundAssetId;
+                    delete draft.canvas.backgroundVariantId;
+                  })
+                }
+              >
+                {t("canvas.backgroundRemove")}
+              </Button>
+            )}
+          </div>
+          <FieldDescription>{t("canvas.backgroundImageHint")}</FieldDescription>
         </Field>
         <NumberField
           label={t("canvas.safeArea")}

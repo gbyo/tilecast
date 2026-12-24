@@ -496,6 +496,35 @@ export type LayoutBinding = {
   format?:
     "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
 };
+/** Blends the color beside it into a second color. */
+export type LayoutGradient = {
+  type: "linear" | "radial";
+  color: string;
+  /** Degrees clockwise from upward. Linear only. */
+  angle?: number;
+};
+/** Lengths are in canvas units. */
+export type LayoutShadow = {
+  color: string;
+  x: number;
+  y: number;
+  blur: number;
+};
+export type LayoutEntranceEffect =
+  | "fade"
+  | "slide-up"
+  | "slide-down"
+  | "slide-left"
+  | "slide-right"
+  | "zoom"
+  | "wipe"
+  | "words";
+/** Plays when the Layout comes on screen. */
+export type LayoutEntrance = {
+  effect: LayoutEntranceEffect;
+  durationMs: number;
+  delayMs?: number;
+};
 export type LayoutPrimitive = {
   kind: "text" | "rectangle" | "circle" | "line" | "group";
   text?: string;
@@ -504,10 +533,12 @@ export type LayoutPrimitive = {
   fontId?: string;
   fontSize?: number;
   fontWeight?: 400 | 500 | 600 | 700 | 800;
+  italic?: boolean;
   textAlign?: "left" | "center" | "right";
   verticalAlign?: "top" | "center" | "bottom";
   color?: string;
   backgroundColor?: string;
+  backgroundGradient?: LayoutGradient;
   lineHeight?: number;
   letterSpacing?: number;
   padding?: number;
@@ -519,6 +550,7 @@ export type LayoutPrimitive = {
   autoFit?: boolean;
   minimumFontSize?: number;
   fillColor?: string;
+  fillGradient?: LayoutGradient;
   strokeColor?: string;
   strokeWidth?: number;
   binding?: LayoutBinding;
@@ -569,6 +601,10 @@ export type LayoutPlacement = {
   opacity: number;
   visible: boolean;
   locked: boolean;
+  /** Degrees clockwise around the center. Text, shapes and media only. */
+  rotation?: number;
+  shadow?: LayoutShadow;
+  entrance?: LayoutEntrance;
   groupId?: string;
   widgetId?: string;
   assetId?: string;
@@ -592,6 +628,7 @@ export type LayoutDocument = {
     height: number;
     orientation: LayoutOrientation;
     backgroundColor: string;
+    backgroundGradient?: LayoutGradient;
     backgroundAssetId?: string;
     backgroundVariantId?: string;
     safeAreaPercent: number;
@@ -670,6 +707,8 @@ export type LayoutRevision = {
   document: LayoutDocument;
   documentSha256: string;
   publishedBy?: string;
+  /** Absent when the account no longer exists. */
+  publishedByName?: string;
   publishedAt: string;
 };
 export type LayoutRevisionList = {

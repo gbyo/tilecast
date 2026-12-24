@@ -21,7 +21,9 @@ fields, so existing Players and installations retain their old manifest shape.
 ## Media preparation
 
 Images and renderer-native layouts are projected against the logical canvas and
-clipped to each Player viewport. Span video is different: the server creates a
+clipped to each Player viewport. A text, shape, or image in a Layout keeps its
+full box on each panel, and each panel shows its part of the box. Layout
+entrances do not play on a Span viewport. Span video is different: the server creates a
 deterministic panel variant for each screen and geometry revision. The durable
 media worker uses bounded FFmpeg execution, constant frame rate, shared GOP and
 forced-keyframe settings, and no audio track. Each Player therefore decodes a

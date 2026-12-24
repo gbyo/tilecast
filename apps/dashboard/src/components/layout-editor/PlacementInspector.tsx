@@ -1,18 +1,24 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
+  AlignVerticalJustifyCenter,
+  AlignVerticalJustifyEnd,
+  AlignVerticalJustifyStart,
   AppWindow,
   ArrowDown,
   ArrowUp,
   Database,
   Group,
+  Italic,
   Move,
   Palette,
   Pointer,
+  Replace,
+  Sparkles,
   Ungroup,
   WrapText,
   type LucideIcon,
@@ -27,17 +33,25 @@ import type {
   Playlist,
 } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
+import { EntranceFields, GradientFields, ShadowFields } from "./EffectFields";
+import {
+  canEnter,
+  entranceLabelKeys,
+  translatedOptions,
+} from "./inspectorOptions";
+import {
+  ColorField,
+  InspectorSection,
+  InspectorSelect,
+  NumberField,
+} from "./InspectorFields";
+import { canRotate } from "./placementGeometry";
 import { PlaylistZoneIssueAlert } from "./PlaylistZoneIssueAlert";
 import type { PlaylistZoneIssue } from "./playlistZoneIssues";
 import { Button, buttonVariants } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
 import { Checkbox } from "../ui/checkbox";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "../studio/StudioAccordion";
+import { Accordion } from "../studio/StudioAccordion";
 import {
   Combobox,
   ComboboxContent,
@@ -46,24 +60,12 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "../ui/combobox";
-import { Field, FieldDescription, FieldLabel } from "../ui/field";
+import { Field, FieldLabel } from "../ui/field";
 import { Input } from "../ui/input";
-import { ColorInput } from "../ColorInput";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "../ui/input-group";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "../ui/select";
 import { FontPicker, type FontChoice } from "../../fonts/FontPicker";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
+import { Toggle } from "../ui/toggle";
 import { Textarea } from "../ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import {
@@ -124,117 +126,52 @@ const fontOptions = [
   { value: "Noto Sans", label: "Noto Sans" },
 ];
 
-function translatedOptions<const T extends string>(
-  options: readonly { value: string; labelKey: T }[],
-  t: (key: T) => string,
-): { value: string; label: string }[] {
-  return options.map((option) => ({
-    value: option.value,
-    label: t(option.labelKey),
-  }));
-}
-
 const weightOptions = [400, 500, 600, 700, 800].map((weight) => ({
   value: String(weight),
   label: String(weight),
 }));
 
-export function NumberField({
-  label,
-  value,
-  onChange,
-  min = 0,
-  max = 7680,
-  step = 1,
-  unit,
-  short,
-}: {
-  label: string;
-  value: number;
-  onChange: (value: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  unit?: string;
-  /** Shown inside the control in place of the label above it. */
-  short?: string;
-}) {
-  const id = `layout-number-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${useId()}`;
-  return (
-    <Field>
-      {short === undefined && <FieldLabel htmlFor={id}>{label}</FieldLabel>}
-      <InputGroup title={short === undefined ? undefined : label}>
-        {short !== undefined && (
-          <InputGroupAddon align="inline-start">
-            <span aria-hidden="true">{short}</span>
-          </InputGroupAddon>
-        )}
-        <InputGroupInput
-          id={id}
-          aria-label={short === undefined ? undefined : label}
-          type="number"
-          min={min}
-          max={max}
-          step={step}
-          value={Number(value.toFixed(2))}
-          onChange={(event) => onChange(Number(event.target.value))}
-        />
-        {unit ? (
-          <InputGroupAddon align="inline-end">
-            <span aria-hidden="true">{unit}</span>
-          </InputGroupAddon>
-        ) : null}
-      </InputGroup>
-    </Field>
-  );
-}
+const horizontalAlignment = [
+  { value: "left", labelKey: "inspector.alignLeft", icon: AlignLeft },
+  { value: "center", labelKey: "inspector.alignCenter", icon: AlignCenter },
+  { value: "right", labelKey: "inspector.alignRight", icon: AlignRight },
+] as const;
+const verticalAlignment = [
+  {
+    value: "top",
+    labelKey: "inspector.alignTop",
+    icon: AlignVerticalJustifyStart,
+  },
+  {
+    value: "center",
+    labelKey: "inspector.alignMiddle",
+    icon: AlignVerticalJustifyCenter,
+  },
+  {
+    value: "bottom",
+    labelKey: "inspector.alignBottom",
+    icon: AlignVerticalJustifyEnd,
+  },
+] as const;
 
-/**
- * Inspector controls under a heading that folds. A folded section shows
- * `summary`, so its current setting is visible without opening it.
- */
-export function InspectorSection({
-  value,
-  icon: Icon,
-  title,
-  summary,
-  children,
-}: {
-  value: string;
-  icon: LucideIcon;
-  title: string;
-  summary?: string;
-  children: ReactNode;
-}) {
-  return (
-    <AccordionItem value={value}>
-      <AccordionTrigger className="cursor-pointer items-center gap-2 rounded-lg border-0 py-3 hover:no-underline focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring [&>svg]:ms-0">
-        <Icon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-        />
-        <span className="shrink-0">{title}</span>{" "}
-        <span className="min-w-0 flex-1 truncate text-end font-normal text-muted-foreground group-aria-expanded/accordion-trigger:invisible">
-          {summary}
-        </span>
-      </AccordionTrigger>
-      <AccordionContent className="grid gap-3 pt-0 pb-4">
-        {children}
-      </AccordionContent>
-    </AccordionItem>
-  );
-}
-
-function AlignmentToggle({
+function AlignmentToggle<T extends string>({
   id,
   label,
   value,
+  options,
   onChange,
 }: {
   id: string;
   label: string;
-  value: string;
-  onChange: (next: string) => void;
+  value: T;
+  options: readonly {
+    value: T;
+    labelKey: (
+      typeof horizontalAlignment | typeof verticalAlignment
+    )[number]["labelKey"];
+    icon: LucideIcon;
+  }[];
+  onChange: (next: T) => void;
 }) {
   const { t } = useTranslation("layouts");
   return (
@@ -244,76 +181,24 @@ function AlignmentToggle({
         aria-labelledby={`${id}-label`}
         value={[value]}
         onValueChange={(values) => {
-          const next = values[0];
-          if (next) onChange(next);
+          const next = options.find((option) => option.value === values[0]);
+          if (next) onChange(next.value);
         }}
         multiple={false}
         variant="outline"
         size="sm"
         spacing={1}
       >
-        <ToggleGroupItem
-          value="left"
-          aria-label={`${label}: ${t("inspector.alignLeft")}`}
-        >
-          <AlignLeft size={15} aria-hidden="true" />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="center"
-          aria-label={`${label}: ${t("inspector.alignCenter")}`}
-        >
-          <AlignCenter size={15} aria-hidden="true" />
-        </ToggleGroupItem>
-        <ToggleGroupItem
-          value="right"
-          aria-label={`${label}: ${t("inspector.alignRight")}`}
-        >
-          <AlignRight size={15} aria-hidden="true" />
-        </ToggleGroupItem>
+        {options.map(({ value: option, labelKey, icon: Icon }) => (
+          <ToggleGroupItem
+            key={option}
+            value={option}
+            aria-label={`${label}: ${t(labelKey)}`}
+          >
+            <Icon size={15} aria-hidden="true" />
+          </ToggleGroupItem>
+        ))}
       </ToggleGroup>
-    </Field>
-  );
-}
-
-function InspectorSelect({
-  id,
-  label,
-  value,
-  options,
-  onChange,
-  description,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  options: { value: string; label: string; disabled?: boolean }[];
-  onChange: (next: string) => void;
-  description?: string;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <Select
-        value={value}
-        onValueChange={(next) => onChange(next ?? value)}
-        items={options}
-      >
-        <SelectTrigger id={id} aria-label={label}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem
-              key={option.value}
-              value={option.value}
-              disabled={option.disabled}
-            >
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
     </Field>
   );
 }
@@ -345,31 +230,6 @@ function FontSelect({
   );
 }
 
-function ColorField({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  return (
-    <Field>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
-      <ColorInput
-        id={id}
-        allowAlpha
-        validOnly
-        value={value}
-        onChange={onChange}
-      />
-    </Field>
-  );
-}
-
 export function PlacementInspector({
   item,
   content,
@@ -380,6 +240,10 @@ export function PlacementInspector({
   group,
   ungroup,
   canGroup,
+  rotate,
+  replaceContent,
+  playEntrances,
+  staggerEntrances,
   sameKind = true,
   zoneIssue,
   tapAction,
@@ -414,6 +278,13 @@ export function PlacementInspector({
   group: () => void;
   ungroup: () => void;
   canGroup: boolean;
+  /** Turns the selected layers, and keeps them on the canvas. */
+  rotate: (degrees: number) => void;
+  /** Chooses other content for the layer. Set for media, Widgets and playlists. */
+  replaceContent?: () => void;
+  playEntrances: () => void;
+  /** Set when several layers are selected. */
+  staggerEntrances?: () => void;
 }) {
   const { t } = useTranslation(["layouts", "common"]);
   const fit = translatedOptions(fitOptions, t);
@@ -464,6 +335,15 @@ export function PlacementInspector({
     primitive !== undefined &&
     ["rectangle", "circle", "line"].includes(primitive.kind);
   const opacity = Math.round(item.opacity * 100);
+  // A host can draw a website in a view of its own, which does not move.
+  const provider = content?.widget?.provider;
+  const webContent = provider === "website" || provider === "youtube";
+  const replaceButton = replaceContent && (
+    <Button type="button" variant="outline" onClick={replaceContent}>
+      <Replace size={16} aria-hidden="true" />
+      {t("swap.action")}
+    </Button>
+  );
   return (
     <div className="grid grid-cols-[minmax(0,1fr)]">
       {canGroup && (
@@ -524,40 +404,64 @@ export function PlacementInspector({
                 update((target) => (target.primitive!.fontSize = value))
               }
             />
-            <InspectorSelect
-              id="text-weight"
-              label={t("inspector.weightLabel")}
-              value={String(primitive.fontWeight)}
-              options={weightOptions}
-              onChange={(next) =>
-                update(
-                  (target) =>
-                    (target.primitive!.fontWeight = Number(
-                      next,
-                    ) as LayoutPrimitive["fontWeight"]),
-                )
-              }
-            />
+            <div className="flex items-end gap-2">
+              <div className="min-w-0 flex-1">
+                <InspectorSelect
+                  id="text-weight"
+                  label={t("inspector.weightLabel")}
+                  value={String(primitive.fontWeight)}
+                  options={weightOptions}
+                  onChange={(next) =>
+                    update(
+                      (target) =>
+                        (target.primitive!.fontWeight = Number(
+                          next,
+                        ) as LayoutPrimitive["fontWeight"]),
+                    )
+                  }
+                />
+              </div>
+              <Toggle
+                variant="outline"
+                aria-label={t("effects.italic")}
+                title={t("effects.italic")}
+                pressed={primitive.italic ?? false}
+                onPressedChange={(pressed) =>
+                  update((target) => {
+                    if (pressed) target.primitive!.italic = true;
+                    else delete target.primitive!.italic;
+                  })
+                }
+              >
+                <Italic aria-hidden="true" />
+              </Toggle>
+            </div>
           </div>
+          <ColorField
+            id="text-color"
+            label={t("inspector.textColorLabel")}
+            value={primitive.color ?? "#000000"}
+            onChange={(next) =>
+              update((target) => (target.primitive!.color = next))
+            }
+          />
           <div className="grid grid-cols-2 gap-3">
-            <ColorField
-              id="text-color"
-              label={t("inspector.textColorLabel")}
-              value={primitive.color ?? "#000000"}
-              onChange={(next) =>
-                update((target) => (target.primitive!.color = next))
-              }
-            />
             <AlignmentToggle
               id="text-align"
               label={t("inspector.alignLabel")}
-              value={primitive.textAlign ?? "center"}
+              value={primitive.textAlign ?? "left"}
+              options={horizontalAlignment}
               onChange={(next) =>
-                update(
-                  (target) =>
-                    (target.primitive!.textAlign =
-                      next as LayoutPrimitive["textAlign"]),
-                )
+                update((target) => (target.primitive!.textAlign = next))
+              }
+            />
+            <AlignmentToggle
+              id="text-vertical-align"
+              label={t("inspector.verticalAlignLabel")}
+              value={primitive.verticalAlign ?? "center"}
+              options={verticalAlignment}
+              onChange={(next) =>
+                update((target) => (target.primitive!.verticalAlign = next))
               }
             />
           </div>
@@ -565,6 +469,7 @@ export function PlacementInspector({
       )}
       {sameKind && item.type === "asset" && (
         <KindSettings label={t("inspector.assetTitle")}>
+          {replaceButton}
           <InspectorSelect
             id="asset-fit"
             label={t("inspector.fitLabel")}
@@ -632,6 +537,7 @@ export function PlacementInspector({
       {sameKind && item.type === "playlistZone" && (
         <KindSettings label={t("inspector.zoneTitle")}>
           {zoneIssue && <PlaylistZoneIssueAlert issue={zoneIssue} />}
+          {replaceButton}
           <div className="flex items-center gap-2">
             <div className="grid min-w-0 flex-1 text-sm">
               <span className="truncate font-medium">
@@ -713,6 +619,7 @@ export function PlacementInspector({
           <p className="text-sm text-muted-foreground">
             {t("inspector.widgetAppearanceShared")}
           </p>
+          {replaceButton}
           {/* Opens the Widget itself and carries a return path, instead of asking for confirmation
               and then abandoning the author at the Widget list. The Widget editor reports its own
               consumers, so the warning this dialog used to guess at is shown where it is
@@ -762,6 +669,19 @@ export function PlacementInspector({
               }
             />
           </div>
+          {primitive.kind !== "line" && (
+            <GradientFields
+              id="shape-fill"
+              from={primitive.fillColor ?? "#2D7FF9"}
+              value={primitive.fillGradient}
+              onChange={(next) =>
+                update((target) => {
+                  if (next) target.primitive!.fillGradient = next;
+                  else delete target.primitive!.fillGradient;
+                })
+              }
+            />
+          )}
         </KindSettings>
       )}
       {isGroup && (
@@ -815,6 +735,17 @@ export function PlacementInspector({
               onChange={(value) => update((target) => (target.height = value))}
             />
           </div>
+          {canRotate(item) && (
+            <NumberField
+              label={t("effects.rotation")}
+              // i18n-ignore: unit
+              unit="°"
+              value={item.rotation ?? 0}
+              min={-180}
+              max={180}
+              onChange={rotate}
+            />
+          )}
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">
               {t("inspector.orderLabel")}
@@ -916,6 +847,19 @@ export function PlacementInspector({
               />
             </div>
           )}
+          {isText && (
+            <GradientFields
+              id="text-background"
+              from={primitive.backgroundColor ?? "#00000000"}
+              value={primitive.backgroundGradient}
+              onChange={(next) =>
+                update((target) => {
+                  if (next) target.primitive!.backgroundGradient = next;
+                  else delete target.primitive!.backgroundGradient;
+                })
+              }
+            />
+          )}
           {sameKind && boxRadius !== undefined && (
             <NumberField
               label={t("inspector.fields.cornerRadius")}
@@ -929,7 +873,47 @@ export function PlacementInspector({
               }
             />
           )}
+          {!isGroup && (
+            <ShadowFields
+              value={item.shadow}
+              onChange={(next) =>
+                update((target) => {
+                  if (next && target.primitive?.kind !== "group")
+                    target.shadow = { ...next };
+                  else delete target.shadow;
+                })
+              }
+            />
+          )}
         </InspectorSection>
+        {canEnter(item) && !webContent && (
+          <InspectorSection
+            value="animation"
+            icon={Sparkles}
+            title={t("effects.animation")}
+            summary={
+              item.entrance
+                ? t(entranceLabelKeys[item.entrance.effect])
+                : undefined
+            }
+          >
+            <EntranceFields
+              value={item.entrance}
+              isText={isText}
+              play={playEntrances}
+              stagger={staggerEntrances}
+              onChange={(change) =>
+                update((target) => {
+                  const next = canEnter(target)
+                    ? change(target.entrance)
+                    : undefined;
+                  if (next) target.entrance = next;
+                  else delete target.entrance;
+                })
+              }
+            />
+          </InspectorSection>
+        )}
         {isText && (
           <InspectorSection
             value="spacing"
@@ -980,6 +964,20 @@ export function PlacementInspector({
               />
               <span>{t("inspector.autoFitLabel")}</span>
             </label>
+            {primitive.autoFit && (
+              <NumberField
+                unit="px"
+                label={t("inspector.minimumSizeLabel")}
+                value={primitive.minimumFontSize ?? 8}
+                min={8}
+                max={300}
+                onChange={(value) =>
+                  update(
+                    (target) => (target.primitive!.minimumFontSize = value),
+                  )
+                }
+              />
+            )}
           </InspectorSection>
         )}
         {isText && (

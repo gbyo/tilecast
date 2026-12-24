@@ -98,7 +98,9 @@ type Revision struct {
 	Document       Document   `json:"document"`
 	DocumentSHA256 string     `json:"documentSha256"`
 	PublishedBy    *uuid.UUID `json:"publishedBy,omitempty"`
-	PublishedAt    time.Time  `json:"publishedAt"`
+	// PublishedByName is empty when the account no longer exists.
+	PublishedByName string    `json:"publishedByName,omitempty"`
+	PublishedAt     time.Time `json:"publishedAt"`
 }
 
 type RevisionList struct {
@@ -122,7 +124,9 @@ type Canvas struct {
 	BackgroundColor     string     `json:"backgroundColor"`
 	BackgroundAssetID   *uuid.UUID `json:"backgroundAssetId,omitempty"`
 	BackgroundVariantID *uuid.UUID `json:"backgroundVariantId,omitempty"`
-	SafeAreaPercent     float64    `json:"safeAreaPercent"`
+	// BackgroundGradient blends BackgroundColor into a second color.
+	BackgroundGradient *Gradient `json:"backgroundGradient,omitempty"`
+	SafeAreaPercent    float64   `json:"safeAreaPercent"`
 }
 
 type Placement struct {
@@ -150,8 +154,38 @@ type Placement struct {
 	Record string `json:"record,omitempty"`
 	// Interaction gives the placement an action that a visitor can start.
 	Interaction *PlacementInteraction `json:"interaction,omitempty"`
+	// Rotation turns the placement clockwise around its center, in degrees. X,
+	// Y, Width and Height stay those of the box before it turns.
+	Rotation float64 `json:"rotation,omitempty"`
+	Shadow   *Shadow `json:"shadow,omitempty"`
+	// Entrance plays when the Layout comes on screen.
+	Entrance *Entrance `json:"entrance,omitempty"`
 	// WidgetInput lets a visitor use the Widget. It replaces Interaction.
 	WidgetInput *WidgetInput `json:"widgetInput,omitempty"`
+}
+
+// Gradient adds a second color to a fill. A Player that does not know it shows
+// the first color, which stays in the color field beside it.
+type Gradient struct {
+	Type  string `json:"type"`
+	Color string `json:"color"`
+	// Angle is the direction of a linear gradient, in degrees clockwise from
+	// upward. An absent angle points downward, so zero must be stored.
+	Angle *float64 `json:"angle,omitempty"`
+}
+
+// Shadow is drawn under a placement. Lengths are in canvas units.
+type Shadow struct {
+	Color string  `json:"color"`
+	X     float64 `json:"x"`
+	Y     float64 `json:"y"`
+	Blur  float64 `json:"blur"`
+}
+
+type Entrance struct {
+	Effect     string `json:"effect"`
+	DurationMS int    `json:"durationMs"`
+	DelayMS    int    `json:"delayMs,omitempty"`
 }
 
 type Primitive struct {
@@ -163,24 +197,28 @@ type Primitive struct {
 	FontID          *uuid.UUID `json:"fontId,omitempty"`
 	FontSize        float64    `json:"fontSize,omitempty"`
 	FontWeight      int        `json:"fontWeight,omitempty"`
+	Italic          bool       `json:"italic,omitempty"`
 	TextAlign       string     `json:"textAlign,omitempty"`
 	VerticalAlign   string     `json:"verticalAlign,omitempty"`
 	Color           string     `json:"color,omitempty"`
 	BackgroundColor string     `json:"backgroundColor,omitempty"`
-	LineHeight      float64    `json:"lineHeight,omitempty"`
-	LetterSpacing   float64    `json:"letterSpacing,omitempty"`
-	Padding         float64    `json:"padding,omitempty"`
-	BorderWidth     float64    `json:"borderWidth,omitempty"`
-	BorderColor     string     `json:"borderColor,omitempty"`
-	CornerRadius    float64    `json:"cornerRadius,omitempty"`
-	MaximumLines    int        `json:"maximumLines,omitempty"`
-	Overflow        string     `json:"overflow,omitempty"`
-	AutoFit         bool       `json:"autoFit,omitempty"`
-	MinimumFontSize float64    `json:"minimumFontSize,omitempty"`
-	FillColor       string     `json:"fillColor,omitempty"`
-	StrokeColor     string     `json:"strokeColor,omitempty"`
-	StrokeWidth     float64    `json:"strokeWidth,omitempty"`
-	Binding         *Binding   `json:"binding,omitempty"`
+	// BackgroundGradient and FillGradient blend the color beside them.
+	BackgroundGradient *Gradient `json:"backgroundGradient,omitempty"`
+	LineHeight         float64   `json:"lineHeight,omitempty"`
+	LetterSpacing      float64   `json:"letterSpacing,omitempty"`
+	Padding            float64   `json:"padding,omitempty"`
+	BorderWidth        float64   `json:"borderWidth,omitempty"`
+	BorderColor        string    `json:"borderColor,omitempty"`
+	CornerRadius       float64   `json:"cornerRadius,omitempty"`
+	MaximumLines       int       `json:"maximumLines,omitempty"`
+	Overflow           string    `json:"overflow,omitempty"`
+	AutoFit            bool      `json:"autoFit,omitempty"`
+	MinimumFontSize    float64   `json:"minimumFontSize,omitempty"`
+	FillColor          string    `json:"fillColor,omitempty"`
+	FillGradient       *Gradient `json:"fillGradient,omitempty"`
+	StrokeColor        string    `json:"strokeColor,omitempty"`
+	StrokeWidth        float64   `json:"strokeWidth,omitempty"`
+	Binding            *Binding  `json:"binding,omitempty"`
 }
 
 type Binding struct {

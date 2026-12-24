@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import {
   act,
   cleanup,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -14,6 +15,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api/client";
+import * as fontsApi from "../api/fonts";
 import { toast } from "../components/ui/toast";
 import * as authModule from "../auth/AuthProvider";
 import type {
@@ -103,8 +105,10 @@ function mockAuth(canPublish = false) {
 function renderLayoutEditor(
   assets: Asset[] = [],
   placements?: LayoutPlacement[],
+  canvasOverride: Partial<LayoutDocument["canvas"]> = {},
 ) {
   const layout = buildLayout(placements);
+  layout.draft.canvas = { ...canvas, ...canvasOverride };
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   // Mirror the server's type filter: the unfiltered resolution page sees
   // every asset while each Recent-shelf pool sees only its own section.
@@ -223,7 +227,7 @@ const saveStatus = () => screen.getAllByRole("status")[0]!;
 
 function box(
   id: string,
-  kind: "text" | "group",
+  kind: "text" | "group" | "rectangle",
   rect: { x: number; y: number; width: number; height: number },
   extra: Partial<LayoutPlacement> = {},
 ): LayoutPlacement {
@@ -396,7 +400,6 @@ describe("Layout editor drag: descendant canvas bounds", () => {
 
 describe("Layout editor drag: canvas shrink recovery", () => {
   it("clamps individual placements on an axis with no shared valid offset", async () => {
-    mockDesktop();
     mockAuth();
     const { container } = renderLayoutEditor(
       [],
@@ -409,15 +412,10 @@ describe("Layout editor drag: canvas shrink recovery", () => {
           { groupId: "group", layer: 2 },
         ),
       ],
+      // An older editor could leave a group wider than its canvas.
+      { width: 900, orientation: "custom" },
     );
     await screen.findAllByText("New text");
-    fireEvent.click(screen.getByRole("button", { name: "Layout settings" }));
-    const settings = screen.getByRole("complementary", {
-      name: "Layout settings",
-    });
-    fireEvent.change(within(settings).getByLabelText("Width"), {
-      target: { value: "900" },
-    });
     const [group] = Array.from(container.querySelectorAll(".layout-placement"));
     dragBy(group!, -200, 20);
     await waitFor(
@@ -796,12 +794,12 @@ describe("Layout editor layers and zoom controls", () => {
     await user.click(fileActions);
     await user.click(await screen.findByRole("menuitem", { name: "History…" }));
     expect(
-      await screen.findByRole("dialog", { name: "Published revisions" }),
+      await screen.findByRole("dialog", { name: "Version history" }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
     await waitFor(() =>
       expect(
-        screen.queryByRole("dialog", { name: "Published revisions" }),
+        screen.queryByRole("dialog", { name: "Version history" }),
       ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(fileActions).toHaveFocus());
@@ -1082,5 +1080,454 @@ describe("Layout editor layers and zoom controls", () => {
     } finally {
       input.remove();
     }
+  });
+});
+
+/** A pointer drag between two points of the canvas. */
+function drag(
+  target: Element,
+  from: [number, number],
+  to: [number, number],
+  keys: { shiftKey?: boolean; ctrlKey?: boolean } = {},
+) {
+  fireEvent.pointerDown(target, {
+    clientX: from[0],
+    clientY: from[1],
+    button: 0,
+    ...(keys.shiftKey ? {} : keys),
+  });
+  fireEvent.pointerMove(window, { clientX: to[0], clientY: to[1], ...keys });
+  fireEvent.pointerUp(window, { clientX: to[0], clientY: to[1], ...keys });
+}
+const placed = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll<HTMLElement>(".layout-placement"));
+
+describe("Layout editor canvas tools", () => {
+  const pair = () => [
+    box("a", "text", { x: 103, y: 103, width: 200, height: 100 }),
+    box("b", "text", { x: 600, y: 500, width: 200, height: 100 }, { layer: 2 }),
+  ];
+
+  it("snaps to the edge of another layer, and shows the guide during the drag", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], pair());
+    await screen.findAllByText("New text");
+    const [, b] = placed(container);
+    fireEvent.pointerDown(b!, { clientX: 0, clientY: 0, button: 0 });
+    fireEvent.pointerMove(window, { clientX: -494, clientY: 0 });
+    expect(left(b!)).toBeCloseTo(pctOfWidth(103), 3);
+    expect(
+      container.querySelector('.layout-guide[data-axis="x"]'),
+    ).toBeInTheDocument();
+    fireEvent.pointerUp(window, { clientX: -494, clientY: 0 });
+    expect(container.querySelector(".layout-guide")).toBeNull();
+    // Ctrl or Cmd places the item freely.
+    fireEvent.pointerDown(b!, { clientX: 0, clientY: 0, button: 0 });
+    fireEvent.pointerMove(window, { clientX: 3, clientY: 0, metaKey: true });
+    fireEvent.pointerUp(window, { clientX: 3, clientY: 0, metaKey: true });
+    expect(left(b!)).toBeCloseTo(pctOfWidth(106), 3);
+  });
+
+  it("resizes from the left side, and keeps proportions with Shift", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], pair());
+    await screen.findAllByText("New text");
+    const [, b] = placed(container);
+    selectAll([b!]);
+    drag(container.querySelector('[data-handle="w"]')!, [600, 550], [500, 550]);
+    expect(left(b!)).toBeCloseTo(pctOfWidth(500), 3);
+    expect(widthOf(b!)).toBeCloseTo(pctOfWidth(300), 3);
+    drag(
+      container.querySelector('[data-handle="nw"]')!,
+      [500, 500],
+      [350, 500],
+      { shiftKey: true },
+    );
+    expect(widthOf(b!)).toBeCloseTo(pctOfWidth(450), 3);
+    expect(parseFloat(b!.style.height)).toBeCloseTo(pctOfHeight(150), 3);
+    expect(parseFloat(b!.style.top)).toBeCloseTo(pctOfHeight(450), 3);
+  });
+
+  it("selects the layers that a drag from an empty part of the stage touches", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        ...pair(),
+        box("c", "text", { x: 1500, y: 100, width: 100, height: 100 }),
+      ],
+    );
+    await screen.findAllByText("New text");
+    const stage = container.querySelector(".layout-stage-scroll")!;
+    drag(stage, [50, 50], [650, 550]);
+    expect(
+      container.querySelectorAll(".layout-selection-outline"),
+    ).toHaveLength(2);
+    fireEvent.pointerDown(stage, { clientX: 5, clientY: 5, button: 0 });
+    fireEvent.pointerUp(window, { clientX: 5, clientY: 5 });
+    expect(container.querySelector(".layout-selection-outline")).toBeNull();
+  });
+
+  it("starts a selection on a locked background", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor(
+      [],
+      [
+        box(
+          "background",
+          "rectangle",
+          { x: 0, y: 0, width: 1920, height: 1080 },
+          { locked: true, layer: 0 },
+        ),
+        ...pair(),
+      ],
+    );
+    await screen.findAllByText("New text");
+    drag(placed(container)[0]!, [50, 50], [650, 550]);
+    expect(
+      container.querySelectorAll(".layout-selection-outline"),
+    ).toHaveLength(2);
+    expect(left(placed(container)[0]!)).toBe(0);
+  });
+
+  it("types text on the canvas, and stores it as one undo step", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], [pair()[0]!]);
+    await screen.findByText("New text");
+    fireEvent.doubleClick(placed(container)[0]!);
+    const editor = screen.getByRole("textbox", {
+      name: "Edit a on the canvas",
+    });
+    expect(editor).toHaveFocus();
+    await userEvent.type(editor, "Go Falcons", {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 8,
+    });
+    // A letter shortcut of the editor stays out of the text field.
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(
+      screen.queryByRole("textbox", { name: "Edit a on the canvas" }),
+    ).toBeNull();
+    expect(placed(container)[0]).toHaveTextContent("Go Falcons");
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+    expect(placed(container)[0]).toHaveTextContent("New text");
+  });
+
+  it("saves text that is still being typed", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], [pair()[0]!]);
+    await screen.findByText("New text");
+    fireEvent.doubleClick(placed(container)[0]!);
+    const editor = screen.getByRole("textbox", {
+      name: "Edit a on the canvas",
+    });
+    fireEvent.change(editor, { target: { value: "Go Falcons" } });
+    // Leaving the page before the save asks first.
+    const leave = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(leave);
+    expect(leave.defaultPrevented).toBe(true);
+    await waitFor(
+      () =>
+        expect(
+          vi.mocked(api.saveLayoutDraft).mock.lastCall?.[2].placements[0],
+        ).toMatchObject({ primitive: { text: "Go Falcons" } }),
+      { timeout: 3000 },
+    );
+    expect(editor).toHaveFocus();
+  });
+
+  it("does not type over a locked text or a text from a Data Source", async () => {
+    mockAuth();
+    const bound = box("bound", "text", {
+      x: 600,
+      y: 600,
+      width: 200,
+      height: 100,
+    });
+    bound.primitive!.binding = { dataSourceId: "source", field: "title" };
+    const { container } = renderLayoutEditor(
+      [],
+      [{ ...pair()[0]!, locked: true }, bound],
+    );
+    await screen.findByText("New text");
+    for (const item of placed(container)) fireEvent.doubleClick(item);
+    expect(container.querySelector("[data-canvas-text-editor]")).toBeNull();
+  });
+
+  it("reorders layers by dragging a row, and with Alt and an arrow", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], pair());
+    await screen.findAllByText("New text");
+    const layers = await openLayers();
+    const names = () =>
+      layers
+        .getAllByRole("listitem")
+        .map((row) => row.getAttribute("data-layer-row"));
+    expect(names()).toEqual(["b", "a"]);
+    const dataTransfer = {
+      setData: vi.fn(),
+      effectAllowed: "",
+      dropEffect: "",
+    };
+    fireEvent.dragStart(layers.getByRole("button", { name: "Reorder a" }), {
+      dataTransfer,
+    });
+    const target = layers.getAllByRole("listitem")[0]!;
+    // jsdom has no DragEvent, so the pointer position is set on the event. The
+    // mocked rows are as tall as the canvas, so this is the upper half.
+    for (const type of ["dragOver", "drop"] as const) {
+      const event = createEvent[type](target, { dataTransfer });
+      Object.defineProperty(event, "clientY", { value: 1 });
+      fireEvent(target, event);
+    }
+    expect(names()).toEqual(["a", "b"]);
+    fireEvent.keyDown(layers.getByRole("button", { name: "Reorder a" }), {
+      key: "ArrowDown",
+      altKey: true,
+    });
+    expect(names()).toEqual(["b", "a"]);
+    expect(container.querySelectorAll(".layout-placement")).toHaveLength(2);
+  });
+});
+
+describe("Layout editor styling, animation and reuse", () => {
+  const title = (extra: Partial<LayoutPlacement> = {}) =>
+    box("title", "text", { x: 600, y: 500, width: 200, height: 100 }, extra);
+  const lastSaved = () => vi.mocked(api.saveLayoutDraft).mock.lastCall![2];
+  const save = () =>
+    fireEvent.keyDown(window, { key: "s", code: "KeyS", metaKey: true });
+  beforeEach(() => {
+    localStorage.clear();
+    mockDesktop();
+  });
+
+  it("turns a layer from the handle above it, as one undo step", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], [title()]);
+    await screen.findAllByText("New text");
+    const [layer] = placed(container);
+    selectAll([layer!]);
+    const handle = () => container.querySelector(".layout-rotate-handle");
+    // From above the center to the right of it: a quarter turn.
+    drag(handle()!, [700, 450], [900, 552]);
+    expect(layer!.style.transform).toBe("rotate(90deg)");
+    const field = screen.getByRole("spinbutton", { name: "Rotation" });
+    expect(field).toHaveValue(90);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
+    expect(layer!.style.transform).toBe("");
+  });
+
+  it("styles a text with italics, a gradient, a shadow and an entrance", async () => {
+    mockAuth();
+    const { container } = renderLayoutEditor([], [title()]);
+    await screen.findAllByText("New text");
+    const [layer] = placed(container);
+    selectAll([layer!]);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Italic" }));
+    if (!screen.queryByRole("switch", { name: "Shadow" }))
+      await user.click(screen.getByRole("button", { name: /^Appearance/ }));
+    await user.click(screen.getByRole("switch", { name: "Shadow" }));
+    await user.click(screen.getByRole("combobox", { name: "Fill style" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Linear gradient" }),
+    );
+    if (!screen.queryByRole("combobox", { name: "Entrance" }))
+      await user.click(screen.getByRole("button", { name: /^Animation/ }));
+    await user.click(screen.getByRole("combobox", { name: "Entrance" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Word by word" }),
+    );
+    save();
+    await waitFor(() =>
+      expect(lastSaved().placements[0]).toMatchObject({
+        primitive: {
+          italic: true,
+          backgroundGradient: { type: "linear", angle: 180 },
+        },
+        shadow: { y: 8, blur: 24 },
+        entrance: { effect: "words", durationMs: 1200 },
+      }),
+    );
+  });
+
+  it("pastes layers that were copied in another Layout", async () => {
+    mockAuth();
+    const first = renderLayoutEditor([], [title()]);
+    await screen.findAllByText("New text");
+    selectAll([placed(first.container)[0]!]);
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    first.unmount();
+    const second = renderLayoutEditor([], [title({ id: "other" })]);
+    await screen.findAllByText("New text");
+    fireEvent.keyDown(window, { key: "v", code: "KeyV", metaKey: true });
+    await waitFor(() => expect(placed(second.container)).toHaveLength(2));
+  });
+
+  it("leaves out copied layers whose data or font no longer exists", async () => {
+    mockAuth();
+    vi.spyOn(api, "getDataSource").mockRejectedValue(new Error("not found"));
+    vi.spyOn(fontsApi, "listFonts").mockResolvedValue([]);
+    const bound = title({ id: "bound", name: "bound" });
+    bound.primitive!.binding = { dataSourceId: "gone", field: "title" };
+    const styled = title({ id: "styled", name: "styled" });
+    styled.primitive!.fontId = "gone-font";
+    const first = renderLayoutEditor([], [bound, styled, title()]);
+    await screen.findAllByText("New text");
+    selectAll(placed(first.container));
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    first.unmount();
+    const second = renderLayoutEditor([], [title({ id: "other" })]);
+    await screen.findAllByText("New text");
+    fireEvent.keyDown(window, { key: "v", code: "KeyV", metaKey: true });
+    await waitFor(() => expect(placed(second.container)).toHaveLength(2));
+    expect(api.getDataSource).toHaveBeenCalledWith("gone");
+  });
+
+  it("leaves out a copied picture that the Server does not accept yet", async () => {
+    mockAuth();
+    vi.spyOn(api, "asset").mockResolvedValue({
+      id: "still",
+      processingStatus: "processing",
+    } as unknown as Awaited<ReturnType<typeof api.asset>>);
+    const picture = {
+      ...title({ id: "picture", name: "picture" }),
+      type: "asset",
+      primitive: undefined,
+      assetId: "still",
+    } as LayoutPlacement;
+    const first = renderLayoutEditor([], [picture, title()]);
+    await screen.findAllByText("New text");
+    selectAll(placed(first.container));
+    fireEvent.keyDown(window, { key: "c", code: "KeyC", metaKey: true });
+    first.unmount();
+    const second = renderLayoutEditor([], [title({ id: "other" })]);
+    await screen.findAllByText("New text");
+    fireEvent.keyDown(window, { key: "v", code: "KeyV", metaKey: true });
+    await waitFor(() => expect(placed(second.container)).toHaveLength(2));
+    expect(api.asset).toHaveBeenCalledWith("still");
+  });
+
+  it("previews a version before it restores it", async () => {
+    mockAuth(true);
+    const revision = (number: number, text: string) => ({
+      id: `revision-${number}`,
+      layoutId: "layout-1",
+      revision: number,
+      document: {
+        schemaVersion: 2 as const,
+        canvas,
+        placements: [
+          title({
+            primitive: {
+              ...createPrimitivePlacement("text", canvas).primitive!,
+              text,
+            },
+          }),
+        ],
+      },
+      documentSha256: "",
+      publishedByName: "Ana",
+      publishedAt: "2026-10-01T09:00:00Z",
+    });
+    // Only the older version shows this picture, and no list includes it.
+    const older = revision(1, "Summer");
+    Object.assign(older.document.canvas, { backgroundAssetId: "old-picture" });
+    const getAsset = vi
+      .spyOn(api, "asset")
+      .mockRejectedValue(new Error("not found"));
+    vi.spyOn(api, "layoutRevisions").mockResolvedValue({
+      items: [revision(2, "Autumn"), older],
+      total: 2,
+      page: 1,
+      pageSize: 12,
+    });
+    const restored = buildLayout();
+    restored.draftRevision = 7;
+    restored.draft = revision(1, "Summer").document;
+    const restore = vi
+      .spyOn(api, "restoreLayoutRevision")
+      .mockResolvedValue(restored);
+    const { container } = renderLayoutEditor([], [title()]);
+    await screen.findAllByText("New text");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("menuitem", { name: "File" }));
+    await user.click(await screen.findByRole("menuitem", { name: "History…" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Version history" }),
+    );
+    // Its thumbnail asks for the picture before anyone selects it.
+    await waitFor(() => expect(getAsset).toHaveBeenCalledWith("old-picture"));
+    await user.click(
+      await dialog.findByRole("button", { name: /Version 1.*Ana/ }),
+    );
+    expect(restore).not.toHaveBeenCalled();
+    await user.click(dialog.getByRole("button", { name: "Restore as draft" }));
+    await waitFor(() =>
+      expect(placed(container)[0]).toHaveTextContent("Summer"),
+    );
+    expect(restore).toHaveBeenCalledWith("layout-1", "revision-1", 1, "tok");
+    // Undo brings back the draft from before.
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    expect(placed(container)[0]).toHaveTextContent("New text");
+  });
+
+  it("replaces a picture, and keeps its place and settings", async () => {
+    mockAuth();
+    const picture = (id: string, name: string) =>
+      ({
+        id,
+        name,
+        type: "image",
+        processingStatus: "ready",
+        variants: [],
+        tags: [],
+        collections: [],
+        metadata: {},
+        createdAt: "2026-01-01T00:00:00Z",
+        updatedAt: "2026-01-01T00:00:00Z",
+      }) as unknown as Asset;
+    vi.spyOn(api, "contentFolders").mockResolvedValue([]);
+    vi.spyOn(api, "contentCollections").mockResolvedValue([]);
+    vi.spyOn(api, "contentTags").mockResolvedValue([]);
+    const placement = {
+      ...title({
+        rotation: 10,
+        shadow: { color: "#000000", x: 0, y: 4, blur: 9 },
+      }),
+      type: "asset" as const,
+      name: "Summer",
+      assetId: "summer",
+      primitive: undefined,
+    };
+    const { container } = renderLayoutEditor(
+      [picture("summer", "Summer"), picture("autumn", "Autumn")],
+      [placement],
+    );
+    await waitFor(() => expect(placed(container)).toHaveLength(1));
+    selectAll([placed(container)[0]!]);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Replace…" }));
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Replace media" }),
+    );
+    fireEvent.click(await dialog.findByRole("checkbox", { name: "Autumn" }));
+    await user.click(dialog.getByRole("button", { name: /^Replace/ }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    save();
+    await waitFor(() =>
+      expect(lastSaved().placements[0]).toMatchObject({
+        id: "title",
+        name: "Autumn",
+        assetId: "autumn",
+        x: 600,
+        width: 200,
+        rotation: 10,
+        shadow: { blur: 9 },
+      }),
+    );
   });
 });

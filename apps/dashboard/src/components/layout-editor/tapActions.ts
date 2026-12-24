@@ -3,6 +3,7 @@ import {
   type InteractionAction,
   type InteractionPlacement,
 } from "@tilecast/presentation-model";
+import { coveredBox } from "./placementGeometry";
 import type {
   Asset,
   ContentDefinitionCatalog,
@@ -128,10 +129,7 @@ const tapPlacements = (document: LayoutDocument): InteractionPlacement[] =>
     .filter((item) => !isGroup(item))
     .map((item) => ({
       id: item.id,
-      x: item.x,
-      y: item.y,
-      width: item.width,
-      height: item.height,
+      ...coveredBox(item),
       layer: item.layer,
       visible: item.visible,
       ...(item.groupId ? { groupId: item.groupId } : {}),

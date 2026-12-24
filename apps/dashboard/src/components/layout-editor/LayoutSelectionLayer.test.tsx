@@ -45,5 +45,17 @@ it("keeps selection chrome independent of content opacity and layer", () => {
   expect(outlines[1]).toHaveAttribute("data-locked");
   const handle = screen.getByRole("button", { name: /resize/i });
   fireEvent.pointerDown(handle);
-  expect(onResize).toHaveBeenCalledWith(expect.anything(), item);
+  expect(onResize).toHaveBeenLastCalledWith(expect.anything(), item, "se");
+  // The other sides and corners are pointer targets without a name of their own.
+  const others = outlines[0]!.querySelectorAll('[aria-hidden="true"]');
+  expect(others).toHaveLength(7);
+  for (const other of others) {
+    fireEvent.pointerDown(other);
+    expect(onResize).toHaveBeenLastCalledWith(
+      expect.anything(),
+      item,
+      other.getAttribute("data-handle"),
+    );
+  }
+  expect(outlines[1]!.querySelector("[data-handle]")).toBeNull();
 });

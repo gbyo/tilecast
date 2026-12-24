@@ -2202,6 +2202,60 @@ func (e LayoutDocumentSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for LayoutEntranceEffect.
+const (
+	LayoutEntranceEffectFade       LayoutEntranceEffect = "fade"
+	LayoutEntranceEffectSlideDown  LayoutEntranceEffect = "slide-down"
+	LayoutEntranceEffectSlideLeft  LayoutEntranceEffect = "slide-left"
+	LayoutEntranceEffectSlideRight LayoutEntranceEffect = "slide-right"
+	LayoutEntranceEffectSlideUp    LayoutEntranceEffect = "slide-up"
+	LayoutEntranceEffectWipe       LayoutEntranceEffect = "wipe"
+	LayoutEntranceEffectWords      LayoutEntranceEffect = "words"
+	LayoutEntranceEffectZoom       LayoutEntranceEffect = "zoom"
+)
+
+// Valid indicates whether the value is a known member of the LayoutEntranceEffect enum.
+func (e LayoutEntranceEffect) Valid() bool {
+	switch e {
+	case LayoutEntranceEffectFade:
+		return true
+	case LayoutEntranceEffectSlideDown:
+		return true
+	case LayoutEntranceEffectSlideLeft:
+		return true
+	case LayoutEntranceEffectSlideRight:
+		return true
+	case LayoutEntranceEffectSlideUp:
+		return true
+	case LayoutEntranceEffectWipe:
+		return true
+	case LayoutEntranceEffectWords:
+		return true
+	case LayoutEntranceEffectZoom:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LayoutGradientType.
+const (
+	Linear LayoutGradientType = "linear"
+	Radial LayoutGradientType = "radial"
+)
+
+// Valid indicates whether the value is a known member of the LayoutGradientType enum.
+func (e LayoutGradientType) Valid() bool {
+	switch e {
+	case Linear:
+		return true
+	case Radial:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LayoutInteractionWayBack.
 const (
 	BottomLeft  LayoutInteractionWayBack = "bottom_left"
@@ -11829,8 +11883,11 @@ type LayoutActionAction string
 
 // LayoutCanvas defines model for LayoutCanvas.
 type LayoutCanvas struct {
-	BackgroundAssetId   *openapi_types.UUID     `json:"backgroundAssetId,omitempty"`
-	BackgroundColor     string                  `json:"backgroundColor"`
+	BackgroundAssetId *openapi_types.UUID `json:"backgroundAssetId,omitempty"`
+	BackgroundColor   string              `json:"backgroundColor"`
+
+	// BackgroundGradient Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward.
+	BackgroundGradient  *LayoutGradient         `json:"backgroundGradient,omitempty"`
 	BackgroundVariantId *openapi_types.UUID     `json:"backgroundVariantId,omitempty"`
 	Height              int                     `json:"height"`
 	Orientation         LayoutCanvasOrientation `json:"orientation"`
@@ -11864,6 +11921,26 @@ type LayoutDocument struct {
 
 // LayoutDocumentSchemaVersion Only schema version 2 is accepted.
 type LayoutDocumentSchemaVersion int
+
+// LayoutEntrance Plays when the Layout comes on screen. Groups and playlist zones have none. Only text can use words.
+type LayoutEntrance struct {
+	DelayMs    *int                 `json:"delayMs,omitempty"`
+	DurationMs int                  `json:"durationMs"`
+	Effect     LayoutEntranceEffect `json:"effect"`
+}
+
+// LayoutEntranceEffect defines model for LayoutEntrance.Effect.
+type LayoutEntranceEffect string
+
+// LayoutGradient Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward.
+type LayoutGradient struct {
+	Angle *float32           `json:"angle,omitempty"`
+	Color string             `json:"color"`
+	Type  LayoutGradientType `json:"type"`
+}
+
+// LayoutGradientType defines model for LayoutGradient.Type.
+type LayoutGradientType string
 
 // LayoutInteraction Session limits that this Layout supplies when it is the start page. An absent value uses the Player default.
 type LayoutInteraction struct {
@@ -11933,9 +12010,12 @@ type LayoutPageMap struct {
 // LayoutPlacement defines model for LayoutPlacement.
 type LayoutPlacement struct {
 	AssetId *openapi_types.UUID `json:"assetId,omitempty"`
-	GroupId *openapi_types.UUID `json:"groupId,omitempty"`
-	Height  float32             `json:"height"`
-	Id      openapi_types.UUID  `json:"id"`
+
+	// Entrance Plays when the Layout comes on screen. Groups and playlist zones have none. Only text can use words.
+	Entrance *LayoutEntrance     `json:"entrance,omitempty"`
+	GroupId  *openapi_types.UUID `json:"groupId,omitempty"`
+	Height   float32             `json:"height"`
+	Id       openapi_types.UUID  `json:"id"`
 
 	// Interaction The action that a visitor starts with this placement. Only a Player that reports interaction.session receives it.
 	Interaction *LayoutPlacementInteraction `json:"interaction,omitempty"`
@@ -11952,11 +12032,17 @@ type LayoutPlacement struct {
 	Primitive  *LayoutPrimitive          `json:"primitive,omitempty"`
 
 	// Record Shows only the selected record in the Widget. The Layout must be a details page.
-	Record    *LayoutPlacementRecord `json:"record,omitempty"`
-	Type      LayoutPlacementType    `json:"type"`
-	VariantId *openapi_types.UUID    `json:"variantId,omitempty"`
-	Visible   bool                   `json:"visible"`
-	WidgetId  *openapi_types.UUID    `json:"widgetId,omitempty"`
+	Record *LayoutPlacementRecord `json:"record,omitempty"`
+
+	// Rotation Degrees clockwise around the center. Only text, shapes and media can turn. The x, y, width and height are the ones of the box before it turns, and its center must be in the canvas.
+	Rotation *float32 `json:"rotation,omitempty"`
+
+	// Shadow Lengths are in canvas units. A group has no shadow.
+	Shadow    *LayoutShadow       `json:"shadow,omitempty"`
+	Type      LayoutPlacementType `json:"type"`
+	VariantId *openapi_types.UUID `json:"variantId,omitempty"`
+	Visible   bool                `json:"visible"`
+	WidgetId  *openapi_types.UUID `json:"widgetId,omitempty"`
 
 	// WidgetInput Lets a visitor use the Widget of the placement. The Widget must declare its input. A placement has interaction or widgetInput, not both. Only a Player that reports interaction.widget receives it.
 	WidgetInput *LayoutWidgetInput `json:"widgetInput,omitempty"`
@@ -12019,14 +12105,20 @@ type LayoutPlaybackFit string
 
 // LayoutPrimitive defines model for LayoutPrimitive.
 type LayoutPrimitive struct {
-	AutoFit         *bool                   `json:"autoFit,omitempty"`
-	BackgroundColor *string                 `json:"backgroundColor,omitempty"`
-	Binding         *LayoutPrimitiveBinding `json:"binding,omitempty"`
-	BorderColor     *string                 `json:"borderColor,omitempty"`
-	BorderWidth     *float32                `json:"borderWidth,omitempty"`
-	Color           *string                 `json:"color,omitempty"`
-	CornerRadius    *float32                `json:"cornerRadius,omitempty"`
-	FillColor       *string                 `json:"fillColor,omitempty"`
+	AutoFit         *bool   `json:"autoFit,omitempty"`
+	BackgroundColor *string `json:"backgroundColor,omitempty"`
+
+	// BackgroundGradient Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward.
+	BackgroundGradient *LayoutGradient         `json:"backgroundGradient,omitempty"`
+	Binding            *LayoutPrimitiveBinding `json:"binding,omitempty"`
+	BorderColor        *string                 `json:"borderColor,omitempty"`
+	BorderWidth        *float32                `json:"borderWidth,omitempty"`
+	Color              *string                 `json:"color,omitempty"`
+	CornerRadius       *float32                `json:"cornerRadius,omitempty"`
+	FillColor          *string                 `json:"fillColor,omitempty"`
+
+	// FillGradient Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward.
+	FillGradient *LayoutGradient `json:"fillGradient,omitempty"`
 
 	// FontFamily Only bundled fonts are accepted for text primitives
 	FontFamily *LayoutPrimitiveFontFamily `json:"fontFamily,omitempty"`
@@ -12035,6 +12127,7 @@ type LayoutPrimitive struct {
 	FontId          *openapi_types.UUID           `json:"fontId,omitempty"`
 	FontSize        *float32                      `json:"fontSize,omitempty"`
 	FontWeight      *LayoutPrimitiveFontWeight    `json:"fontWeight,omitempty"`
+	Italic          *bool                         `json:"italic,omitempty"`
 	Kind            LayoutPrimitiveKind           `json:"kind"`
 	LetterSpacing   *float32                      `json:"letterSpacing,omitempty"`
 	LineHeight      *float32                      `json:"lineHeight,omitempty"`
@@ -12095,7 +12188,10 @@ type LayoutRevision struct {
 	LayoutId       openapi_types.UUID  `json:"layoutId"`
 	PublishedAt    time.Time           `json:"publishedAt"`
 	PublishedBy    *openapi_types.UUID `json:"publishedBy,omitempty"`
-	Revision       int64               `json:"revision"`
+
+	// PublishedByName Absent when the account no longer exists.
+	PublishedByName *string `json:"publishedByName,omitempty"`
+	Revision        int64   `json:"revision"`
 }
 
 // LayoutRevisionList defines model for LayoutRevisionList.
@@ -12104,6 +12200,14 @@ type LayoutRevisionList struct {
 	Page     int              `json:"page"`
 	PageSize int              `json:"pageSize"`
 	Total    int              `json:"total"`
+}
+
+// LayoutShadow Lengths are in canvas units. A group has no shadow.
+type LayoutShadow struct {
+	Blur  float32 `json:"blur"`
+	Color string  `json:"color"`
+	X     float32 `json:"x"`
+	Y     float32 `json:"y"`
 }
 
 // LayoutSummary Compact Layout row returned by the Layout list. The editable draft, dependency list, and usage breakdown require the detail read.

@@ -274,6 +274,7 @@ function PreviewStage({
         previewDate={date}
         recordId={page?.kind === "layout" ? page.recordId : sampleId}
         style={style}
+        entrances
       >
         {children}
       </LayoutPreviewCanvas>

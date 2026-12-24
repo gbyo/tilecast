@@ -473,6 +473,171 @@ const compatWidget = {
   },
 };
 
+/** At `offset`, the canvas is the panel of a wall that starts there. */
+const layoutEffects = (offset) => {
+  const shadow = { color: "#000000B3", x: 0, y: 16, blur: 32 };
+  const zone = (id, box, extra) => ({
+    id,
+    ...box,
+    x: box.x - offset,
+    layer: 1,
+    opacity: 1,
+    entrance: { effect: "slide-up", durationMs: 600 },
+    ...extra,
+  });
+  return {
+    canvasWidth: 1920 - offset,
+    canvasHeight: 1080,
+    background: "linear-gradient(135deg, #0F2A4A, #7A2E5D) border-box",
+    ...(offset
+      ? {
+          backgroundImageViewport: {
+            x: offset,
+            y: 0,
+            width: 1920 - offset,
+            height: 1080,
+            canvasWidth: 1920,
+            canvasHeight: 1080,
+          },
+        }
+      : {}),
+    zones: [
+      zone(
+        "title",
+        { x: 560, y: 120, width: 800, height: 160 },
+        {
+          shadow,
+          rotation: -8,
+          render: {
+            ...text("Spring concert", {
+              fontSize: 110,
+              italic: true,
+              color: "#FFFFFF",
+              align: "center",
+              background: "transparent",
+            }),
+            placement: true,
+          },
+        },
+      ),
+      zone(
+        "panel",
+        { x: 700, y: 420, width: 520, height: 300 },
+        {
+          shadow,
+          rotation: 12,
+          radius: 40,
+          render: {
+            t: "shape",
+            placement: true,
+            shape: "rectangle",
+            style: {
+              fill: "radial-gradient(#FFD166, #EF476F) border-box",
+              stroke: "#FFFFFF80",
+              strokeWidth: 12,
+              radius: 40,
+            },
+          },
+        },
+      ),
+      zone(
+        "picture",
+        { x: 780, y: 800, width: 360, height: 220 },
+        { shadow, image: { src: "media:landscape", fit: "contain" } },
+      ),
+    ],
+  };
+};
+
+/**
+ * The text and shapes of a Layout, on a canvas `unit` times 1920 × 1080. Each
+ * size must look the same, because lengths scale with the canvas.
+ */
+const layoutPrimitives = (unit) => {
+  const zone = (id, x, y, width, height, render) => ({
+    id,
+    x: x * unit,
+    y: y * unit,
+    width: width * unit,
+    height: height * unit,
+    layer: 1,
+    opacity: 1,
+    render: { ...render, placement: true },
+  });
+  const label = (value, style) =>
+    text(value, {
+      color: "#FFFFFF",
+      background: "#1D4ED8",
+      fontWeight: 600,
+      align: "center",
+      ...style,
+      fontSize: 64 * unit,
+      padding: 20 * unit,
+      radius: 32 * unit,
+      borderWidth: 8 * unit,
+      borderColor: "#FACC15",
+    });
+  return {
+    canvasWidth: 1920 * unit,
+    canvasHeight: 1080 * unit,
+    background: "#0B1220",
+    zones: [
+      ...["top", "center", "bottom"].map((verticalAlign, index) =>
+        zone(
+          `zone-${verticalAlign}`,
+          60 + index * 620,
+          60,
+          560,
+          440,
+          label(verticalAlign, { verticalAlign }),
+        ),
+      ),
+      zone(
+        "zone-auto-fit",
+        60,
+        560,
+        560,
+        300,
+        label("Auto-fit text shrinks until every word fits in its box", {
+          autoFit: true,
+          minFontSize: 12 * unit,
+        }),
+      ),
+      zone(
+        "zone-lines",
+        680,
+        560,
+        560,
+        300,
+        label("First line\nSecond line\nA third line that is cut", {
+          maxLines: 2,
+          align: "left",
+        }),
+      ),
+      zone("zone-rectangle", 1300, 560, 260, 300, {
+        t: "shape",
+        shape: "rectangle",
+        style: {
+          fill: "#047857",
+          stroke: "#FFFFFF",
+          strokeWidth: 12 * unit,
+          radius: 40 * unit,
+        },
+      }),
+      zone("zone-circle", 1600, 580, 260, 260, {
+        t: "shape",
+        shape: "circle",
+        style: { fill: "#B91C1C", stroke: "#FFFFFF", strokeWidth: 12 * unit },
+      }),
+      zone("zone-line", 60, 940, 1800, 60, {
+        t: "shape",
+        shape: "line",
+        style: { stroke: "#FACC15", strokeWidth: 12 * unit },
+      }),
+    ],
+  };
+};
+
 const layout = {
   canvasWidth: 1920,
   canvasHeight: 1080,
@@ -935,6 +1100,52 @@ export const fixtures = [
       { checkpoint: "layout", visual: true },
       { advance: 5_000 },
       { checkpoint: "zone-rotated", visual: true },
+    ],
+  },
+  {
+    name: "layout-primitives",
+    description:
+      "Layout text and shapes: vertical alignment, borders, corners, auto-fit, line limit, and the same look on a 4K canvas.",
+    legacy: false,
+    steps: [
+      ...[1, 2].flatMap((unit) => [
+        {
+          present: {
+            presentation: playing([
+              item(`primitives-${unit}`, {
+                kind: "layout",
+                durationMs: null,
+                layout: layoutPrimitives(unit),
+              }),
+            ]),
+            activation: activation(unit),
+          },
+        },
+        { checkpoint: unit === 1 ? "full-hd" : "uhd", visual: true },
+      ]),
+    ],
+  },
+  {
+    name: "layout-effects",
+    description:
+      "Gradients, italics, shadows and turned placements, on one screen and on the right panel of a wall. Snapshots show them at rest, without entrances.",
+    legacy: false,
+    steps: [
+      ...[0, 960].flatMap((offset, index) => [
+        {
+          present: {
+            presentation: playing([
+              item(`effects-${index}`, {
+                kind: "layout",
+                durationMs: null,
+                layout: layoutEffects(offset),
+              }),
+            ]),
+            activation: activation(index + 1),
+          },
+        },
+        { checkpoint: index === 0 ? "screen" : "wall-panel", visual: true },
+      ]),
     ],
   },
   {

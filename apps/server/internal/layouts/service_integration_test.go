@@ -137,6 +137,10 @@ func TestLayoutDraftPublishAndRestoreLifecycle(t *testing.T) {
 	if immutable.Document.Placements[0].Primitive.Text != "Welcome" {
 		t.Fatal("published revision was mutated")
 	}
+	history, err := service.Revisions(ctx, layout.ID, 1, 10)
+	if err != nil || len(history.Items) != 1 || history.Items[0].PublishedByName != "Owner" || immutable.PublishedByName != "Owner" {
+		t.Fatalf("history does not name the publisher: %#v err=%v", history, err)
+	}
 	layout, err = service.Restore(ctx, layout.ID, published.ID, owner.User.ID, layout.DraftRevision)
 	if err != nil {
 		t.Fatal(err)

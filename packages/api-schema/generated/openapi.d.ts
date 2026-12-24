@@ -13928,6 +13928,35 @@ export interface components {
       newRevision: number;
       skippedItems: number;
     };
+    /** @description Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward. */
+    LayoutGradient: {
+      /** @enum {string} */
+      type: "linear" | "radial";
+      color: string;
+      angle?: number;
+    };
+    /** @description Lengths are in canvas units. A group has no shadow. */
+    LayoutShadow: {
+      color: string;
+      x: number;
+      y: number;
+      blur: number;
+    };
+    /** @description Plays when the Layout comes on screen. Groups and playlist zones have none. Only text can use words. */
+    LayoutEntrance: {
+      /** @enum {string} */
+      effect:
+        | "fade"
+        | "slide-up"
+        | "slide-down"
+        | "slide-left"
+        | "slide-right"
+        | "zoom"
+        | "wipe"
+        | "words";
+      durationMs: number;
+      delayMs?: number;
+    };
     LayoutPrimitiveBinding: {
       /** Format: uuid */
       dataSourceId: string;
@@ -13962,12 +13991,14 @@ export interface components {
       fontSize?: number;
       /** @enum {integer} */
       fontWeight?: 400 | 500 | 600 | 700 | 800;
+      italic?: boolean;
       /** @enum {string} */
       textAlign?: "left" | "center" | "right";
       /** @enum {string} */
       verticalAlign?: "top" | "center" | "bottom";
       color?: string;
       backgroundColor?: string;
+      backgroundGradient?: components["schemas"]["LayoutGradient"];
       lineHeight?: number;
       letterSpacing?: number;
       padding?: number;
@@ -13980,6 +14011,7 @@ export interface components {
       autoFit?: boolean;
       minimumFontSize?: number;
       fillColor?: string;
+      fillGradient?: components["schemas"]["LayoutGradient"];
       strokeColor?: string;
       strokeWidth?: number;
       binding?: components["schemas"]["LayoutPrimitiveBinding"];
@@ -14040,6 +14072,10 @@ export interface components {
        * @enum {string}
        */
       record?: "selected";
+      /** @description Degrees clockwise around the center. Only text, shapes and media can turn. The x, y, width and height are the ones of the box before it turns, and its center must be in the canvas. */
+      rotation?: number;
+      shadow?: components["schemas"]["LayoutShadow"];
+      entrance?: components["schemas"]["LayoutEntrance"];
       interaction?: components["schemas"]["LayoutPlacementInteraction"];
       widgetInput?: components["schemas"]["LayoutWidgetInput"];
     };
@@ -14100,6 +14136,7 @@ export interface components {
       /** @enum {string} */
       orientation: "landscape" | "portrait" | "custom";
       backgroundColor: string;
+      backgroundGradient?: components["schemas"]["LayoutGradient"];
       /** Format: uuid */
       backgroundAssetId?: string;
       /** Format: uuid */
@@ -14247,6 +14284,8 @@ export interface components {
       documentSha256: string;
       /** Format: uuid */
       publishedBy?: string;
+      /** @description Absent when the account no longer exists. */
+      publishedByName?: string;
       /** Format: date-time */
       publishedAt: string;
     };

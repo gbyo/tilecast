@@ -46,14 +46,6 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "../components/ui/empty";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemTitle,
-} from "../components/ui/item";
 import { Input } from "../components/ui/input";
 import { Field, FieldLabel } from "../components/ui/field";
 import {
@@ -110,7 +102,6 @@ import { localDateInputValue } from "../lib/dateTime";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -122,13 +113,49 @@ import { TapActionFields } from "../components/layout-editor/TapActionFields";
 import {
   hasTapActions,
   tapActionLabelKeys,
-  isTapControl,
   tapActionOwner,
   tapKindOf,
 } from "../components/layout-editor/tapActions";
 import { toast } from "../components/ui/toast";
 import { LayoutPlacementView as PlacementView } from "../components/layout-editor/LayoutPlacementView";
 import { LayoutSelectionLayer } from "../components/layout-editor/LayoutSelectionLayer";
+import {
+  copyLayers,
+  layerReferences,
+  pastedLayers,
+  useLayoutClipboard,
+  type LayerReference,
+} from "../components/layout-editor/layoutClipboard";
+import {
+  playEntrances,
+  staggerEntrances,
+} from "../components/layout-editor/layoutEntrances";
+import {
+  providerOf,
+  swapContent,
+  swapPicker,
+} from "../components/layout-editor/swapContent";
+import { VersionHistoryDialog } from "../components/layout-editor/VersionHistoryDialog";
+import { LayersPanel } from "../components/layout-editor/LayersPanel";
+import { CanvasTextEditor } from "../components/layout-editor/CanvasTextEditor";
+import { layoutFill } from "@tilecast/player-runtime/layout-effects";
+import { canvasUnit } from "../components/layout-editor/layoutPrimitiveStyle";
+import {
+  boundsOf,
+  canRotate,
+  coveredBox,
+  guidesFor,
+  keepOnCanvas,
+  moveLayers,
+  NO_GUIDES,
+  placementsInArea,
+  rotationAt,
+  snapTargets,
+  withDescendants,
+  type ResizeHandle,
+  type SnapGuides,
+} from "../components/layout-editor/placementGeometry";
+import { moveBy, resizeBy } from "../components/layout-editor/placementDrag";
 import {
   playlistZoneIssue,
   playlistZoneQueryKey,
@@ -167,7 +194,6 @@ import {
   ChevronUp,
   Ellipsis,
   MonitorCog,
-  Play,
   Square,
   SquareDashed,
   X,
@@ -190,20 +216,22 @@ import {
   Lock,
   LockOpen,
   ListVideo,
-  Pointer,
   Magnet,
   Maximize2,
   Minus,
   MoreHorizontal,
   Pencil,
+  Play,
   Plus,
   Redo2,
+  Replace,
   RectangleHorizontal,
   Save,
   Scan,
   Settings,
   Trash2,
   TriangleAlert,
+  TextCursorInput,
   Type,
   Undo2,
   Waypoints,
@@ -226,6 +254,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { useLibraryFonts } from "../fonts/libraryFonts";
+import { fontQueries } from "../data/fonts";
 import {
   presentationPath,
   useNativePresentationAvailable,
@@ -242,7 +271,7 @@ import type {
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
 import { UsedByPanel } from "../content/UsedByPanel";
-import { apiErrorMessage, useFormatLocale } from "../i18n";
+import { apiErrorMessage } from "../i18n";
 import { captureLayoutPreview } from "../content/widgetPreviewCapture";
 import { hasCapability } from "../auth/capabilities";
 
@@ -261,6 +290,8 @@ const MIN_ZOOM = 0.1;
 /** At least this much of the canvas stays inside the viewport while panning. */
 const PAN_MARGIN = 80;
 const VIEW_ANIMATION_MS = 180;
+/** How near an edge comes to a target, on the display, before it snaps. */
+const SNAP_REACH_PIXELS = 6;
 type Viewport = { zoom: number; panX: number; panY: number };
 
 type SaveState = "saved" | "unsaved" | "saving" | "conflict" | "error";
@@ -326,6 +357,17 @@ export async function flushLatestLayoutDraft(
     const saved = await persist(snapshot.revision, clone(snapshot.document));
     applied(snapshot.changeVersion, saved.draftRevision);
   }
+}
+/** The draft with the text that is still being typed on the canvas. */
+function withTypedText(
+  document: LayoutDocument,
+  edit: { id: string; text: string } | null,
+): LayoutDocument {
+  if (!edit) return document;
+  const next = clone(document);
+  const target = next.placements.find((item) => item.id === edit.id);
+  if (target?.primitive) target.primitive.text = edit.text;
+  return next;
 }
 const selectedPlacements = (document: LayoutDocument, selection: Set<string>) =>
   document.placements.filter((item) => selection.has(item.id));
@@ -533,29 +575,18 @@ export function offsetPlacements(
   moves.forEach(({ dx, dy }, id) => {
     const item = byID.get(id);
     if (!item) return;
-    const x = Math.max(
-      0,
-      Math.min(document.canvas.width - item.width, item.x + dx),
-    );
-    const y = Math.max(
-      0,
-      Math.min(document.canvas.height - item.height, item.y + dy),
-    );
-    const appliedX = x - item.x;
-    const appliedY = y - item.y;
-    item.x = x;
-    item.y = y;
+    const before = { x: item.x, y: item.y };
+    item.x += dx;
+    item.y += dy;
+    keepOnCanvas(item, document.canvas);
+    const appliedX = item.x - before.x;
+    const appliedY = item.y - before.y;
     if (!appliedX && !appliedY) return;
     document.placements.forEach((child) => {
       if (child.groupId !== id) return;
-      child.x = Math.max(
-        0,
-        Math.min(document.canvas.width - child.width, child.x + appliedX),
-      );
-      child.y = Math.max(
-        0,
-        Math.min(document.canvas.height - child.height, child.y + appliedY),
-      );
+      child.x += appliedX;
+      child.y += appliedY;
+      keepOnCanvas(child, document.canvas);
     });
   });
 }
@@ -689,8 +720,8 @@ function LayoutEditor({ id }: { id: string }) {
   useLibraryFonts();
   const openNativePresentation = useOpenNativePresentation();
   const { t: tContent } = useTranslation("content");
-  const formatLocale = useFormatLocale();
   const auth = useAuth();
+  const userId = auth.status?.user?.id;
   const csrf = auth.status?.csrfToken ?? "";
   // Publishing directly needs layout.publish; an author without it submits
   // the draft for review instead.
@@ -749,10 +780,6 @@ function LayoutEditor({ id }: { id: string }) {
         new URLSearchParams({ page: "1", pageSize: "100", sort: "name" }),
       ),
   });
-  const revisions = useQuery({
-    ...layoutQueries.revisions(id),
-    enabled: false,
-  });
   // One capture-readiness coordinator per editor instance. Live V2 zones on
   // the canvas register by placement id; thumbnail triggers wait through it
   // instead of racing Widget loads with an arbitrary delay.
@@ -790,6 +817,15 @@ function LayoutEditor({ id }: { id: string }) {
     enabled: Boolean(recordSourceId),
     select: (preview) =>
       recordFields(previewToDataDocument(preview)).map((field) => field.key),
+  });
+  // The background can be older than the first page of the library.
+  const backgroundAssetId = document?.canvas.backgroundAssetId;
+  const backgroundQuery = useQuery({
+    ...contentQueries.asset(backgroundAssetId ?? ""),
+    enabled:
+      Boolean(backgroundAssetId) &&
+      contentQuery.isSuccess &&
+      !contentQuery.data.items.some((asset) => asset.id === backgroundAssetId),
   });
   // Playlist zones whose Playlist holds items a zone cannot play. Checked
   // against the Playlist as it is now, so a later Playlist edit shows up too.
@@ -838,7 +874,17 @@ function LayoutEditor({ id }: { id: string }) {
   } | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [pageMapOpen, setPageMapOpen] = useState(false);
-  const [picker, setPicker] = useState<"media" | "widgets" | "playlists">();
+  const [picker, setPicker] = useState<
+    | "media"
+    | "widgets"
+    | "playlists"
+    | "background"
+    | "swapMedia"
+    | "swapWidget"
+    | "swapPlaylist"
+  >();
+  /** The layer that gets other content. */
+  const swapTarget = useRef<string>(undefined);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<
     | { kind: "placement"; id: string; name: string }
@@ -850,7 +896,12 @@ function LayoutEditor({ id }: { id: string }) {
   // it is cached here and merged into the lookups the canvas renders from.
   const [pickedAssets, setPickedAssets] = useState<Asset[]>([]);
   const [pickedPlaylists, setPickedPlaylists] = useState<Playlist[]>([]);
-  const [guides, setGuides] = useState<{ x?: number; y?: number }>({});
+  const [guides, setGuides] = useState<SnapGuides>(NO_GUIDES);
+  /** The text that is being typed on the canvas. It is stored when done. */
+  const [textEdit, setTextEdit] = useState<{ id: string; text: string } | null>(
+    null,
+  );
+  const textEditRef = useRef(textEdit);
   const canvasRef = useRef<HTMLDivElement>(null);
   // History opens from a menu item that unmounts, so focus returns to the
   // menu's trigger when the dialog closes.
@@ -1172,7 +1223,8 @@ function LayoutEditor({ id }: { id: string }) {
     window.addEventListener("pointercancel", end);
     return true;
   };
-  const clipboard = useRef<LayoutPlacement[]>([]);
+  const clipboard = useLayoutClipboard(userId);
+  const playing = useRef<ReturnType<typeof playEntrances>>(null);
   const initialized = useRef(false);
   const documentRef = useRef<LayoutDocument | undefined>(undefined);
   // History lives in refs as well as state so undo, redo, and commit read the
@@ -1324,6 +1376,51 @@ function LayoutEditor({ id }: { id: string }) {
     },
     [commit],
   );
+  const changeTextEdit = useCallback((next: typeof textEdit) => {
+    textEditRef.current = next;
+    setTextEdit(next);
+  }, []);
+  const beginTextEdit = useCallback(
+    (placementId: string) => {
+      const item = documentRef.current?.placements.find(
+        (placement) => placement.id === placementId,
+      );
+      if (item?.primitive?.kind !== "text" || item.locked || !item.visible)
+        return;
+      setSelection(new Set([placementId]));
+      // The words of a bound text belong to its data, so show that instead.
+      if (item.primitive.binding)
+        setInspectorSections((open) => [...new Set([...open, "data"])]);
+      else changeTextEdit({ id: placementId, text: item.primitive.text ?? "" });
+    },
+    [changeTextEdit],
+  );
+  /** Typing is unsaved work before it becomes a step in the history. */
+  const typeText = useCallback(
+    (placementId: string, text: string) => {
+      changeTextEdit({ id: placementId, text });
+      markUnsaved();
+    },
+    [changeTextEdit, markUnsaved],
+  );
+  /** A menu that starts typing must not take the focus back when it closes. */
+  const focusAfterMenu = useCallback(() => textEditRef.current === null, []);
+  /** Stores the typed text as one step in the history. */
+  const finishTextEdit = useCallback(() => {
+    const edit = textEditRef.current;
+    if (!edit) return;
+    changeTextEdit(null);
+    const stored = documentRef.current?.placements.find(
+      (placement) => placement.id === edit.id,
+    )?.primitive;
+    if (!stored || (stored.text ?? "") === edit.text) return;
+    update((draft) => {
+      const target = draft.placements.find(
+        (placement) => placement.id === edit.id,
+      );
+      if (target?.primitive) target.primitive.text = edit.text;
+    });
+  }, [changeTextEdit, update]);
   const undo = useCallback(() => {
     const prior = pastRef.current.at(-1);
     if (!prior) return;
@@ -1362,7 +1459,7 @@ function LayoutEditor({ id }: { id: string }) {
           changeVersion: changeVersionRef.current,
           savedChangeVersion: savedChangeVersionRef.current,
           revision: revisionRef.current,
-          document: documentRef.current!,
+          document: withTypedText(documentRef.current!, textEditRef.current),
         }),
         (revision, snapshot) =>
           api.saveLayoutDraft(id, revision, snapshot, csrf),
@@ -1382,7 +1479,9 @@ function LayoutEditor({ id }: { id: string }) {
       const previewRevision = revisionRef.current;
       const previewDocument = clone(documentRef.current);
       const zones = captureZoneIds(previewDocument);
-      const canvas = canvasRef.current;
+      // The canvas does not show the text that is being typed, so wait with
+      // the thumbnail until the save after it.
+      const canvas = textEditRef.current ? null : canvasRef.current;
       if (canvas) {
         void (async () => {
           // Settle first: an edit saved while a Widget is still loading must
@@ -1431,7 +1530,7 @@ function LayoutEditor({ id }: { id: string }) {
     if (saveState !== "unsaved") return;
     const timer = window.setTimeout(() => void save(), 900);
     return () => window.clearTimeout(timer);
-  }, [document, save, saveState]);
+  }, [document, save, saveState, textEdit]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
       if (
@@ -1513,11 +1612,21 @@ function LayoutEditor({ id }: { id: string }) {
     },
   });
   const restore = useMutation({
-    mutationFn: (revisionId: string) =>
-      api.restoreLayoutRevision(id, revisionId, serverRevision, csrf),
+    mutationFn: async (revisionId: string) => {
+      // The draft is stored first, so that Undo can bring all of it back.
+      if (!(await saveNow())) throw new Error(t("editor.saveFailed"));
+      return api.restoreLayoutRevision(
+        id,
+        revisionId,
+        revisionRef.current,
+        csrf,
+      );
+    },
     onSuccess: (saved) => {
+      const previous = documentRef.current;
       toast.add({
         title: t("editor.toastRestored"),
+        description: t("editor.restoredHint"),
         type: "success",
       });
       const next = clone(saved.draft);
@@ -1527,7 +1636,10 @@ function LayoutEditor({ id }: { id: string }) {
       revisionRef.current = saved.draftRevision;
       changeVersionRef.current = 0;
       savedChangeVersionRef.current = 0;
-      replaceHistory([], []);
+      replaceHistory(
+        previous ? [...pastRef.current.slice(-79), previous] : [],
+        [],
+      );
       void queryClient.invalidateQueries({ queryKey: layoutKeys.all });
       setSaveState("saved");
       setHistoryOpen(false);
@@ -1651,10 +1763,64 @@ function LayoutEditor({ id }: { id: string }) {
       });
       setSelection(new Set([item.id]));
       setActiveTool(null);
+      if (kind === "text") beginTextEdit(item.id);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", finish);
     return true;
+  };
+  /** A drag from an empty part of the stage selects what it touches. */
+  const beginAreaSelect = (event: ReactPointerEvent) => {
+    const start = canvasPoint(event);
+    if (!start || event.button !== 0) return;
+    const before = event.shiftKey ? selection : new Set<string>();
+    const startClient = { x: event.clientX, y: event.clientY };
+    let dragged = false;
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", stop);
+      window.removeEventListener("blur", stop);
+      setToolDraft(null);
+    };
+    const move = (pointer: PointerEvent) => {
+      const point = canvasPoint(pointer);
+      dragged ||=
+        Math.hypot(
+          pointer.clientX - startClient.x,
+          pointer.clientY - startClient.y,
+        ) > 4;
+      if (point && dragged)
+        setToolDraft({ x0: start.x, y0: start.y, x1: point.x, y1: point.y });
+    };
+    const finish = (pointer: PointerEvent) => {
+      stop();
+      const current = documentRef.current;
+      const point = canvasPoint(pointer);
+      if (!dragged || !current || !point) {
+        setSelection(before);
+        return;
+      }
+      setSelection(
+        new Set([
+          ...before,
+          ...placementsInArea(
+            current.placements,
+            {
+              x: Math.min(start.x, point.x),
+              y: Math.min(start.y, point.y),
+              width: Math.abs(point.x - start.x),
+              height: Math.abs(point.y - start.y),
+            },
+            current.canvas,
+          ),
+        ]),
+      );
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", stop);
+    window.addEventListener("blur", stop);
   };
   const rememberAssets = (assets: Asset[]) =>
     setPickedAssets((current) => [
@@ -1709,11 +1875,9 @@ function LayoutEditor({ id }: { id: string }) {
         undefined,
         recommendedFrameForAsset(definitionsQuery.data, asset),
       );
-      item.x = Math.min(current.canvas.width - item.width, item.x + index * 24);
-      item.y = Math.min(
-        current.canvas.height - item.height,
-        item.y + index * 24,
-      );
+      item.x += index * 24;
+      item.y += index * 24;
+      keepOnCanvas(item, current.canvas);
       return item;
     });
     update((draft) => {
@@ -1730,11 +1894,10 @@ function LayoutEditor({ id }: { id: string }) {
         : t("editor.addedMany", { count: assets.length }),
     );
   };
-  const addPlaylistZone = async (
+  /** The playlist with its items, or nothing when a zone cannot play it. */
+  const checkedPlaylist = async (
     playlist: Playlist,
-    position?: { x: number; y: number },
-  ) => {
-    if (!document) return;
+  ): Promise<Playlist | undefined> => {
     // The library list carries no item detail; the zone rule needs it.
     let detail: Playlist;
     try {
@@ -1752,7 +1915,7 @@ function LayoutEditor({ id }: { id: string }) {
         }),
         type: "error",
       });
-      return;
+      return undefined;
     }
     const issue = playlistZoneIssue({ id: "", name: playlist.name }, detail);
     if (issue) {
@@ -1767,9 +1930,17 @@ function LayoutEditor({ id }: { id: string }) {
         }),
         type: "error",
       });
-      return;
+      return undefined;
     }
     rememberPlaylists([detail]);
+    return detail;
+  };
+  const addPlaylistZone = async (
+    playlist: Playlist,
+    position?: { x: number; y: number },
+  ) => {
+    const detail = await checkedPlaylist(playlist);
+    if (!detail || !document) return;
     const item = createPlaylistZonePlacement(detail, document.canvas, position);
     stack(item);
     setSelection(new Set([item.id]));
@@ -1781,14 +1952,18 @@ function LayoutEditor({ id }: { id: string }) {
     const source = selectedPlacements(current, selection);
     if (!source.length) return;
     const mapping = new Map(source.map((item) => [item.id, newUuid()]));
-    const copies = source.map((item) => ({
-      ...clone(item),
-      id: mapping.get(item.id)!,
-      name: `${item.name} copy`,
-      x: Math.min(item.x + 20, current.canvas.width - item.width),
-      y: Math.min(item.y + 20, current.canvas.height - item.height),
-      groupId: item.groupId && mapping.get(item.groupId),
-    }));
+    const copies = source.map((item) => {
+      const copy = {
+        ...clone(item),
+        id: mapping.get(item.id)!,
+        name: `${item.name} copy`,
+        x: item.x + 20,
+        y: item.y + 20,
+        groupId: item.groupId && mapping.get(item.groupId),
+      };
+      keepOnCanvas(copy, current.canvas);
+      return copy;
+    });
     update((draft) => draft.placements.push(...copies));
     setSelection(new Set(copies.map((item) => item.id)));
   }, [selection, update]);
@@ -1845,25 +2020,84 @@ function LayoutEditor({ id }: { id: string }) {
     });
     setSelection(new Set());
   }, [selection, update]);
-  const copySelection = useCallback(() => {
-    if (selected.length) clipboard.current = clone(selected);
-  }, [selected]);
-  const pasteClipboard = useCallback(() => {
-    const current = documentRef.current;
-    if (!current || !clipboard.current.length) return;
-    const pasted = clipboard.current.map((item) => ({
-      ...clone(item),
-      id: newUuid(),
-      x: Math.max(0, Math.min(item.x + 20, current.canvas.width - item.width)),
-      y: Math.max(
-        0,
-        Math.min(item.y + 20, current.canvas.height - item.height),
+  const copySelection = () => {
+    if (documentRef.current && userId)
+      copyLayers(documentRef.current, selection, { userId, layoutId: id });
+  };
+  const pasteClipboard = async () => {
+    if (!clipboard) return;
+    // Copied layers can name things that are not loaded here, or that were
+    // deleted or changed after the copy, so the loaded lists are not proof.
+    // Only what the saved draft already uses needs no check.
+    const known = new Set(
+      (documentRef.current?.placements.flatMap(layerReferences) ?? []).map(
+        (reference) => reference.id,
       ),
-      groupId: undefined,
-    }));
+    );
+    const missing = new Map(
+      clipboard.items
+        .flatMap(layerReferences)
+        .filter((reference) => !known.has(reference.id))
+        .map((reference) => [reference.id, reference.kind]),
+    );
+    const refused = new Set<string>();
+    const assets: Asset[] = [];
+    const playlists: Playlist[] = [];
+    const checks: Record<
+      LayerReference["kind"],
+      (wanted: string) => Promise<unknown>
+    > = {
+      asset: async (wanted) => {
+        const asset = await api.asset(wanted);
+        // The Server accepts only ready assets and Widgets in a draft.
+        if (asset.processingStatus !== "ready")
+          throw new Error("asset is not ready");
+        assets.push(asset);
+      },
+      playlist: async (wanted) => playlists.push(await api.playlist(wanted)),
+      layout: (wanted) => api.layout(wanted),
+      dataSource: (wanted) => api.getDataSource(wanted),
+      font: async (wanted) => {
+        const families = await queryClient.fetchQuery({
+          ...fontQueries.library(),
+          staleTime: 0,
+        });
+        if (!families.some((family) => family.id === wanted))
+          throw new Error("font is not in the library");
+      },
+    };
+    await Promise.all(
+      [...missing].map(async ([wanted, kind]) => {
+        try {
+          await checks[kind](wanted);
+        } catch {
+          refused.add(wanted);
+        }
+      }),
+    );
+    const current = documentRef.current;
+    if (!current) return;
+    rememberAssets(assets);
+    rememberPlaylists(playlists);
+    const pasted = pastedLayers(
+      {
+        ...clipboard,
+        items: clipboard.items.filter(
+          (item) =>
+            !layerReferences(item).some((reference) =>
+              refused.has(reference.id),
+            ),
+        ),
+      },
+      current,
+      id,
+    );
+    const left = clipboard.items.length - pasted.length;
+    if (left) toast.add({ title: t("editor.pasteMissing", { count: left }) });
+    if (!pasted.length) return;
     update((draft) => draft.placements.push(...pasted));
     setSelection(new Set(pasted.map((item) => item.id)));
-  }, [update]);
+  };
   const selectAll = useCallback(() => {
     const current = documentRef.current;
     if (current)
@@ -1929,6 +2163,7 @@ function LayoutEditor({ id }: { id: string }) {
           item.primitive?.kind === "group"
         )
           return;
+        delete item.rotation;
         item.x = 0;
         item.y = 0;
         item.width = draft.canvas.width;
@@ -2013,7 +2248,35 @@ function LayoutEditor({ id }: { id: string }) {
     if (!selection.has(item.id)) setSelection(new Set([item.id]));
     setMenuTarget({ kind: "placement", item });
   };
-  const placementMenuItems = (target: LayoutPlacement): LayoutMenuEntry[] => {
+  /** Plays the entrances on the canvas, as a screen does. */
+  const playLayout = () => {
+    playing.current?.cancel();
+    if (canvasRef.current && documentRef.current)
+      playing.current = playEntrances(canvasRef.current, documentRef.current);
+  };
+  const openSwap = (item: LayoutPlacement) => {
+    const kind = swapPicker(item);
+    if (!kind) return;
+    swapTarget.current = item.id;
+    setPicker(kind);
+    setPickerOpen(true);
+  };
+  const applySwap = (
+    previousName: string | undefined,
+    make: (canvas: LayoutDocument["canvas"]) => LayoutPlacement,
+    providers?: { before?: string; after?: string },
+  ) =>
+    update((draft) => {
+      const target = draft.placements.find(
+        (item) => item.id === swapTarget.current,
+      );
+      if (target)
+        swapContent(target, make(draft.canvas), previousName, providers);
+    });
+  const placementMenuItems = (
+    target: LayoutPlacement,
+    onCanvas = true,
+  ): LayoutMenuEntry[] => {
     const scope = selection.has(target.id) ? selected : [target];
     const many = scope.length > 1;
     const locked = scope.some((item) => item.locked);
@@ -2022,6 +2285,28 @@ function LayoutEditor({ id }: { id: string }) {
       (item) => !item.locked && !(item.groupId && selection.has(item.groupId)),
     ).length;
     return [
+      ...(onCanvas &&
+      target.primitive?.kind === "text" &&
+      !target.primitive.binding
+        ? [
+            {
+              label: t("editor.menuEditText"),
+              icon: <TextCursorInput size={14} />,
+              disabled: many || locked || hidden,
+              onSelect: () => beginTextEdit(target.id),
+            },
+          ]
+        : []),
+      ...(swapPicker(target)
+        ? [
+            {
+              label: t("swap.action"),
+              icon: <Replace size={14} />,
+              disabled: many || locked,
+              onSelect: () => openSwap(target),
+            },
+          ]
+        : []),
       {
         label: t("editor.menuRename"),
         icon: <Pencil size={14} />,
@@ -2195,9 +2480,18 @@ function LayoutEditor({ id }: { id: string }) {
     {
       label: t("editor.menuPaste"),
       icon: <ClipboardPaste size={14} />,
-      disabled: !clipboard.current.length,
-      onSelect: pasteClipboard,
+      disabled: !clipboard,
+      onSelect: () => void pasteClipboard(),
     },
+    ...(document?.placements.some((item) => item.entrance)
+      ? [
+          {
+            label: t("editor.menuPlayEntrances"),
+            icon: <Play size={14} />,
+            onSelect: playLayout,
+          },
+        ]
+      : []),
     {
       label: t("editor.menuSelectAll"),
       icon: <BoxSelect size={14} />,
@@ -2212,10 +2506,70 @@ function LayoutEditor({ id }: { id: string }) {
       onSelect: () => setSettingsOpen(true),
     },
   ];
+  /** Follows the pointer and stores what it did as one step in the history. */
+  const trackPointer = (
+    before: LayoutDocument,
+    change: (next: LayoutDocument, pointer: PointerEvent) => boolean,
+  ) => {
+    let changed = false;
+    const drag = (pointer: PointerEvent) => {
+      const next = clone(before);
+      if (!change(next, pointer) && !changed) return;
+      changed = true;
+      documentRef.current = next;
+      setDocument(next);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", drag);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
+      setGuides(NO_GUIDES);
+    };
+    const finish = () => {
+      stop();
+      if (!changed) return;
+      replaceHistory([...pastRef.current.slice(-79), before], []);
+      markUnsaved();
+    };
+    const cancel = () => {
+      stop();
+      if (!changed) return;
+      documentRef.current = before;
+      setDocument(before);
+    };
+    window.addEventListener("pointermove", drag);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
+  };
+  /** Turns a placement around its center from the handle above it. */
+  const beginRotate = (event: ReactPointerEvent, item: LayoutPlacement) => {
+    if (event.button !== 0 || !documentRef.current) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const center = {
+      x: item.x + item.width / 2,
+      y: item.y + item.height / 2,
+    };
+    trackPointer(clone(documentRef.current), (next, pointer) => {
+      const point = canvasPoint(pointer);
+      const target = next.placements.find((p) => p.id === item.id);
+      if (!point || !target) return false;
+      const angle = rotationAt(center, point, {
+        snap: snap && !pointer.ctrlKey && !pointer.metaKey,
+        steps: pointer.shiftKey,
+      });
+      if (angle) target.rotation = angle;
+      else delete target.rotation;
+      keepOnCanvas(target, next.canvas);
+      return angle !== (item.rotation ?? 0);
+    });
+  };
   const beginMove = (
     event: ReactPointerEvent,
     item: LayoutPlacement,
-    resize = false,
+    handle?: ResizeHandle,
   ) => {
     if (isAppleControlClick(event)) return;
     if (beginPan(event)) return;
@@ -2228,7 +2582,10 @@ function LayoutEditor({ id }: { id: string }) {
     // push an undo entry and mark the layout dirty without anything having moved.
     if (event.button !== 0) return;
     if (item.locked) {
+      // A locked layer acts as part of the stage, so a locked background does
+      // not get in the way of a selection.
       if (event.pointerType === "touch") beginPan(event, true);
+      else beginAreaSelect(event);
       return;
     }
     event.preventDefault();
@@ -2238,168 +2595,46 @@ function LayoutEditor({ id }: { id: string }) {
       ? new Set(selection)
       : new Set(event.shiftKey ? [...selection, item.id] : [item.id]);
     if (!selection.has(item.id)) setSelection(active);
-    const start = { x: event.clientX, y: event.clientY };
-    // A resize changes the dragged item and the children of its group only.
-    // A move carries every selected item with the children of every selected
-    // group, so a group box never leaves its members behind.
-    const initial = new Map(
-      sourceDocument.placements.map((p) => [p.id, clone(p)]),
-    );
-    // Each moving placement follows its highest selected ancestor, even when
-    // it is also selected itself. Walk the snapshot, not the changing layout.
-    const moveRoots = new Map<string, LayoutPlacement>();
-    const moveBounds = new Map<
-      string,
-      { left: number; top: number; right: number; bottom: number }
-    >();
-    if (!resize) {
-      initial.forEach((placement) => {
-        let root = active.has(placement.id) ? placement : undefined;
-        let parentId = placement.groupId;
-        const visited = new Set([placement.id]);
-        while (parentId && !visited.has(parentId)) {
-          visited.add(parentId);
-          const parent = initial.get(parentId);
-          if (!parent) break;
-          if (active.has(parent.id)) root = parent;
-          parentId = parent.groupId;
-        }
-        if (root) {
-          moveRoots.set(placement.id, root);
-          const previous = moveBounds.get(root.id);
-          moveBounds.set(root.id, {
-            left: Math.min(previous?.left ?? placement.x, placement.x),
-            top: Math.min(previous?.top ?? placement.y, placement.y),
-            right: Math.max(
-              previous?.right ?? placement.x + placement.width,
-              placement.x + placement.width,
-            ),
-            bottom: Math.max(
-              previous?.bottom ?? placement.y + placement.height,
-              placement.y + placement.height,
-            ),
-          });
-        }
-      });
-    }
+    const startPointer = { x: event.clientX, y: event.clientY };
+    const { canvas } = sourceDocument;
     const beforeDocument = clone(sourceDocument);
+    const initial = new Map(beforeDocument.placements.map((p) => [p.id, p]));
+    const before = initial.get(item.id) ?? item;
     const bounds = canvasRef.current.getBoundingClientRect();
-    let changed = false;
-    const move = (pointer: PointerEvent) => {
-      const current = documentRef.current;
-      if (!current) return;
-      const dx =
-          ((pointer.clientX - start.x) * current.canvas.width) / bounds.width,
-        dy =
-          ((pointer.clientY - start.y) * current.canvas.height) / bounds.height;
-      if (!dx && !dy) return;
-      changed = true;
-      const next = clone(current);
-      const groupWidth = Math.max(
-        20,
-        Math.min(next.canvas.width - item.x, item.width + dx),
+    const unitsPerPixel = canvas.width / bounds.width;
+    const reach = SNAP_REACH_PIXELS * unitsPerPixel;
+    // A resize changes the dragged item and the members of its group only. A
+    // move carries every selected item with the members of every selected group,
+    // so a group box never leaves its members behind.
+    const moving = withDescendants(
+      beforeDocument.placements,
+      handle ? [item.id] : active,
+    );
+    const targets = snapTargets(beforeDocument, moving, safeArea);
+    const move = handle
+      ? resizeBy(beforeDocument, before, handle, moving)
+      : moveBy(beforeDocument, before, active);
+    trackPointer(beforeDocument, (next, pointer) => {
+      const dx = (pointer.clientX - startPointer.x) * unitsPerPixel;
+      const dy = (pointer.clientY - startPointer.y) * unitsPerPixel;
+      // Holding Ctrl or Cmd places an item freely for this drag.
+      const snapping = snap && !pointer.ctrlKey && !pointer.metaKey;
+      const box = move(
+        next,
+        { dx, dy },
+        {
+          keepRatio: pointer.shiftKey,
+          snap: snapping ? { targets, reach } : undefined,
+        },
       );
-      const groupHeight = Math.max(
-        20,
-        Math.min(next.canvas.height - item.y, item.height + dy),
-      );
-      next.placements.forEach((p) => {
-        const before = initial.get(p.id);
-        if (!before) return;
-        if (resize && p.id === item.id) {
-          p.width = groupWidth;
-          p.height = groupHeight;
-        } else if (resize && before.groupId === item.id) {
-          const scaleX = groupWidth / item.width;
-          const scaleY = groupHeight / item.height;
-          p.x = item.x + (before.x - item.x) * scaleX;
-          p.y = item.y + (before.y - item.y) * scaleY;
-          p.width = before.width * scaleX;
-          p.height = before.height * scaleY;
-        } else if (!resize) {
-          const root = moveRoots.get(p.id);
-          if (!root) return;
-          // Snap and clamp the selected root once. Descendants inherit its
-          // actual movement, without independently snapping their offsets.
-          let x = root.x + dx;
-          let y = root.y + dy;
-          if (snap) {
-            x = Math.round(x / 10) * 10;
-            y = Math.round(y / 10) * 10;
-          }
-          const limits = moveBounds.get(root.id)!;
-          const appliedX = Math.max(
-            -limits.left,
-            Math.min(next.canvas.width - limits.right, x - root.x),
-          );
-          const appliedY = Math.max(
-            -limits.top,
-            Math.min(next.canvas.height - limits.bottom, y - root.y),
-          );
-          // After shrinking a canvas, the group may span more than the
-          // available axis. No rigid translation can repair that axis, so
-          // clamp each placement there while keeping the other axis rigid.
-          p.x =
-            limits.right - limits.left <= next.canvas.width
-              ? before.x + appliedX
-              : Math.max(
-                  0,
-                  Math.min(next.canvas.width - p.width, before.x + x - root.x),
-                );
-          p.y =
-            limits.bottom - limits.top <= next.canvas.height
-              ? before.y + appliedY
-              : Math.max(
-                  0,
-                  Math.min(
-                    next.canvas.height - p.height,
-                    before.y + y - root.y,
-                  ),
-                );
-        }
-      });
-      const main = next.placements.find((p) => p.id === item.id);
       setGuides(
-        main
-          ? {
-              x:
-                Math.abs(main.x + main.width / 2 - next.canvas.width / 2) < 8
-                  ? next.canvas.width / 2
-                  : undefined,
-              y:
-                Math.abs(main.y + main.height / 2 - next.canvas.height / 2) < 8
-                  ? next.canvas.height / 2
-                  : undefined,
-            }
-          : {},
+        // The sides of a turned box do not line up with anything.
+        snapping && !(handle && before.rotation)
+          ? guidesFor(box, targets, handle)
+          : NO_GUIDES,
       );
-      documentRef.current = next;
-      setDocument(next);
-    };
-    const finish = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("blur", cancel);
-      setGuides({});
-      if (!changed) return;
-      replaceHistory([...pastRef.current.slice(-79), beforeDocument], []);
-      markUnsaved();
-    };
-    const cancel = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", cancel);
-      window.removeEventListener("blur", cancel);
-      setGuides({});
-      if (!changed) return;
-      documentRef.current = beforeDocument;
-      setDocument(beforeDocument);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", cancel);
-    window.addEventListener("blur", cancel);
+      return dx !== 0 || dy !== 0;
+    });
   };
   const onEditorKey = useEffectEvent((event: KeyboardEvent) => {
     // Base UI owns the keyboard for the lifetime of an open context menu.
@@ -2453,7 +2688,7 @@ function LayoutEditor({ id }: { id: string }) {
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "v") {
-      pasteClipboard();
+      void pasteClipboard();
       return;
     }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
@@ -2490,6 +2725,12 @@ function LayoutEditor({ id }: { id: string }) {
       deleteSelection();
       return;
     }
+    if (event.key === "Enter" && selection.size === 1) {
+      const [selectedId] = selection;
+      event.preventDefault();
+      beginTextEdit(selectedId!);
+      return;
+    }
     const delta = event.shiftKey ? 10 : 1;
     if (
       ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
@@ -2501,15 +2742,11 @@ function LayoutEditor({ id }: { id: string }) {
         const current = documentRef.current;
         if (!current) return;
         if (item.locked) return;
-        if (event.key === "ArrowLeft") item.x = Math.max(0, item.x - delta);
-        if (event.key === "ArrowRight")
-          item.x = Math.min(current.canvas.width - item.width, item.x + delta);
-        if (event.key === "ArrowUp") item.y = Math.max(0, item.y - delta);
-        if (event.key === "ArrowDown")
-          item.y = Math.min(
-            current.canvas.height - item.height,
-            item.y + delta,
-          );
+        if (event.key === "ArrowLeft") item.x -= delta;
+        if (event.key === "ArrowRight") item.x += delta;
+        if (event.key === "ArrowUp") item.y -= delta;
+        if (event.key === "ArrowDown") item.y += delta;
+        keepOnCanvas(item, current.canvas);
       });
     }
   });
@@ -2574,6 +2811,15 @@ function LayoutEditor({ id }: { id: string }) {
   const playlistByID = new Map(
     libraryPlaylists.map((playlist) => [playlist.id, playlist] as const),
   );
+  const openChooser = (kind: NonNullable<typeof picker>) => {
+    setAddMenuOpen(false);
+    setPicker(kind);
+    setPickerOpen(true);
+  };
+  const backgroundAsset = document.canvas.backgroundAssetId
+    ? (contentByID.get(document.canvas.backgroundAssetId) ??
+      backgroundQuery.data)
+    : undefined;
   const dataSources = dataSourcesQuery.data?.items ?? [];
   const addLibraryItem = (
     item: LayoutLibraryItem,
@@ -2652,7 +2898,6 @@ function LayoutEditor({ id }: { id: string }) {
   };
   const openHistory = () => {
     setHistoryOpen(true);
-    void revisions.refetch();
   };
   /** Saves the pending edits, after the save that is running. */
   const saveNow = async () => {
@@ -2743,6 +2988,33 @@ function LayoutEditor({ id }: { id: string }) {
       group={groupSelection}
       ungroup={ungroupSelection}
       canGroup={selection.size > 1}
+      rotate={(degrees) =>
+        update((draft) => {
+          for (const item of draft.placements) {
+            if (!selection.has(item.id) || !canRotate(item)) continue;
+            const angle = Math.min(180, Math.max(-180, degrees || 0));
+            if (angle) item.rotation = angle;
+            else delete item.rotation;
+            keepOnCanvas(item, draft.canvas);
+          }
+        })
+      }
+      replaceContent={
+        selection.size === 1 && !primary.locked && swapPicker(primary)
+          ? () => openSwap(primary)
+          : undefined
+      }
+      playEntrances={playLayout}
+      staggerEntrances={
+        selection.size > 1
+          ? () =>
+              update((draft) =>
+                staggerEntrances(
+                  draft.placements.filter((item) => selection.has(item.id)),
+                ),
+              )
+          : undefined
+      }
       sameKind={selected.every((item) => itemKind(item) === itemKind(primary))}
       openSections={inspectorSections}
       onOpenSectionsChange={setInspectorSections}
@@ -2787,6 +3059,8 @@ function LayoutEditor({ id }: { id: string }) {
           layoutQuery.data?.usage.startPageOf.length,
         )}
         update={update}
+        background={backgroundAsset}
+        chooseBackground={() => openChooser("background")}
         openPageMap={() => void openPageMap()}
       />
       {layoutUsage && (
@@ -2803,134 +3077,38 @@ function LayoutEditor({ id }: { id: string }) {
         title={t("editor.sectionLayers")}
         meta={String(document.placements.length)}
       />
-      <ItemGroup
-        role="list"
-        data-density-surface="collection"
-        className="gap-0.5 p-2"
-        aria-label={t("editor.sectionLayers")}
-      >
-        {[...document.placements]
-          .sort((a, b) => b.layer - a.layer)
-          .map((item) => (
-            <ContextMenu
-              key={item.id}
-              onOpenChange={(open) => trackContextMenu(item.id, open)}
-            >
-              <ContextMenuTrigger
-                render={
-                  <Item
-                    role="listitem"
-                    size="xs"
-                    variant={selection.has(item.id) ? "muted" : "default"}
-                    data-layer-row={item.id}
-                    className="flex-nowrap gap-1 py-1 pr-1 hover:bg-muted/50 data-[variant=muted]:border-border"
-                    onContextMenu={(event) => openPlacementMenu(event, item)}
-                  />
-                }
-              >
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="min-w-0 flex-1 justify-start gap-2 px-1.5 font-normal"
-                  aria-pressed={selection.has(item.id)}
-                  onClick={(event) =>
-                    setSelection(
-                      new Set(
-                        event.shiftKey ? [...selection, item.id] : [item.id],
-                      ),
-                    )
-                  }
-                >
-                  {item.primitive?.kind === "text" ? (
-                    <Type aria-hidden="true" />
-                  ) : item.primitive?.kind === "group" ? (
-                    <Group aria-hidden="true" />
-                  ) : (
-                    <BoxSelect aria-hidden="true" />
-                  )}
-                  <span className="truncate">{item.name}</span>
-                  {isTapControl(item) && (
-                    <>
-                      <Pointer
-                        className="ms-auto text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                      <span className="sr-only">{t("tap.layerBadge")}</span>
-                    </>
-                  )}
-                </Button>
-                <ItemActions className="gap-0.5">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={
-                      item.visible
-                        ? t("editor.layerHide", { name: item.name })
-                        : t("editor.layerShow", { name: item.name })
-                    }
-                    aria-pressed={item.visible}
-                    title={
-                      item.visible ? t("editor.menuHide") : t("editor.menuShow")
-                    }
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      update((d) => {
-                        const target = d.placements.find(
-                          (x) => x.id === item.id,
-                        );
-                        if (target) target.visible = !target.visible;
-                      });
-                    }}
-                  >
-                    {item.visible ? (
-                      <Eye aria-hidden="true" />
-                    ) : (
-                      <EyeOff aria-hidden="true" />
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label={
-                      item.locked
-                        ? t("editor.layerUnlock", { name: item.name })
-                        : t("editor.layerLock", { name: item.name })
-                    }
-                    aria-pressed={item.locked}
-                    title={
-                      item.locked
-                        ? t("editor.menuUnlock")
-                        : t("editor.menuLock")
-                    }
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      update((d) => {
-                        const target = d.placements.find(
-                          (x) => x.id === item.id,
-                        );
-                        if (target) target.locked = !target.locked;
-                      });
-                    }}
-                  >
-                    {item.locked ? (
-                      <Lock aria-hidden="true" />
-                    ) : (
-                      <LockOpen aria-hidden="true" />
-                    )}
-                  </Button>
-                </ItemActions>
-              </ContextMenuTrigger>
-              <ContextMenuContent
-                aria-label={t("editor.layerActions", { name: item.name })}
-              >
-                <LayoutEditorMenuEntries items={placementMenuItems(item)} />
-              </ContextMenuContent>
-            </ContextMenu>
-          ))}
-      </ItemGroup>
+      <LayersPanel
+        placements={document.placements}
+        selection={selection}
+        onSelect={setSelection}
+        onToggle={(placementId, flag) =>
+          update((draft) => {
+            const target = draft.placements.find(
+              (item) => item.id === placementId,
+            );
+            if (target) target[flag] = !target[flag];
+          })
+        }
+        onReorder={(moving, targetId, side) =>
+          update((draft) =>
+            moveLayers(draft.placements, moving, targetId, side),
+          )
+        }
+        onStep={(placementId, direction) =>
+          update((draft) =>
+            arrangePlacements(
+              draft.placements,
+              new Set([placementId]),
+              direction,
+            ),
+          )
+        }
+        onContextMenu={openPlacementMenu}
+        onMenuOpenChange={trackContextMenu}
+        menu={(item) => (
+          <LayoutEditorMenuEntries items={placementMenuItems(item, false)} />
+        )}
+      />
       {!document.placements.length && (
         <Empty className="m-3 border border-dashed p-4 md:p-4">
           <EmptyHeader>
@@ -2943,12 +3121,18 @@ function LayoutEditor({ id }: { id: string }) {
     </>
   );
 
+  const selectionBounds = boundsOf(selected.map(coveredBox));
+  // One layer that can turn has its handle in between.
+  const turnable =
+    selected.length === 1 && canRotate(selected[0]!) && !selected[0]!.locked;
+  // A layer that is turned keeps its own size.
+  const selectionSize = selected.length === 1 ? selected[0]! : selectionBounds;
   const selectionBox = selected.length
     ? {
-        x: Math.min(...selected.map((item) => item.x)),
-        y: Math.min(...selected.map((item) => item.y)),
-        right: Math.max(...selected.map((item) => item.x + item.width)),
-        bottom: Math.max(...selected.map((item) => item.y + item.height)),
+        x: selectionBounds.x,
+        y: selectionBounds.y,
+        right: selectionBounds.x + selectionBounds.width,
+        bottom: selectionBounds.y + selectionBounds.height,
       }
     : undefined;
   const placementIcon = (item: LayoutPlacement) =>
@@ -2965,11 +3149,6 @@ function LayoutEditor({ id }: { id: string }) {
     ) : (
       <BoxSelect aria-hidden="true" />
     );
-  const openChooser = (kind: "media" | "widgets" | "playlists") => {
-    setAddMenuOpen(false);
-    setPicker(kind);
-    setPickerOpen(true);
-  };
   const armTool = (kind: LayoutPrimitive["kind"]) => {
     setAddMenuOpen(false);
     setSelection(new Set());
@@ -3429,7 +3608,10 @@ function LayoutEditor({ id }: { id: string }) {
     </Sheet>
   );
 
-  const selectionOverlay = selectionBox && !activeTool && (
+  const textEditItem = document.placements.find(
+    (item) => item.id === textEdit?.id,
+  );
+  const selectionOverlay = selectionBox && !activeTool && !textEdit && (
     <div className="pointer-events-none absolute inset-0 z-[1000]">
       <div
         role="toolbar"
@@ -3444,7 +3626,10 @@ function LayoutEditor({ id }: { id: string }) {
                 left:
                   ((selectionBox.x + selectionBox.right) / 2) * view.zoom +
                   view.panX,
-                top: Math.max(8, selectionBox.y * view.zoom + view.panY - 48),
+                top: Math.max(
+                  8,
+                  selectionBox.y * view.zoom + view.panY - (turnable ? 96 : 48),
+                ),
               }
             : undefined
         }
@@ -3546,7 +3731,11 @@ function LayoutEditor({ id }: { id: string }) {
               >
                 <Ellipsis aria-hidden="true" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-48">
+              <DropdownMenuContent
+                align="end"
+                className="min-w-48"
+                finalFocus={focusAfterMenu}
+              >
                 {placementMenuItems(primary).map((entry) =>
                   entry.submenu ? null : (
                     <Fragment key={entry.label}>
@@ -3611,7 +3800,11 @@ function LayoutEditor({ id }: { id: string }) {
                 >
                   <Ellipsis aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-48">
+                <DropdownMenuContent
+                  align="end"
+                  className="min-w-48"
+                  finalFocus={focusAfterMenu}
+                >
                   {placementMenuItems(primary).map((entry) =>
                     entry.submenu ? null : (
                       <Fragment key={`${entry.label}-mobile`}>
@@ -3641,8 +3834,7 @@ function LayoutEditor({ id }: { id: string }) {
           top: selectionBox.bottom * view.zoom + view.panY + 8,
         }}
       >
-        {Math.round(selectionBox.right - selectionBox.x)} ×{" "}
-        {Math.round(selectionBox.bottom - selectionBox.y)}
+        {Math.round(selectionSize.width)} × {Math.round(selectionSize.height)}
       </span>
     </div>
   );
@@ -3859,6 +4051,25 @@ function LayoutEditor({ id }: { id: string }) {
                 <span>{t("editor.shortcutNudge")}</span>
                 <Kbd>← ↑ ↓ →</Kbd>
               </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>{t("editor.menuEditText")}</span>
+                <Kbd>{/* i18n-ignore: key name */}Enter</Kbd>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>{t("editor.shortcutRatio")}</span>
+                <Kbd>⇧</Kbd>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>{t("editor.shortcutNoSnap")}</span>
+                <Kbd>{/* i18n-ignore: key name */}Ctrl/⌘</Kbd>
+              </li>
+              <li className="flex items-center justify-between gap-3">
+                <span>{t("editor.shortcutLayerOrder")}</span>
+                <span className="flex items-center gap-1">
+                  <Kbd>{/* i18n-ignore: key name */}Alt</Kbd>
+                  <Kbd>↑ ↓</Kbd>
+                </span>
+              </li>
             </ul>
           </PopoverContent>
         </Popover>
@@ -3952,7 +4163,16 @@ function LayoutEditor({ id }: { id: string }) {
                   beginToolDraw(event);
                   return;
                 }
-                if (event.button === 0) setSelection(new Set());
+                beginAreaSelect(event);
+              }}
+              // A press on the stage does not move focus, so it ends typing here.
+              onPointerDownCapture={(event) => {
+                if (
+                  !(event.target as Element).closest(
+                    "[data-canvas-text-editor]",
+                  )
+                )
+                  finishTextEdit();
               }}
               onContextMenuCapture={() => setMenuTarget({ kind: "canvas" })}
             />
@@ -3993,39 +4213,25 @@ function LayoutEditor({ id }: { id: string }) {
               style={{
                 width: "100%",
                 height: "100%",
-                backgroundColor: document.canvas.backgroundColor,
+                background: layoutFill(
+                  document.canvas.backgroundColor,
+                  document.canvas.backgroundGradient,
+                ),
+                ...canvasUnit(document.canvas.width),
               }}
             >
-              {document.canvas.backgroundAssetId &&
-                contentByID.get(document.canvas.backgroundAssetId)?.type ===
-                  "image" && (
-                  <img
-                    className="layout-preview-background"
-                    src={api.assetPreviewUrl(document.canvas.backgroundAssetId)}
-                    alt=""
-                    draggable={false}
-                  />
-                )}
+              {backgroundAsset?.type === "image" && (
+                <img
+                  className="layout-preview-background"
+                  src={api.assetPreviewUrl(backgroundAsset.id)}
+                  alt=""
+                  draggable={false}
+                />
+              )}
               {safeArea && (
                 <div
                   className="layout-safe-area"
                   style={{ inset: `${document.canvas.safeAreaPercent}%` }}
-                />
-              )}
-              {guides.x !== undefined && (
-                <span
-                  className="layout-guide layout-guide--vertical"
-                  style={{
-                    left: `${(guides.x / document.canvas.width) * 100}%`,
-                  }}
-                />
-              )}
-              {guides.y !== undefined && (
-                <span
-                  className="layout-guide layout-guide--horizontal"
-                  style={{
-                    top: `${(guides.y / document.canvas.height) * 100}%`,
-                  }}
                 />
               )}
               {[...document.placements]
@@ -4033,7 +4239,19 @@ function LayoutEditor({ id }: { id: string }) {
                 .map((item) => (
                   <PlacementView
                     key={item.id}
-                    item={item}
+                    item={
+                      textEdit?.id === item.id && item.primitive
+                        ? {
+                            ...item,
+                            primitive: {
+                              ...item.primitive,
+                              text: textEdit.text,
+                            },
+                          }
+                        : item
+                    }
+                    editingText={textEdit?.id === item.id}
+                    onDoubleClick={() => beginTextEdit(item.id)}
                     content={
                       item.widgetId
                         ? contentByID.get(item.widgetId)
@@ -4058,13 +4276,26 @@ function LayoutEditor({ id }: { id: string }) {
             </div>
             <LayoutSelectionLayer
               items={selected}
-              onResize={(event, item) => beginMove(event, item, true)}
-            />
+              guides={guides}
+              onResize={beginMove}
+              onRotate={beginRotate}
+            >
+              {textEditItem && textEdit && (
+                <CanvasTextEditor
+                  key={textEditItem.id}
+                  item={textEditItem}
+                  text={textEdit.text}
+                  onChange={(text) => typeText(textEditItem.id, text)}
+                  onDone={finishTextEdit}
+                />
+              )}
+            </LayoutSelectionLayer>
             {draftBox}
           </div>
           {selectionOverlay}
         </ContextMenuTrigger>
         <ContextMenuContent
+          finalFocus={focusAfterMenu}
           aria-label={
             menuTarget?.kind === "placement"
               ? t("editor.layerActions", { name: menuTarget.item.name })
@@ -4235,8 +4466,8 @@ function LayoutEditor({ id }: { id: string }) {
                         </MenubarShortcut>
                       </MenubarItem>
                       <MenubarItem
-                        disabled={!clipboard.current.length}
-                        onClick={pasteClipboard}
+                        disabled={!clipboard}
+                        onClick={() => void pasteClipboard()}
                       >
                         {t("editor.menuPaste")}
                         <MenubarShortcut>
@@ -4729,6 +4960,101 @@ function LayoutEditor({ id }: { id: string }) {
           }
         />
       )}
+      {(picker === "swapMedia" || picker === "swapWidget") && (
+        <ContentPicker
+          open={pickerOpen}
+          selectionOnly
+          mode="single"
+          csrf={csrf}
+          allowedTypes={
+            picker === "swapWidget" ? ["widget"] : ["image", "video"]
+          }
+          title={
+            picker === "swapWidget"
+              ? t("swap.widgetTitle")
+              : t("swap.mediaTitle")
+          }
+          description={t("swap.description")}
+          confirmLabel={t("swap.confirm")}
+          onConfirm={([asset]) => {
+            setPickerOpen(false);
+            if (!asset) return;
+            rememberAssets([asset]);
+            const before = document.placements.find(
+              (item) => item.id === swapTarget.current,
+            );
+            const current = contentByID.get(
+              before?.assetId ?? before?.widgetId ?? "",
+            );
+            applySwap(
+              current?.name,
+              (canvas) => createContentPlacement(asset, canvas),
+              { before: providerOf(current), after: providerOf(asset) },
+            );
+          }}
+          onClose={() => setPickerOpen(false)}
+          onCloseComplete={() => {
+            if (!pickerOpen) setPicker(undefined);
+          }}
+          onCreateWidget={() =>
+            void navigate(
+              `/widgets/new?returnTo=${encodeURIComponent(location.pathname)}`,
+            )
+          }
+        />
+      )}
+      {picker === "swapPlaylist" && (
+        <PlaylistPicker
+          includeManaged
+          open={pickerOpen}
+          title={t("swap.playlistTitle")}
+          description={t("swap.description")}
+          confirmLabel={t("swap.confirm")}
+          onConfirm={(choice) => {
+            setPickerOpen(false);
+            if (choice.kind !== "playlist") return;
+            void checkedPlaylist(choice.playlist).then((detail) => {
+              if (!detail) return;
+              const before = documentRef.current?.placements.find(
+                (item) => item.id === swapTarget.current,
+              );
+              applySwap(
+                playlistByID.get(before?.playlistId ?? "")?.name,
+                (canvas) => createPlaylistZonePlacement(detail, canvas),
+              );
+            });
+          }}
+          onClose={() => setPickerOpen(false)}
+          onCloseComplete={() => {
+            if (!pickerOpen) setPicker(undefined);
+          }}
+        />
+      )}
+      {picker === "background" && (
+        <ContentPicker
+          open={pickerOpen}
+          selectionOnly
+          mode="single"
+          csrf={csrf}
+          allowedTypes={["image"]}
+          title={t("canvas.backgroundPickerTitle")}
+          description={t("canvas.backgroundPickerDescription")}
+          confirmLabel={t("canvas.backgroundPickerConfirm")}
+          onConfirm={([image]) => {
+            setPickerOpen(false);
+            if (!image) return;
+            rememberAssets([image]);
+            update((draft) => {
+              draft.canvas.backgroundAssetId = image.id;
+              delete draft.canvas.backgroundVariantId;
+            });
+          }}
+          onClose={() => setPickerOpen(false)}
+          onCloseComplete={() => {
+            if (!pickerOpen) setPicker(undefined);
+          }}
+        />
+      )}
       {picker === "playlists" && (
         <PlaylistPicker
           includeManaged
@@ -4753,77 +5079,18 @@ function LayoutEditor({ id }: { id: string }) {
         onOpenChange={setPageMapOpen}
         openEditor={(path) => void openEditor(path)}
       />
-      <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
-        <DialogContent
-          finalFocus={fileMenuTrigger}
-          className="max-h-[90dvh] overflow-y-auto sm:max-w-xl"
-        >
-          <DialogHeader>
-            <DialogTitle>{t("editor.historyTitle")}</DialogTitle>
-            <DialogDescription>
-              {t("editor.historyDescription")}
-            </DialogDescription>
-          </DialogHeader>
-          <div>
-            {revisions.isLoading ? (
-              <div className="grid gap-2" aria-busy="true">
-                <Skeleton className="h-12" />
-                <Skeleton className="h-12" />
-              </div>
-            ) : revisions.data?.items?.length ? (
-              <ItemGroup className="gap-0 divide-y divide-border">
-                {revisions.data.items.map((revision) => (
-                  <Item
-                    key={revision.id}
-                    size="sm"
-                    className="rounded-none px-0"
-                  >
-                    <ItemContent>
-                      <ItemTitle>
-                        {t("editor.historyRevision", {
-                          revision: revision.revision,
-                        })}
-                      </ItemTitle>
-                      <ItemDescription>
-                        {new Date(revision.publishedAt).toLocaleString(
-                          formatLocale,
-                        )}
-                        {" · "}
-                        {t("editor.historyDigest", {
-                          digest: revision.documentSha256.slice(0, 12),
-                        })}
-                      </ItemDescription>
-                    </ItemContent>
-                    <ItemActions>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => restore.mutate(revision.id)}
-                      >
-                        {t("editor.historyRestore")}
-                      </Button>
-                    </ItemActions>
-                  </Item>
-                ))}
-              </ItemGroup>
-            ) : (
-              <Empty className="border-0 py-6">
-                <EmptyHeader>
-                  <EmptyTitle>{t("editor.historyEmpty")}</EmptyTitle>
-                  <EmptyDescription>
-                    {t("editor.historyEmptyDescription")}
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setHistoryOpen(false)}>
-              {t("common:actions.close")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <VersionHistoryDialog
+        open={historyOpen}
+        layoutId={id}
+        publishedRevisionId={layoutQuery.data?.publishedRevisionId}
+        assets={libraryAssets}
+        playlists={libraryPlaylists}
+        canRestore={canPublish}
+        restoring={restore.isPending}
+        finalFocus={fileMenuTrigger}
+        onRestore={(revision) => restore.mutate(revision.id)}
+        onClose={() => setHistoryOpen(false)}
+      />
     </div>
   );
 }

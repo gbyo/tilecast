@@ -543,7 +543,7 @@ func (s *Service) Revisions(ctx context.Context, id uuid.UUID, page, pageSize in
 	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM layout_revisions WHERE layout_id=$1`, id).Scan(&result.Total); err != nil {
 		return result, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT id,revision,document,document_sha256,published_by,published_at FROM layout_revisions WHERE layout_id=$1 ORDER BY revision DESC LIMIT $2 OFFSET $3`, id, pageSize, (page-1)*pageSize)
+	rows, err := s.db.Query(ctx, `SELECT r.id,r.revision,r.document,r.document_sha256,r.published_by,COALESCE(u.name,''),r.published_at FROM layout_revisions r LEFT JOIN users u ON u.id=r.published_by WHERE r.layout_id=$1 ORDER BY r.revision DESC LIMIT $2 OFFSET $3`, id, pageSize, (page-1)*pageSize)
 	if err != nil {
 		return result, err
 	}
@@ -552,7 +552,7 @@ func (s *Service) Revisions(ctx context.Context, id uuid.UUID, page, pageSize in
 		var item Revision
 		var raw []byte
 		item.LayoutID = id
-		if err = rows.Scan(&item.ID, &item.Revision, &raw, &item.DocumentSHA256, &item.PublishedBy, &item.PublishedAt); err != nil {
+		if err = rows.Scan(&item.ID, &item.Revision, &raw, &item.DocumentSHA256, &item.PublishedBy, &item.PublishedByName, &item.PublishedAt); err != nil {
 			return result, err
 		}
 		if err = json.Unmarshal(raw, &item.Document); err != nil {
@@ -577,7 +577,7 @@ func (s *Service) GetRevision(ctx context.Context, layoutID, revisionID uuid.UUI
 	var raw []byte
 	result.ID = revisionID
 	result.LayoutID = layoutID
-	err := s.db.QueryRow(ctx, `SELECT revision,document,document_sha256,published_by,published_at FROM layout_revisions WHERE id=$1 AND layout_id=$2`, revisionID, layoutID).Scan(&result.Revision, &raw, &result.DocumentSHA256, &result.PublishedBy, &result.PublishedAt)
+	err := s.db.QueryRow(ctx, `SELECT r.revision,r.document,r.document_sha256,r.published_by,COALESCE(u.name,''),r.published_at FROM layout_revisions r LEFT JOIN users u ON u.id=r.published_by WHERE r.id=$1 AND r.layout_id=$2`, revisionID, layoutID).Scan(&result.Revision, &raw, &result.DocumentSHA256, &result.PublishedBy, &result.PublishedByName, &result.PublishedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Revision{}, ErrNotFound
 	}

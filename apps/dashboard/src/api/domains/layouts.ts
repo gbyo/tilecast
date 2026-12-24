@@ -189,9 +189,13 @@ export function getLayoutPageMap(id: string): Promise<LayoutPageMap> {
   return apiGet("/api/v1/layouts/{id}/pages", { params: { path: { id } } });
 }
 
-export function listLayoutRevisions(id: string): Promise<LayoutRevisionList> {
+export function listLayoutRevisions(
+  id: string,
+  page = 1,
+  pageSize = PAGE_SIZE,
+): Promise<LayoutRevisionList> {
   return apiGet("/api/v1/layouts/{id}/revisions", {
-    params: { path: { id }, query: { page: 1, pageSize: PAGE_SIZE } },
+    params: { path: { id }, query: { page, pageSize } },
   });
 }
 
