@@ -176,11 +176,15 @@ type DataSources interface {
 	ClaimDueInTx(ctx context.Context, tx pgx.Tx, limit int) ([]uuid.UUID, error)
 	Usage(ctx context.Context, id uuid.UUID, dataset string) (DataSourceUsage, error)
 	// FieldUsageInTx names the live Widgets and Layouts that use one output
-	// field of the row. It locks the row first, so a deletion or another
-	// field check of the same row waits for this transaction. Only the draft
-	// and the published revision of a Layout count: a field named by an older
-	// revision is not on any screen.
-	FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, field string) ([]string, error)
+	// field of the row, also inside a Website address. It locks the row first,
+	// so a deletion or another field check of the same row waits for this
+	// transaction. Only the draft and the published revision of a Layout
+	// count: a field named by an older revision is not on any screen.
+	//
+	// datasets limits the check to content that reads one of these datasets.
+	// Content that names no dataset reads the first one, and "" stands for
+	// it. Nil checks all content.
+	FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, datasets []string, field string) ([]string, error)
 	// DeleteInTx soft-deletes the row, or reports a *DataSourceInUseError
 	// when a Widget or Layout uses it. Run the returned func after commit.
 	// The plugin's own domain rows are its own to keep or remove.

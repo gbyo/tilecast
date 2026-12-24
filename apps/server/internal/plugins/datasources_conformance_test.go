@@ -238,13 +238,13 @@ func TestBoundDataSourcesDiscriminate(t *testing.T) {
 
 		// Only the owner can lock, inspect, or delete a row, and a deleted
 		// row is gone for the owner too.
-		if _, err := gammaHost.DataSources.FieldUsageInTx(env.ctx, countTx, created.ID, "title"); !errors.Is(err, plugin.ErrNotFound) {
+		if _, err := gammaHost.DataSources.FieldUsageInTx(env.ctx, countTx, created.ID, nil, "title"); !errors.Is(err, plugin.ErrNotFound) {
 			t.Fatalf("gamma field usage of alpha row = %v, want ErrNotFound", err)
 		}
 		if _, err := gammaHost.DataSources.DeleteInTx(env.ctx, countTx, created.ID); !errors.Is(err, plugin.ErrNotFound) {
 			t.Fatalf("gamma delete of alpha row = %v, want ErrNotFound", err)
 		}
-		if usedBy, err := alphaHost.DataSources.FieldUsageInTx(env.ctx, countTx, created.ID, "title"); err != nil || len(usedBy) != 0 {
+		if usedBy, err := alphaHost.DataSources.FieldUsageInTx(env.ctx, countTx, created.ID, nil, "title"); err != nil || len(usedBy) != 0 {
 			t.Fatalf("alpha field usage = %v, %v, want none", usedBy, err)
 		}
 		if _, err := alphaHost.DataSources.DeleteInTx(env.ctx, countTx, created.ID); err != nil {

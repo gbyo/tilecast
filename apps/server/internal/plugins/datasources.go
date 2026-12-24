@@ -396,20 +396,22 @@ func (s dataSourceService) lockInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID
 	return err
 }
 
-func (s dataSourceService) FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, field string) ([]string, error) {
+func (s dataSourceService) FieldUsageInTx(ctx context.Context, tx pgx.Tx, id uuid.UUID, datasets []string, field string) ([]string, error) {
 	if err := s.lockInTx(ctx, tx, id); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx, `SELECT used_by FROM (
 		SELECT 'widget '||a.name AS used_by FROM widgets w JOIN assets a ON a.id=w.asset_id AND a.deleted_at IS NULL
 		  WHERE jsonb_path_exists(w.configuration,'$.** ? (@ == $id)',jsonb_build_object('id',$1::text))
-		    AND jsonb_path_exists(w.configuration,'$.** ? (@ == $field)',jsonb_build_object('field',$2::text))
+		    AND (jsonb_path_exists(w.configuration,'$.** ? (@ == $field)',jsonb_build_object('field',$2::text))
+		      OR strpos(w.configuration::text,'{data.'||$2::text||'}')>0 OR strpos(w.configuration::text,'{data.'||$2::text||':')>0)
+		    AND ($3::text[] IS NULL OR COALESCE(w.configuration->>'dataset','')=ANY($3::text[]))
 		UNION
 		SELECT 'Layout '||l.name FROM layouts l LEFT JOIN layout_revisions r ON r.id=l.published_revision_id
-		  WHERE l.deleted_at IS NULL AND (
+		  WHERE l.deleted_at IS NULL AND ($3::text[] IS NULL OR ''=ANY($3::text[])) AND (
 		    jsonb_path_exists(l.draft_document,'$.** ? (@.dataSourceId == $id && @.field == $field)',jsonb_build_object('id',$1::text,'field',$2::text))
 		    OR jsonb_path_exists(r.document,'$.** ? (@.dataSourceId == $id && @.field == $field)',jsonb_build_object('id',$1::text,'field',$2::text)))
-		) consumers ORDER BY lower(used_by)`, id.String(), field)
+		) consumers ORDER BY lower(used_by)`, id.String(), field, datasets)
 	if err != nil {
 		return nil, err
 	}

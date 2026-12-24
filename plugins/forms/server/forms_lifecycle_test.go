@@ -179,6 +179,12 @@ func TestFieldInUseCannotBeRemoved(t *testing.T) {
 				t.Fatal(err)
 			}
 		}},
+		{"website address", "body", "widget Lobby page", func(id uuid.UUID) {
+			asset := e.insertChartWidget(t, "Lobby page", id, "")
+			if _, err := e.pool.Exec(e.ctx, `UPDATE widgets SET provider='website',configuration=configuration||'{"url":"https://example.org/?message={data.body:0}"}' WHERE asset_id=$1`, asset); err != nil {
+				t.Fatal(err)
+			}
+		}},
 		{"layout", "body", "Layout Front desk", func(id uuid.UUID) { e.insertBoundLayout(t, "Front desk", id, "body") }},
 		{"view selection", "body", "Lobby list", view(func(in *formserver.ViewInput) { in.OutputFields = []string{"title", "body"} })},
 		{"view filter", "body", "Lobby list", view(func(in *formserver.ViewInput) {
@@ -237,6 +243,16 @@ func TestFieldPushedOutOfAutomaticViewIsProtected(t *testing.T) {
 	if err := e.publishSchema(t, form.ID, withFields(schema, extra)); err != nil {
 		t.Fatalf("adding at the end must stay possible, got %v", err)
 	}
+	// A Widget that reads the field from a view that keeps it does not lose it.
+	if _, err := e.service.UpsertView(e.ctx, form.ID, e.owner, formserver.ViewInput{Key: "last", Name: "Last", IncludedStates: []string{"approved"}, OutputFields: []string{"f15"}, Position: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.pool.Exec(e.ctx, `UPDATE widgets SET configuration=configuration||'{"dataset":"last"}' WHERE asset_id=$1`, asset); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.publishSchema(t, form.ID, first); err != nil {
+		t.Fatalf("a Widget on another view must not block, got %v", err)
+	}
 }
 
 func TestSubmissionTitleFollowsAnswers(t *testing.T) {
@@ -262,6 +278,8 @@ func TestSubmissionTitleFollowsAnswers(t *testing.T) {
 	update("Easter concert", formserver.Optional[string]{Set: true, Value: ptr("Front page")}, "Front page")
 	update("Easter concert", formserver.Optional[string]{Set: true, Value: ptr("Front page")}, "Front page")
 	update("Summer concert", omitted, "Front page") // a title written by hand stays
+	update("Front page", omitted, "Front page")
+	update("Summer concert", omitted, "Front page") // also after an answer matched it
 	update("Summer concert", formserver.Optional[string]{Set: true}, "Summer concert")
 
 	if _, err := e.service.Transition(e.ctx, form.ID, record.ID, e.owner, "submitted", "", record.Version); err != nil {
@@ -503,7 +521,7 @@ func TestConcurrentPublishAndDraftSave(t *testing.T) {
 	}
 }
 
-// Migration 00170 titles older submissions with the rule the Server applies to new ones.
+// Migration 00175 titles older submissions with the rule the Server applies to new ones.
 func TestUpgradeTitlesOlderSubmissions(t *testing.T) {
 	formID, revisionID := uuid.New(), uuid.New()
 	const schema = `{"fields":[
@@ -522,7 +540,7 @@ func TestUpgradeTitlesOlderSubmissions(t *testing.T) {
 		{uuid.New(), `{"heading":"Answer"}`, "Written by hand", "Written by hand"},
 		{uuid.New(), `{"heading":"` + strings.Repeat("é", 200) + `"}`, "", strings.Repeat("é", 120)},
 	}
-	harness := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(169, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
+	harness := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(172, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
 		org, owner := uuid.New(), uuid.New()
 		exec := func(query string, args ...any) {
 			t.Helper()
@@ -536,6 +554,7 @@ func TestUpgradeTitlesOlderSubmissions(t *testing.T) {
 		exec(`INSERT INTO data_sources(id,organization_id,name,description,provider,config_version,configuration,created_by) VALUES($1,$2,'Old form','','form',1,'{}',$3)`, formID, org, owner)
 		exec(`INSERT INTO form_revisions(id,data_source_id,revision_number,schema) VALUES($1,$2,1,$3::jsonb)`, revisionID, formID, schema)
 		exec(`INSERT INTO form_workflow_states(id,data_source_id,state_key,label,is_initial) VALUES(gen_random_uuid(),$1,'draft','Draft',TRUE)`, formID)
+		exec(`INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at) VALUES($1,now()+interval '100 years')`, formID)
 		for _, record := range records {
 			exec(`INSERT INTO form_records(id,data_source_id,revision_id,values,display_title) VALUES($1,$2,$3,$4::jsonb,$5)`, record.id, formID, revisionID, record.values, record.title)
 		}
@@ -549,5 +568,13 @@ func TestUpgradeTitlesOlderSubmissions(t *testing.T) {
 		if got != record.want {
 			t.Errorf("%s: title %q, want %q", record.values, got, record.want)
 		}
+		var byPerson bool
+		if err := harness.Pool.QueryRow(harness.Ctx, `SELECT title_by_person FROM form_records WHERE id=$1`, record.id).Scan(&byPerson); err != nil || byPerson != (record.title != "") {
+			t.Errorf("%s: title by a person is %v, %v", record.values, byPerson, err)
+		}
+	}
+	var due bool
+	if err := harness.Pool.QueryRow(harness.Ctx, `SELECT next_refresh_at<=now() FROM data_source_refresh_states WHERE data_source_id=$1`, formID).Scan(&due); err != nil || !due {
+		t.Errorf("the new titles are not published: due %v, %v", due, err)
 	}
 }

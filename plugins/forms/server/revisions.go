@@ -317,9 +317,8 @@ func (s *Service) preparePublish(ctx context.Context, tx pgx.Tx, id uuid.UUID, d
 		return err
 	}
 	publishedSpecs := outputFieldSpecs(published.Schema)
-	// Fields that content can use now and could not use after this publish: removed questions, and
-	// questions that no longer fit an automatic view.
-	leaving := missingKeys(specKeys(publishedSpecs), specKeys(specs))
+	// Questions that no longer fit an automatic view. Only content that reads that view loses them.
+	dropped := make([][]string, len(views))
 	for i, view := range views {
 		before := viewOutputKeys(view, publishedSpecs)
 		if isSeededSelection(view, first.Schema) {
@@ -329,25 +328,41 @@ func (s *Service) preparePublish(ctx context.Context, tx pgx.Tx, id uuid.UUID, d
 			}
 		}
 		if len(views[i].OutputFields) == 0 {
-			leaving = append(leaving, missingKeys(before, viewOutputKeys(views[i], specs))...)
+			dropped[i] = missingKeys(before, viewOutputKeys(views[i], specs))
 		}
 	}
 	if err := checkViewFields(views, specs); err != nil {
 		return err
 	}
-	checked := map[string]bool{}
-	for _, key := range leaving {
-		if checked[key] {
-			continue
-		}
-		checked[key] = true
-		usedBy, err := s.host.DataSources.FieldUsageInTx(ctx, tx, id, key)
-		if err != nil {
+	// A removed question leaves every view.
+	for _, key := range missingKeys(specKeys(publishedSpecs), specKeys(specs)) {
+		if err := s.checkFieldUnused(ctx, tx, id, nil, key); err != nil {
 			return err
 		}
-		if len(usedBy) > 0 {
-			return fmt.Errorf("%w: field %q cannot leave the form's output because %s uses it", ErrValidation, key, strings.Join(usedBy, ", "))
+	}
+	for i, view := range views {
+		datasets := []string{view.Key}
+		if i == 0 {
+			datasets = append(datasets, "") // content that names no dataset reads the first view
 		}
+		for _, key := range dropped[i] {
+			if err := s.checkFieldUnused(ctx, tx, id, datasets, key); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// checkFieldUnused refuses to take a field away from content that reads it from one of the
+// datasets. Nil means any dataset.
+func (s *Service) checkFieldUnused(ctx context.Context, tx pgx.Tx, id uuid.UUID, datasets []string, key string) error {
+	usedBy, err := s.host.DataSources.FieldUsageInTx(ctx, tx, id, datasets, key)
+	if err != nil {
+		return err
+	}
+	if len(usedBy) > 0 {
+		return fmt.Errorf("%w: field %q cannot leave the form's output because %s uses it", ErrValidation, key, strings.Join(usedBy, ", "))
 	}
 	return nil
 }

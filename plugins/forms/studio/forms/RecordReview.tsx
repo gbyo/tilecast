@@ -216,9 +216,11 @@ function RecordReviewBody({
       csrf,
     );
     setVersion(updated.version);
+    // The title can follow the answers. Sending the old one again would fix it.
+    setDisplayTitle(updated.displayTitle);
     baseline.current = JSON.stringify({
       values,
-      displayTitle,
+      displayTitle: updated.displayTitle,
       priority,
       displayAt,
       expiresAt,
