@@ -255,7 +255,11 @@ function resolveHours(document: WidgetDataDocument): WeatherHour[] {
   return hours;
 }
 
-/** UTC is also what a source without a chosen zone reports, so it says nothing. */
+/**
+ * The zone the source chose. A source saved without one reports nothing, or
+ * "UTC" if it was saved before Tilecast kept the two apart. A chosen UTC is
+ * "Etc/UTC".
+ */
 function forecastZone(document: WidgetDataDocument): string | null {
   const zone = document.datasets.find(({ id }) => id === "hourly")?.timezone;
   return zone && zone !== "UTC" ? zone : null;
