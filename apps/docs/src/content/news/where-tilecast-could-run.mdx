@@ -1,6 +1,6 @@
 ---
 title: Bringing Tilecast to more devices
-description: How work on macOS and browser playback could bring Tilecast to smart TVs, tablets, and other signage hardware.
+description: How work on macOS and Browser Player could bring Tilecast to smart TVs, tablets, and other signage hardware.
 publishedAt: 2026-12-02
 cover:
   image: "../../assets/news/where-tilecast-could-run.webp"
@@ -14,17 +14,17 @@ import {
   LinkCard,
 } from "@astrojs/starlight/components";
 
-We started Tilecast to put unused computers and displays at our school back into service. The next steps are to finish the native macOS Player and get Browser Player ready for everyday use. ChromeOS is a good place to test next because some schools already run Chromebooks or Chromeboxes in kiosk mode.
+We started Tilecast to put unused computers and displays at our school back into service. The next step is to finish the native macOS Player. Browser Player is ready for everyday use in Chrome and Microsoft Edge from Tilecast 1.7. ChromeOS is a good place to test next because some schools already run Chromebooks or Chromeboxes in kiosk mode.
 
 We're also looking at Samsung and LG TVs and BrightSign devices. A browser gives us a way to reuse some of the Player on those platforms. Apple TV and Roku would need different approaches.
 
-| Platform                                             | Player status                                   |
-| ---------------------------------------------------- | ----------------------------------------------- |
-| Linux (x86_64 and ARM64)                             | <Badge text="Released" variant="success" />     |
-| Windows 10 and 11 (x64 and ARM64)                    | <Badge text="Released" variant="success" />     |
-| Android TV, Google TV and compatible Fire OS devices | <Badge text="Released" variant="success" />     |
-| macOS                                                | <Badge text="In development" variant="note" />  |
-| Web browsers                                         | <Badge text="Experimental" variant="caution" /> |
+| Platform                                             | Player status                                  |
+| ---------------------------------------------------- | ---------------------------------------------- |
+| Linux (x86_64 and ARM64)                             | <Badge text="Released" variant="success" />    |
+| Windows 10 and 11 (x64 and ARM64)                    | <Badge text="Released" variant="success" />    |
+| Android TV, Google TV and compatible Fire OS devices | <Badge text="Released" variant="success" />    |
+| macOS                                                | <Badge text="In development" variant="note" /> |
+| Chrome and Microsoft Edge (Browser Player)           | <Badge text="Released" variant="success" />    |
 
 <Aside type="note">
 
@@ -38,7 +38,7 @@ The [macOS Player](https://github.com/gbyo/tilecast/issues/1922) shares its host
 
 [Browser Player](../../players/install-browser/) has a different purpose. You connect a browser to your Tilecast Server without installing a native Player. This could be useful in schools that already manage Chromebooks or Chromeboxes: ChromeOS supports [web apps in kiosk mode](https://support.google.com/chrome/a/answer/9781496). We'll need to test how those installations handle storage, browser updates and restarting after a power cut.
 
-We're exploring tab capture for the optional [Browser Companion](../../players/browser-companion/). Chrome's [tab capture API](https://developer.chrome.com/docs/extensions/reference/api/tabCapture) generally requires someone to interact with the extension before capture starts.
+The optional [Browser Companion](../../players/browser-companion/) extension sends previews and Watch live of the player tab to Studio. Chrome's [tab capture API](https://developer.chrome.com/docs/extensions/reference/api/tabCapture) generally requires someone to interact with the extension before capture starts.
 
 ## Why the browser matters
 
@@ -50,7 +50,7 @@ Browser Player uses the same code to draw Layouts, Widgets and media. It uses br
 
 A TV's browser needs [HTTPS and specific web APIs](https://github.com/gbyo/tilecast/blob/main/apps/player-web/src/compatibility.ts). A smart TV app would also need a reliable way to verify downloads, store credentials, and keep third-party content separate.
 
-Browser Player can keep showing its last downloaded presentation offline. It needs a connection to switch to the next scheduled presentation. See the [capability matrix](../../players/capabilities/) for the full comparison.
+If the connection drops, Browser Player follows up to 24 hours of schedule changes that the Server sent in advance, then keeps showing its last downloaded presentation. See the [capability matrix](../../players/capabilities/) for the full comparison.
 
 ## Samsung and LG TVs
 
@@ -131,5 +131,7 @@ If you can help test a platform, [open an issue on GitHub](https://github.com/gb
     href="https://github.com/gbyo/tilecast/blob/main/docs/browser-player.md"
   />
 </CardGrid>
+
+_Update, December 24, 2026: [Browser Player is released](../browser-player-for-every-screen/) in Tilecast 1.7, and this article reflects that._
 
 _Update: Starting with Tilecast 1.6, the Legacy Linux Player is retired. See [the retirement notice](../retiring-legacy-linux/)._

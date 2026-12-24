@@ -1,8 +1,7 @@
 ---
 title: "Plugins that publish data for your screens"
 description: "Plugins and installed packages publish feeds that you show in your own Widgets."
-publishedAt: 2026-12-16T00:00:00Z
-draft: true
+publishedAt: 2026-12-24T00:00:00Z
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["plugins", "widgets", "data-sources"]
@@ -11,7 +10,7 @@ cover:
   alt: "Abstract artwork: a large sun-yellow tile overlaps a column of three cobalt tiles, turning dark green where they meet."
 ---
 
-In Tilecast 1.7, a plugin supplies data and you decide how it looks on screen. Room Sign publishes each room's meetings, Square Menu Board publishes menu items and prices, and an installed Marketplace package can publish its own data. Each set of data is a **feed**, and each feed is an ordinary Data Source.
+In Tilecast 1.7, a plugin supplies data and you decide how it looks on screen. Room Sign publishes each room's meetings, Square Menu Board publishes menu items and prices, and [Bell Schedule, Now Serving and Planning Center](/news/bell-schedule-now-serving-and-planning-center/) publish their own data. An installed Marketplace package can publish its own data. Each set of data is a **feed**, and each feed is an ordinary Data Source.
 
 ## Show a feed in your own Widgets
 
