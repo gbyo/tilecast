@@ -30,7 +30,8 @@ import type {
   Playlist,
 } from "../../api/types";
 import { api } from "../../api/client";
-import { layoutFontStack } from "../../layoutFonts";
+import { layoutShapeStyle, placementEffectStyle } from "./layoutPrimitiveStyle";
+import { LayoutText } from "./LayoutText";
 
 export function LayoutPlacementView({
   item,
@@ -42,11 +43,14 @@ export function LayoutPlacementView({
   sources,
   record,
   playbackPreview = false,
+  still = false,
   paused,
   muted,
   previewDate,
   captureCoordinator,
+  editingText = false,
   onPointerDown,
+  onDoubleClick,
   onContextMenu,
 }: {
   item: LayoutPlacement;
@@ -65,6 +69,7 @@ export function LayoutPlacementView({
   /** The item that a details page shows. */
   record?: SelectedRecord;
   playbackPreview?: boolean;
+  still?: boolean;
   paused?: boolean;
   muted?: boolean;
   /** Layout-selected preview date (YYYY-MM-DD) for V2 Widget zones. */
@@ -74,7 +79,10 @@ export function LayoutPlacementView({
    * popup and playlist previews are never rasterized into thumbnails.
    */
   captureCoordinator?: LayoutCaptureCoordinator;
+  /** The text editor on the canvas is open over this placement. */
+  editingText?: boolean;
   onPointerDown?: (event: ReactPointerEvent) => void;
+  onDoubleClick?: () => void;
   onContextMenu?: (event: ReactMouseEvent<HTMLElement>) => void;
 }) {
   const { t } = useTranslation("layouts");
@@ -87,6 +95,7 @@ export function LayoutPlacementView({
     height: String((item.height / canvas.height) * 100) + "%",
     zIndex: item.layer,
     opacity: item.opacity,
+    ...placementEffectStyle(item, content?.type === "image"),
   };
   const playlistPreviewItem = playlist?.items.find(
     (playlistItem) =>
@@ -96,7 +105,9 @@ export function LayoutPlacementView({
     <div
       className={"layout-placement" + (item.locked ? " is-locked" : "")}
       style={style}
+      data-layout-placement={item.id}
       onPointerDown={onPointerDown}
+      onDoubleClick={onDoubleClick}
       // Capture phase so the menu target is set before the Base UI trigger opens.
       onContextMenuCapture={onContextMenu}
     >
@@ -174,7 +185,7 @@ export function LayoutPlacementView({
           </div>
         )
       ) : item.type === "widget" ? (
-        content?.widget ? (
+        content?.widget && !still ? (
           <WidgetLivePreview
             asset={content}
             item={item}
@@ -190,35 +201,7 @@ export function LayoutPlacementView({
           <AppPlacementPreview asset={content} item={item} />
         )
       ) : primitive?.kind === "text" ? (
-        <div
-          className="layout-text-primitive"
-          style={{
-            fontFamily: layoutFontStack(primitive.fontFamily, primitive.fontId),
-            fontSize:
-              String(((primitive.fontSize ?? 48) / canvas.width) * 100) + "cqw",
-            fontWeight: primitive.fontWeight,
-            textAlign: primitive.textAlign,
-            color: primitive.color,
-            backgroundColor: primitive.backgroundColor,
-            lineHeight: primitive.lineHeight,
-            letterSpacing: primitive.letterSpacing,
-            padding:
-              String(((primitive.padding ?? 0) / canvas.width) * 100) + "cqw",
-            border:
-              String(primitive.borderWidth ?? 0) +
-              "px solid " +
-              (primitive.borderColor ?? "transparent"),
-            borderRadius: String(primitive.cornerRadius ?? 0) + "px",
-            justifyContent:
-              primitive.verticalAlign === "top"
-                ? "flex-start"
-                : primitive.verticalAlign === "bottom"
-                  ? "flex-end"
-                  : "center",
-            WebkitLineClamp: primitive.maximumLines,
-            overflow: "hidden",
-          }}
-        >
+        <LayoutText item={item} primitive={primitive} editing={editingText}>
           {primitive.binding ? (
             <BoundText
               binding={primitive.binding}
@@ -229,43 +212,14 @@ export function LayoutPlacementView({
           ) : (
             primitive.text
           )}
-        </div>
-      ) : primitive?.kind === "circle" ? (
-        <div
-          className="layout-shape layout-shape--circle"
-          style={{
-            background: primitive.fillColor,
-            border:
-              String(primitive.strokeWidth ?? 0) +
-              "px solid " +
-              (primitive.strokeColor ?? "transparent"),
-          }}
-        />
-      ) : primitive?.kind === "line" ? (
-        <div
-          className="layout-line"
-          style={{
-            height: String(Math.max(1, primitive.strokeWidth ?? 4)) + "px",
-            background: primitive.strokeColor,
-          }}
-        />
+        </LayoutText>
       ) : primitive?.kind === "group" ? (
         <div className="layout-group-outline">
           <Group size={18} />
           <span>{item.name}</span>
         </div>
       ) : (
-        <div
-          className="layout-shape"
-          style={{
-            background: primitive?.fillColor,
-            border:
-              String(primitive?.strokeWidth ?? 0) +
-              "px solid " +
-              (primitive?.strokeColor ?? "transparent"),
-            borderRadius: String(primitive?.cornerRadius ?? 0) + "px",
-          }}
-        />
+        primitive && <div style={layoutShapeStyle(primitive)} />
       )}
     </div>
   );

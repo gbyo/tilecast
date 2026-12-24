@@ -26,7 +26,7 @@ import { Steps } from "@astrojs/starlight/components";
 1. Open **Presentations** > **Layouts**, then select **Create layout**.
 2. Enter a name, choose a canvas size such as **Full HD landscape**, **Full HD portrait**, **4K landscape**, or **4K portrait**, and select **Blank canvas** or **Announcement** as the starting point.
 3. Select **+** in the tool dock at the top left of the canvas, or press `A` or `/`. Choose **Media…**, **Widget…**, or **Playlist…** to open a chooser, or pick a recent item to place it right away. You can also drag a recent item onto the canvas. The Add menu also has **Text**, **Rectangle**, **Circle**, and **Line** tools: choose one, then click or drag on the canvas to draw. Press `Esc` to cancel a tool. Use **Layers** in the dock to list layers, and **Layout settings** for the canvas.
-4. Arrange and resize layers on the canvas. Select a layer to edit it in the inspector card at the top right. Its name is at the top, where you can change it, and its main settings come next. Open **Appearance**, **Spacing & fit**, **Live data**, or **When tapped** for the rest. A toolbar above the selection has quick actions for centering, bring to front, duplicate, lock, and delete.
+4. Arrange and resize layers on the canvas. Select a layer to edit it in the inspector card at the top right. Its name is at the top, where you can change it, and its main settings come next. Open **Appearance**, **Animation**, **Spacing & fit**, **Live data**, or **When tapped** for the rest. A toolbar above the selection has quick actions for centering, bring to front, duplicate, lock, and delete. See [Arrange layers on the canvas](#arrange-layers-on-the-canvas).
 5. Select **Preview** to check the current Layout, then select **Publish** or **Submit for review**.
 
 </Steps>
@@ -91,6 +91,50 @@ child is working.
 
 If a Widget reports an error after it first renders, the Player reports a failure for that zone and keeps the Layout active so its other content can continue.
 
+## Arrange layers on the canvas
+
+Drag a layer to move it, or drag one of its sides or corners to resize it. Hold `Shift` while you drag a corner to keep the layer's proportions. With **Snap** on, a layer lines up with the edges and centers of other layers, the canvas, and the safe area when it is shown. It also matches the spacing between neighboring layers. Pink lines show what it lined up with. Hold `Ctrl` or `⌘` while you drag to place a layer without snapping.
+
+To select several layers, drag from an empty part of the stage across them, or hold `Shift` and select each one. You can also start the drag on a locked layer, so lock a full-canvas background first. On a touchscreen, a drag from an empty part of the stage moves the view.
+
+To edit text in place, double-click it, press `Enter` while it is selected, or choose **Edit text** from its menu. Press `Esc` or click elsewhere to finish. Text that shows a Data Source field opens its **Live data** settings instead.
+
+In **Layers**, the top row is in front. Drag a row by its handle to change the order, or focus the row and press `Alt` with the up or down arrow.
+
+### Rotate a layer
+
+Drag the round handle above a selected layer to rotate text, a shape, an image, or a video. Hold `Shift` for steps of 15 degrees. **Rotation** in the inspector takes an exact angle. The center of a rotated layer stays on the canvas, so sideways text can run along an edge. Widgets, playlist zones, and groups don't rotate.
+
+### Replace the content of a layer
+
+To show other content in the same place, select a media, Widget, or playlist layer and choose **Replace…** in the inspector or in the layer's menu. The layer keeps its position, size, styling, and animation. Media can be replaced with media, a Widget with a Widget, and a playlist with a playlist.
+
+### Copy layers to another Layout
+
+Copy layers with `Ctrl` or `⌘` + `C`, open another Layout, and paste them with `Ctrl` or `⌘` + `V`. The copy stays available in the same browser for your account. On a canvas of another size, the layers scale to fit. Studio leaves out layers whose content you can't open, and tells you how many. Text and Widgets that show the selected item keep doing so only in a details page for the same Data Source.
+
+### Fit text in its box
+
+A text layer fills its box with its background and border. The two alignment controls place the text in the box horizontally and vertically. Turn on **Automatically fit text** to shrink text that is too long, and set **Smallest size** to stop it from shrinking too far. Text that still doesn't fit is cut off.
+
+These rules apply on screens that run a Player version with this change. An older Player starts text at the top of its box, ignores the border and corner radius, and doesn't scale the text of a 4K canvas.
+
+### Set a background
+
+Open **Layout settings**, then **Background & safe area**. Pick a color, or select **Choose image** to fill the canvas with an image from the Media library. The image is cropped to the shape of the canvas. Without an image, **Fill style** can blend the color into a second one.
+
+## Style layers
+
+Text has an **Italic** button next to its weight. **Fill style** turns the background of a text, a rectangle, or a circle into a linear or radial gradient. **Shadow** in **Appearance** adds a shadow with a color, blur, and offset. It follows the letters of a text without a background, and the outline of a transparent image.
+
+## Animate how layers appear
+
+Open **Animation** and choose an **Entrance** to bring a layer in when the Layout comes on screen: fade, slide, zoom, wipe, or, for text, word by word. **Duration** sets how long it takes, and **Delay** when it starts. Select several layers that have an entrance and choose **One after another** to start them in reading order. **Play** shows the result on the canvas, and **Preview** plays it when it opens.
+
+An entrance plays each time the Layout appears in a playlist or schedule. It doesn't play again when the Layout follows itself, when data updates, or on a screen that is set to reduce motion. Layouts on a [Span video wall](../screens/span-video-walls/) appear without entrances, so that all panels show the same picture. Playlist zones and Website and YouTube Widgets have no entrance.
+
+Gradients, italics, shadows, rotation, and entrances need a Player version that supports them. An older Player shows the first color of a gradient and leaves out the rest, so update your screens before you publish a Layout that depends on them.
+
 ## Show changing values in text
 
 Select a text layer and set **Content mode** to **Dynamic field**. Choose a Data Source and field, then set a format and optional fallback text. The Layout can bind text directly to one field; use a Widget when you need to display a repeating list of records. See [Data Sources](../data-sources/) and [Widgets](../studio/widgets/).
@@ -100,6 +144,8 @@ A missing value formats as empty text, then uses the layer's fallback when one i
 ## Plan for canvas size and TV edges
 
 The canvas is a design coordinate system, not a requirement that the display have the same pixel resolution. A 4K Layout can play on a 1080p screen: Tilecast scales the canvas to the available display area without changing its aspect ratio, and positions, text, shapes, and zones scale with it. Very thin lines and very small type can still become less distinct after downscaling, so preview the Layout at the target screen shape and avoid relying on one-pixel details.
+
+When you change the canvas size in **Layout settings**, every layer keeps its relative position and scales to the new size. Circles stay round, and text scales with its box. After a change between landscape and portrait, check the arrangement, because each box takes the new proportions.
 
 Tilecast does not add a broadcast-style title-safe or overscan margin automatically. Set the TV to a 1:1 mode such as **Just Scan**, **Screen Fit**, or the manufacturer's equivalent when possible. If the display cannot disable overscan, keep essential text away from the canvas edge and test that exact model.
 
@@ -112,6 +158,10 @@ Layer order controls overlap: a higher layer is painted in front of a lower laye
 Tilecast allows only one visible video-capable placement or Playlist zone in a Layout, and only one placement or zone that emits audio. A Playlist zone runs independently, so don't add another video or audio source that would exceed those limits.
 
 Layout edits remain a draft until you publish or submit them for review. Playlists can only use a published Layout, so an unpublished Layout edit doesn't change what is available for playback. Publish the Layout when the new version is ready.
+
+## Go back to an earlier version
+
+Open **File** > **History…** to see each published version with its picture, the time, and the person who published it. Select a version to preview it, then select **Restore as draft**. This replaces the draft. Screens keep the published version until you publish again, and **Undo** brings back the draft from before. You need permission to publish Layouts to restore one.
 
 ## Next steps
 

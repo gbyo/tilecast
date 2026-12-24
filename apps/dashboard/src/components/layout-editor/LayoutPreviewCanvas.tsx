@@ -1,8 +1,17 @@
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { layoutFill } from "@tilecast/player-runtime/layout-effects";
 import { api } from "../../api/client";
 import type { LayoutDocument } from "../../api/types";
 import { useLibraryFonts } from "../../fonts/libraryFonts";
 import { LayoutPlacementView } from "./LayoutPlacementView";
+import { canvasUnit } from "./layoutPrimitiveStyle";
+import { playEntrances } from "./layoutEntrances";
 import type { LayoutPreviewData } from "./layoutPreviewData";
 
 /** The live Layout canvas shared by the standalone and playlist previews. */
@@ -14,6 +23,8 @@ export function LayoutPreviewCanvas({
   recordId,
   paused,
   muted,
+  entrances = false,
+  still = false,
   children,
 }: {
   document: LayoutDocument;
@@ -24,10 +35,26 @@ export function LayoutPreviewCanvas({
   previewDate?: string;
   paused?: boolean;
   muted?: boolean;
+  /** Plays the entrances when the Layout appears, as a screen does. */
+  entrances?: boolean;
+  /** Draws a small picture: nothing plays, and Widgets show their thumbnail. */
+  still?: boolean;
   /** Drawn over the content. */
   children?: ReactNode;
 }) {
   useLibraryFonts();
+  const frame = useRef<HTMLDivElement>(null);
+  const appeared = useRef(document);
+  useLayoutEffect(() => {
+    if (
+      !entrances ||
+      !frame.current ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const running = playEntrances(frame.current, appeared.current);
+    return () => running?.cancel();
+  }, [entrances]);
   const assetsById = useMemo(
     () => new Map(data?.assets.map((asset) => [asset.id, asset])),
     [data?.assets],
@@ -44,10 +71,15 @@ export function LayoutPreviewCanvas({
   );
   return (
     <div
+      ref={frame}
       className="layout-preview-frame"
       style={{
         aspectRatio: `${canvas.width}/${canvas.height}`,
-        backgroundColor: canvas.backgroundColor,
+        background: layoutFill(
+          canvas.backgroundColor,
+          canvas.backgroundGradient,
+        ),
+        ...canvasUnit(canvas.width),
         ...style,
       }}
     >
@@ -71,7 +103,8 @@ export function LayoutPreviewCanvas({
             assetsById={assetsById}
             sources={data?.sources}
             record={record}
-            playbackPreview
+            playbackPreview={!still}
+            still={still}
             previewDate={previewDate}
             paused={paused}
             muted={muted}

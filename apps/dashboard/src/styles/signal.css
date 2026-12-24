@@ -161,22 +161,65 @@ p {
   border: 1px dashed rgb(255 255 255 / 25%);
 }
 
-.layout-guide {
+.layout-guide,
+.layout-gap-guide {
   position: absolute;
-  z-index: 999;
   pointer-events: none;
   background: #ff3ea5;
 }
 
-.layout-guide--vertical {
-  top: 0;
-  bottom: 0;
-  width: 1px;
+.layout-guide[data-axis="x"] {
+  width: calc(1px / var(--tc-zoom, 1));
 }
-.layout-guide--horizontal {
-  right: 0;
+
+.layout-guide[data-axis="y"] {
+  height: calc(1px / var(--tc-zoom, 1));
+}
+
+/* The end marks show which space each guide measures. */
+.layout-gap-guide[data-axis="x"] {
+  height: calc(1px / var(--tc-zoom, 1));
+}
+
+.layout-gap-guide[data-axis="y"] {
+  width: calc(1px / var(--tc-zoom, 1));
+}
+
+.layout-gap-guide::before,
+.layout-gap-guide::after {
+  position: absolute;
+  background: inherit;
+  content: "";
+}
+
+.layout-gap-guide[data-axis="x"]::before,
+.layout-gap-guide[data-axis="x"]::after {
+  top: calc(-4px / var(--tc-zoom, 1));
+  width: calc(1px / var(--tc-zoom, 1));
+  height: calc(9px / var(--tc-zoom, 1));
+}
+
+.layout-gap-guide[data-axis="x"]::before {
   left: 0;
-  height: 1px;
+}
+
+.layout-gap-guide[data-axis="x"]::after {
+  right: 0;
+}
+
+.layout-gap-guide[data-axis="y"]::before,
+.layout-gap-guide[data-axis="y"]::after {
+  left: calc(-4px / var(--tc-zoom, 1));
+  width: calc(9px / var(--tc-zoom, 1));
+  height: calc(1px / var(--tc-zoom, 1));
+}
+
+.layout-gap-guide[data-axis="y"]::before {
+  top: 0;
+}
+
+.layout-gap-guide[data-axis="y"]::after {
+  bottom: 0;
 }
 
 .layout-placement {
@@ -209,22 +252,47 @@ p {
 }
 
 .layout-selection-outline > .layout-resize-handle {
+  --tc-handle: calc(28px / var(--tc-zoom, 1));
+
   position: absolute;
-  right: calc(-14px / var(--tc-zoom, 1));
-  bottom: calc(-14px / var(--tc-zoom, 1));
   display: grid;
-  width: calc(28px / var(--tc-zoom, 1));
-  height: calc(28px / var(--tc-zoom, 1));
-  min-width: calc(28px / var(--tc-zoom, 1));
-  min-height: calc(28px / var(--tc-zoom, 1));
+  width: var(--tc-handle);
+  height: var(--tc-handle);
+  min-width: var(--tc-handle);
+  min-height: var(--tc-handle);
   padding: 0;
   background: transparent;
   border: 0;
   box-shadow: none;
   place-items: center;
-  cursor: nwse-resize;
   pointer-events: auto;
   touch-action: none;
+}
+
+.layout-resize-handle[data-handle^="n"] {
+  top: calc(var(--tc-handle) / -2);
+}
+
+.layout-resize-handle[data-handle^="s"] {
+  bottom: calc(var(--tc-handle) / -2);
+}
+
+.layout-resize-handle[data-handle$="w"] {
+  left: calc(var(--tc-handle) / -2);
+}
+
+.layout-resize-handle[data-handle$="e"] {
+  right: calc(var(--tc-handle) / -2);
+}
+
+.layout-resize-handle[data-handle="nw"],
+.layout-resize-handle[data-handle="se"] {
+  cursor: nwse-resize;
+}
+
+.layout-resize-handle[data-handle="ne"],
+.layout-resize-handle[data-handle="sw"] {
+  cursor: nesw-resize;
 }
 
 .layout-resize-handle::after {
@@ -236,43 +304,93 @@ p {
   content: "";
 }
 
+.layout-rotate-handle {
+  --tc-rotate: calc(28px / var(--tc-zoom, 1));
+
+  position: absolute;
+  top: calc(-48px / var(--tc-zoom, 1));
+  left: 50%;
+  display: grid;
+  width: var(--tc-rotate);
+  height: var(--tc-rotate);
+  margin-left: calc(var(--tc-rotate) / -2);
+  cursor: grab;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.layout-rotate-handle::before {
+  position: absolute;
+  top: 50%;
+  width: calc(2px / var(--tc-zoom, 1));
+  height: calc(34px / var(--tc-zoom, 1));
+  background: #2d9cff;
+  content: "";
+}
+
+.layout-rotate-handle::after {
+  z-index: 1;
+  width: calc(12px / var(--tc-zoom, 1));
+  height: calc(12px / var(--tc-zoom, 1));
+  background: #2d9cff;
+  border: calc(2px / var(--tc-zoom, 1)) solid #fff;
+  border-radius: 50%;
+  content: "";
+}
+
+/* The whole side resizes. It lies outside the box, so a small box can still be
+   moved, and the corners stay on top of it. */
+.layout-resize-edge {
+  --tc-edge: calc(10px / var(--tc-zoom, 1));
+
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.layout-resize-edge[data-handle="n"],
+.layout-resize-edge[data-handle="s"] {
+  right: 0;
+  left: 0;
+  height: var(--tc-edge);
+  cursor: ns-resize;
+}
+
+.layout-resize-edge[data-handle="e"],
+.layout-resize-edge[data-handle="w"] {
+  top: 0;
+  bottom: 0;
+  width: var(--tc-edge);
+  cursor: ew-resize;
+}
+
+.layout-resize-edge[data-handle="n"] {
+  bottom: 100%;
+}
+
+.layout-resize-edge[data-handle="s"] {
+  top: 100%;
+}
+
+.layout-resize-edge[data-handle="w"] {
+  right: 100%;
+}
+
+.layout-resize-edge[data-handle="e"] {
+  left: 100%;
+}
+
 @media (any-pointer: coarse) {
   .layout-selection-outline > .layout-resize-handle {
-    right: calc(-22px / var(--tc-zoom, 1));
-    bottom: calc(-22px / var(--tc-zoom, 1));
-    width: calc(44px / var(--tc-zoom, 1));
-    min-width: calc(44px / var(--tc-zoom, 1));
-    height: calc(44px / var(--tc-zoom, 1));
-    min-height: calc(44px / var(--tc-zoom, 1));
+    --tc-handle: calc(44px / var(--tc-zoom, 1));
+  }
+
+  .layout-resize-edge {
+    --tc-edge: calc(18px / var(--tc-zoom, 1));
   }
 }
 
-.layout-text-primitive {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  letter-spacing: 0;
-  overflow-wrap: anywhere;
-}
-
-.layout-shape,
-.layout-shape--circle {
-  width: 100%;
-  height: 100%;
-}
-
-.layout-shape--circle {
-  border-radius: 50%;
-}
-.layout-line {
-  position: absolute;
-  top: 50%;
-  right: 0;
-  left: 0;
-  transform: translateY(-50%);
-}
 .layout-group-outline {
   display: grid;
   place-items: center;

@@ -92,6 +92,8 @@ function renderInspector(item: LayoutPlacement) {
           group={() => undefined}
           ungroup={() => undefined}
           canGroup={false}
+          rotate={() => undefined}
+          playEntrances={() => undefined}
         />
       </QueryClientProvider>
     </MemoryRouter>,

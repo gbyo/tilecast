@@ -39,6 +39,7 @@ import {
 } from "@tilecast/presentation-model";
 import { playbackDefaultsFromSettings } from "../../content/playbackDefaults";
 import { useOrganizationRegionalProfile } from "../../settings/regionalProfile";
+import { canvasLength } from "./layoutPrimitiveStyle";
 import type {
   Asset,
   LayoutPlacement,
@@ -53,7 +54,7 @@ export function assetPreviewStyle(
   return {
     objectFit:
       fit === "cover" ? "cover" : fit === "stretch" ? "fill" : "contain",
-    borderRadius: cornerRadius,
+    borderRadius: cornerRadius ? canvasLength(cornerRadius) : undefined,
   };
 }
 

@@ -330,6 +330,7 @@ export async function presentations(c: Context) {
                 documentSha256: await digest(
                   new TextEncoder().encode(JSON.stringify(live.draft)),
                 ),
+                publishedByName: s.user.name,
                 publishedAt: live.publishedAt,
               },
         ]

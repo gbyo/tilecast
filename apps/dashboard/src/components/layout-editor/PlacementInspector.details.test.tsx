@@ -54,6 +54,8 @@ function setup(
           group={vi.fn()}
           ungroup={vi.fn()}
           canGroup={false}
+          rotate={() => undefined}
+          playEntrances={() => undefined}
         />
       </MemoryRouter>
     </QueryClientProvider>,
