@@ -25,7 +25,7 @@ for (const [name, route, ready] of [
   ["widget-editor", `/widgets/${lobbyClock}`, "Show seconds"],
   ["playlist-editor", `/playlists/${ids.morningAnnouncements}`, "Add content"],
   ["layout-editor", `/layouts/${hallwaySplit}`, "Go Falcons!"],
-  ["campaign-editor", `/campaigns/${homecomingWeek}`, "Content blocks"],
+  ["campaign-editor", `/campaigns/${homecomingWeek}`, "Add a block"],
   ["schedule-editor", `/schedules/${morningBroadcast}`, "Presentation"],
   [
     "display-group",
@@ -173,7 +173,7 @@ test("backups", async ({ page }) => {
     .click();
   const available = page.locator("section").filter({
     has: page.getByRole("heading", {
-      name: "Available backups",
+      name: "Installation backups",
       exact: true,
     }),
   });

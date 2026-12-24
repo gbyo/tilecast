@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useState } from "react";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -295,17 +296,41 @@ function formatTechnicalValue(value: unknown, unavailable: string): string {
   }
 }
 
+const failedResults = new Set([
+  "failed",
+  "failure",
+  "denied",
+  "critical",
+  "error",
+]);
+const resultDots: Record<string, string> = {
+  completed: "bg-emerald-600",
+  playing: "bg-emerald-600",
+  success: "bg-emerald-600",
+  recovered: "bg-emerald-600",
+  partial: "bg-amber-500",
+  warning: "bg-amber-500",
+};
+
+/**
+ * Failures carry a filled badge. Every other outcome is an outline with a
+ * dot, so a page of routine results does not compete with the one that failed.
+ */
 export function ResultBadge({ value }: { value: string }) {
-  const variant =
-    value === "failed" || value === "critical" || value === "error"
-      ? "destructive"
-      : value === "completed" ||
-          value === "playing" ||
-          value === "success" ||
-          value === "recovered"
-        ? "default"
-        : "secondary";
-  return <Badge variant={variant}>{humanize(value)}</Badge>;
+  if (failedResults.has(value))
+    return <Badge variant="destructive">{humanize(value)}</Badge>;
+  return (
+    <Badge variant="outline" className="font-normal">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 rounded-full",
+          resultDots[value] ?? "bg-muted-foreground",
+        )}
+      />
+      {humanize(value)}
+    </Badge>
+  );
 }
 
 /**

@@ -28,11 +28,6 @@
       "audit": "ऑडिट लॉग"
     },
     "filtersForTab": "{{tab}} फ़िल्टर",
-    "moreFilters": "अधिक फ़िल्टर",
-    "advancedFilters": "उन्नत फ़िल्टर",
-    "advancedFiltersActive": "उन्नत फ़िल्टर, {{active}} सक्रिय",
-    "advancedHint": "सटीक संसाधन आईडी द्वारा फ़िल्टर करें.",
-    "clear": "स्पष्ट",
     "resourceId": "{{label}} आईडी",
     "filters": {
       "searchActivity": "खोज गतिविधि",
@@ -187,6 +182,7 @@
         "hint": "वर्गीकृत करने के लिए अभी तक पर्याप्त सबूत नहीं हैं"
       }
     },
+    "uptimeTitle": "बेड़ा अपटाइम",
     "uptimeDescription": "एक निश्चित विंडो पर Player कनेक्शन और प्लेबैक समय।",
     "metrics": {
       "confirmedPlayback": "स्क्रीन प्लेबैक की पुष्टि की गई",
@@ -430,11 +426,6 @@
       "endedUnexpectedly_other": "{{value}} अप्रत्याशित रूप से समाप्त हो गया"
     },
     "viewBreakdown": "{{dimension}} ब्रेकडाउन देखें",
-    "confirmedRecords_one": "{{count}} ने रिकॉर्ड की पुष्टि की",
-    "confirmedRecords_other": "{{count}} ने रिकॉर्ड की पुष्टि की",
-    "percentCompleted": "{{value}}% पूरा हुआ",
-    "failures_one": "{{count}} विफलता",
-    "failures_other": "{{count}} विफलताएँ",
     "tableTitle": "प्लेबैक रिकॉर्ड",
     "headers": {
       "started": "शुरू हुआ",

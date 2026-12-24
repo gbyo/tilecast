@@ -1,4 +1,5 @@
 import { ArrowUpDown } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DashboardSearch } from "../DashboardListToolbar";
 import { useTypedFilter } from "../FilterBar";
@@ -30,6 +31,9 @@ export type SchedulesToolbarProps = {
   onClearFacets: () => void;
   sort: ScheduleSort;
   onSortChange: (value: ScheduleSort) => void;
+  /** A phone keeps the primary action beside Search and the total beside Sort. */
+  action?: ReactNode;
+  summary?: ReactNode;
 };
 
 /**
@@ -46,6 +50,8 @@ export function SchedulesToolbar({
   onClearFacets,
   sort,
   onSortChange,
+  action,
+  summary,
 }: SchedulesToolbarProps) {
   const { t } = useTranslation("schedules");
   const compact = useCompactLayout();
@@ -58,22 +64,29 @@ export function SchedulesToolbar({
         role="group"
         aria-label={t("toolbar.groupLabel")}
       >
-        <div className="contents" onBlur={typedSearch.onBlur}>
+        <div
+          className={compact ? "flex basis-full gap-2" : "contents"}
+          onBlur={typedSearch.onBlur}
+        >
           <DashboardSearch
             value={typedSearch.value}
             onValueChange={typedSearch.onChange}
             label={t("toolbar.search")}
             placeholder={t("toolbar.search")}
             className={
-              compact ? "max-w-none basis-full" : "max-w-none min-w-40 basis-40"
+              compact
+                ? "min-w-0 max-w-none flex-1"
+                : "max-w-none min-w-40 basis-40"
             }
           />
+          {action}
         </div>
         <ScheduleFilters
           values={facets}
           onChange={onFacetChange}
           onReset={onClearFacets}
         />
+        {summary}
         <ScheduleSortMenu
           sort={sort}
           onSortChange={onSortChange}

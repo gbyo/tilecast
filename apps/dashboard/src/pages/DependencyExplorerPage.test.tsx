@@ -48,6 +48,13 @@ function mockDesktop() {
   });
 }
 
+function mockPhone() {
+  window.matchMedia = (query: string) => ({
+    ...defaultMatchMedia(query),
+    matches: query === "(max-width: 639px)",
+  });
+}
+
 afterEach(async () => {
   cleanup();
   vi.restoreAllMocks();
@@ -137,6 +144,23 @@ describe("DependencyExplorerPage overview", () => {
     ).toHaveAttribute("href", "/settings/dependency-graph?type=layout");
     await user.click(within(detail).getByRole("link", { name: /^s07/ }));
     expect(search()).toBe("?node=screen:s07");
+  });
+
+  it("lists the resource types on a phone instead of drawing them", async () => {
+    mockPhone();
+    renderExplorer(chainGraph);
+    const list = await screen.findByRole("complementary", {
+      name: "Resource details",
+    });
+    expect(
+      within(list).getByRole("link", { name: /Playlists/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Dependency graph" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Details" }),
+    ).not.toBeInTheDocument();
   });
 
   it("falls back to the overview for a node the graph does not contain", async () => {

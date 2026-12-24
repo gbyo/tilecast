@@ -5,8 +5,6 @@ import {
   Pencil,
   Plus,
   Save,
-  ShieldAlert,
-  ShieldCheck,
   ShieldOff,
   Trash2,
   UserRoundX,
@@ -49,6 +47,7 @@ import { resetUserSecurity } from "../api/domains/auth";
 import { ApiError, FALLBACK_REQUEST_MESSAGE } from "../api/errors";
 import { useAuth } from "../auth/AuthProvider";
 import { useConfirm } from "../components/ConfirmDialog";
+import { DashboardSearch as SearchField } from "../components/DashboardListToolbar";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Avatar, AvatarFallback } from "../components/ui/avatar";
 import { Button } from "../components/ui/button";
@@ -182,16 +181,6 @@ export function UsersPage() {
 
   return (
     <section className="grid content-start gap-4">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          disabled={!roles.data}
-          onClick={() => setCreateOpen(true)}
-        >
-          <Plus size={16} aria-hidden="true" /> {t("users.addForm.submit")}
-        </Button>
-      </div>
-
       {createOpen && roles.data && (
         <UserCreateDialog
           roles={roles.data}
@@ -206,75 +195,86 @@ export function UsersPage() {
         />
       )}
 
-      {users.data && roles.data && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("users.list.search")}
-            aria-label={t("users.list.search")}
-            className="w-full sm:flex-1"
-          />
-          <Select
-            value={roleFilter}
-            onValueChange={(next) => setRoleFilter(next ?? "all")}
-            items={[
-              { value: "all", label: t("users.list.allRoles") },
-              ...roles.data.map((role) => ({
-                value: role.key,
-                label: labels.name(role.key),
-              })),
-            ]}
-          >
-            <SelectTrigger aria-label={t("users.addForm.roleLabel")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("users.list.allRoles")}</SelectItem>
-              {roles.data.map((role) => (
-                <SelectItem key={role.key} value={role.key}>
-                  {labels.name(role.key)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={statusFilter}
-            onValueChange={(next) => setStatusFilter(next ?? "all")}
-            items={[
-              { value: "all", label: t("users.list.allStatuses") },
-              { value: "active", label: t("users.list.status.active") },
-              { value: "inactive", label: t("users.list.status.inactive") },
-            ]}
-          >
-            <SelectTrigger aria-label={t("users.list.allStatuses")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("users.list.allStatuses")}</SelectItem>
-              <SelectItem value="active">
-                {t("users.list.status.active")}
-              </SelectItem>
-              <SelectItem value="inactive">
-                {t("users.list.status.inactive")}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          {(search || roleFilter !== "all" || statusFilter !== "all") && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearch("");
-                setRoleFilter("all");
-                setStatusFilter("all");
-              }}
+      <div className="flex flex-wrap items-center gap-2">
+        {users.data && roles.data && (
+          <>
+            <SearchField
+              value={search}
+              onValueChange={setSearch}
+              label={t("users.list.search")}
+              placeholder={t("users.list.search")}
+              className="max-w-none"
+            />
+            <Select
+              value={roleFilter}
+              onValueChange={(next) => setRoleFilter(next ?? "all")}
+              items={[
+                { value: "all", label: t("users.list.allRoles") },
+                ...roles.data.map((role) => ({
+                  value: role.key,
+                  label: labels.name(role.key),
+                })),
+              ]}
             >
-              {t("common:actions.clearAll")}
-            </Button>
-          )}
-        </div>
-      )}
+              <SelectTrigger aria-label={t("users.addForm.roleLabel")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("users.list.allRoles")}</SelectItem>
+                {roles.data.map((role) => (
+                  <SelectItem key={role.key} value={role.key}>
+                    {labels.name(role.key)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(next) => setStatusFilter(next ?? "all")}
+              items={[
+                { value: "all", label: t("users.list.allStatuses") },
+                { value: "active", label: t("users.list.status.active") },
+                { value: "inactive", label: t("users.list.status.inactive") },
+              ]}
+            >
+              <SelectTrigger aria-label={t("users.list.allStatuses")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">
+                  {t("users.list.allStatuses")}
+                </SelectItem>
+                <SelectItem value="active">
+                  {t("users.list.status.active")}
+                </SelectItem>
+                <SelectItem value="inactive">
+                  {t("users.list.status.inactive")}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+            {(search || roleFilter !== "all" || statusFilter !== "all") && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setSearch("");
+                  setRoleFilter("all");
+                  setStatusFilter("all");
+                }}
+              >
+                {t("common:actions.clearAll")}
+              </Button>
+            )}
+          </>
+        )}
+        <Button
+          type="button"
+          className="ml-auto"
+          disabled={!roles.data}
+          onClick={() => setCreateOpen(true)}
+        >
+          <Plus size={16} aria-hidden="true" /> {t("users.addForm.submit")}
+        </Button>
+      </div>
       {users.isLoading || roles.isLoading ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner aria-hidden="true" /> {t("users.list.loading")}
@@ -305,51 +305,32 @@ export function UsersPage() {
                 </ItemMedia>
                 <ItemContent className="min-w-0 gap-0.5">
                   <ItemTitle className="truncate">{user.name}</ItemTitle>
-                  <ItemDescription>{user.username}</ItemDescription>
-                  <ItemDescription className="text-xs">
-                    {labels.name(user.role)} ·{" "}
-                    {user.active
-                      ? t("users.list.status.active")
-                      : t("users.list.status.inactive")}
-                    {user.lastLoginAt ? (
-                      <>
-                        {" · "}
-                        {t("users.list.lastSignedIn", {
-                          date: lastSignedInFormat.format(
-                            new Date(user.lastLoginAt),
-                          ),
-                        })}
-                      </>
-                    ) : (
-                      <>
-                        {" · "}
-                        {t("users.list.neverSignedIn")}
-                      </>
-                    )}
-                  </ItemDescription>
-                  <ItemDescription className="inline-flex items-center gap-1 text-xs">
-                    {user.mfaEnrolled ? (
-                      <>
-                        <ShieldCheck size={13} aria-hidden="true" />{" "}
-                        {t("users.list.mfa.on")}
-                      </>
-                    ) : user.mfaRequired ? (
-                      <>
-                        <ShieldAlert size={13} aria-hidden="true" />{" "}
-                        {t("users.list.mfa.required")}
-                      </>
-                    ) : (
-                      <>
-                        <ShieldOff size={13} aria-hidden="true" />{" "}
-                        {t("users.list.mfa.off")}
-                      </>
-                    )}
+                  <ItemDescription className="max-sm:line-clamp-none">
+                    {[
+                      user.username,
+                      labels.name(user.role),
+                      !user.active && t("users.list.status.inactive"),
+                      user.lastLoginAt
+                        ? t("users.list.lastSignedIn", {
+                            date: lastSignedInFormat.format(
+                              new Date(user.lastLoginAt),
+                            ),
+                          })
+                        : t("users.list.neverSignedIn"),
+                      user.mfaEnrolled
+                        ? t("users.list.mfa.on")
+                        : user.mfaRequired
+                          ? t("users.list.mfa.required")
+                          : t("users.list.mfa.off"),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions>
+                <ItemActions className="max-sm:basis-full max-sm:justify-end">
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     disabled={!canEdit}
                     onClick={() => setEditing(user)}
@@ -891,18 +872,27 @@ function UserEditorDialog({
             <TabsList
               variant="line"
               aria-label={t("users.editDialog.tabsLabel")}
-              className="sticky top-0 z-10 min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border bg-popover p-0"
+              className="sticky top-0 z-10 min-h-10 w-full max-w-full justify-start gap-4 overflow-x-auto rounded-none border-b border-border bg-popover p-0 max-sm:gap-0"
             >
-              <TabsTrigger value="account" className="flex-none px-2">
+              <TabsTrigger
+                value="account"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.account")}
               </TabsTrigger>
-              <TabsTrigger value="role" className="flex-none px-2">
+              <TabsTrigger value="role" className="flex-none px-2 max-sm:px-1">
                 {t("users.editDialog.tabs.role")}
               </TabsTrigger>
-              <TabsTrigger value="content" className="flex-none px-2">
+              <TabsTrigger
+                value="content"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.content")}
               </TabsTrigger>
-              <TabsTrigger value="screens" className="flex-none px-2">
+              <TabsTrigger
+                value="screens"
+                className="flex-none px-2 max-sm:px-1"
+              >
                 {t("users.editDialog.tabs.screens")}
               </TabsTrigger>
             </TabsList>

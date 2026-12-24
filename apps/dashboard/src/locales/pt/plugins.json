@@ -25,7 +25,6 @@
   },
   "list": {
     "title": "Plug-ins",
-    "subtitle": "Adicione recursos e integrações Tilecast opcionais a esta instalação.",
     "addAction": "Adicionar plug-in",
     "browseAction": "Procure plug-ins",
     "loadError": "Os plug-ins não puderam ser carregados.",
@@ -46,7 +45,10 @@
     "emptyTitle": "Nenhum plug-in instalado",
     "emptyDescription": "Adicione apenas os recursos opcionais necessários para a instalação do Tilecast.",
     "openAction": "Abrir",
-    "openLabel": "Abra {{name}}"
+    "openLabel": "Abra {{name}}",
+    "count_one": "{{count}} plugin instalado",
+    "count_other": "{{count}} plugins instalados",
+    "count_many": "{{count}} de plugins instalados"
   },
   "status": {
     "attention": "Atenção",
@@ -236,7 +238,8 @@
     "enabledLabel": "Habilitado",
     "enabledBadge": "Habilitado",
     "disabledBadge": "Desativado",
-    "targetsSection": "Alvos"
+    "targetsSection": "Alvos",
+    "actionsFor": "Ações para {{name}}"
   },
   "weekdays": {
     "sunday": {

@@ -1,4 +1,3 @@
-import { formatDateTime } from "../lib/dateTime";
 import {
   useInfiniteQuery,
   useMutation,
@@ -6,11 +5,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowUpDown,
   Database,
   EllipsisVertical,
   Plus,
+  SearchX,
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,8 +29,29 @@ import {
   pluginManagedProviders,
 } from "../content/dataSourceProviderMeta";
 import { useAuth } from "../auth/AuthProvider";
-import { FilterBar, type FilterDefinition } from "../components/FilterBar";
-import { PageHeader } from "../components/PageHeader";
+import { DashboardSearch } from "../components/DashboardListToolbar";
+import { useTypedFilter } from "../components/FilterBar";
+import { useNow } from "../components/overview/format";
+import { formatScheduleUpdated } from "../components/schedules/scheduleLibraryModel";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "../components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
+import { Separator } from "../components/ui/separator";
+import { useCompactLayout } from "../hooks/use-compact-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { useConfirm } from "../components/ConfirmDialog";
 import { Button, buttonVariants } from "../components/ui/button";
@@ -80,6 +100,9 @@ export function DataSourcesPage() {
   const [provider, setProvider] = useState("");
   const [sortAscending, setSortAscending] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirm();
+  const phone = usePhoneLayout();
+  const compact = useCompactLayout();
+  const typedSearch = useTypedFilter(search, setSearch);
   const params = new URLSearchParams();
   if (search) params.set("search", search);
   if (provider) params.set("provider", provider);
@@ -108,30 +131,39 @@ export function DataSourcesPage() {
   const providerOptions = (definitions.data?.dataSources ?? [])
     .filter((item) => !hiddenProviders.has(item.id))
     .map((item) => ({ value: item.id, label: item.name }));
-  const filterDefinitions: FilterDefinition[] = [
-    {
-      key: "search",
-      kind: "search",
-      label: t("dataSources.list.searchLabel"),
-      placeholder: t("dataSources.list.searchLabel"),
-    },
-    {
-      key: "provider",
-      kind: "select",
-      label: t("dataSources.list.providerFilter"),
-      allLabel: t("dataSources.list.allTypes"),
-      options: providerOptions,
-    },
-  ];
   const definitionsByProvider = new Map<string, DataSourceDefinition>(
     (definitions.data?.dataSources ?? [])
       .filter((item) => !hiddenProviders.has(item.id))
       .map((item) => [item.id, item]),
   );
-  const visibleDataSources =
-    dataSources.data?.pages
-      .flatMap((page) => page.items)
-      .filter((source) => !hiddenProviders.has(source.provider)) ?? [];
+  const loadedSources =
+    dataSources.data?.pages.flatMap((page) => page.items) ?? [];
+  const visibleDataSources = loadedSources.filter(
+    (source) => !hiddenProviders.has(source.provider),
+  );
+  // A plugin's feed is not in the definitions; the provider catalog names it
+  // and the plugin that publishes it.
+  const providerName = (id: string) => {
+    const definition = definitionsByProvider.get(id);
+    if (definition) return definition.name;
+    const entry = catalog.data?.providers?.find(
+      (item) => item.role === "data_source" && item.id === id,
+    );
+    if (!entry) return providerLabel(id, t);
+    return managedProviders.has(id) && entry.group
+      ? `${entry.group}: ${entry.label}`
+      : entry.label;
+  };
+  // The server total includes sources this list hides, so it is only shown
+  // when it can be exact or nothing has been hidden.
+  const total = dataSources.data?.pages.at(-1)?.total;
+  const count = !dataSources.data
+    ? undefined
+    : !dataSources.hasNextPage
+      ? visibleDataSources.length
+      : loadedSources.length === visibleDataSources.length
+        ? total
+        : undefined;
   const duplicate = useMutation({
     mutationFn: (id: string) => api.duplicateDataSource(id, csrf),
     onSuccess: (created) => {
@@ -203,50 +235,124 @@ export function DataSourcesPage() {
       : b.updatedAt.localeCompare(a.updatedAt),
   );
 
+  const filtered = search !== "" || provider !== "";
+  const createLabel = t("dataSources.list.createButton");
+  const createLink = canManage && (
+    <Link
+      className={buttonVariants({
+        variant: "default",
+        className: "ml-auto shrink-0",
+      })}
+      to="/data-sources/new"
+      aria-label={phone ? createLabel : undefined}
+    >
+      <Plus aria-hidden="true" />
+      {phone ? t("dataSources.list.createShort") : createLabel}
+    </Link>
+  );
+  const countLine =
+    count !== undefined ? (
+      <p className="text-sm text-muted-foreground tabular-nums">
+        {t("dataSources.list.count", { count })}
+      </p>
+    ) : dataSources.isLoading ? (
+      <Skeleton className="h-5 w-24" />
+    ) : null;
+  const sortValue = sortAscending ? "oldest" : "updated";
+  const sortText = sortAscending
+    ? t("dataSources.list.sort.oldest")
+    : t("dataSources.list.sort.updated");
+  const sortName = t("dataSources.list.sort.buttonLabel", { value: sortText });
+  const typeItems = [
+    { value: "__all__", label: t("dataSources.list.allTypes") },
+    ...providerOptions,
+  ];
+
   return (
     <section className="w-full min-w-0 space-y-5">
-      <PageHeader
-        title={t("dataSources.list.title")}
-        description={t("dataSources.list.subtitle")}
-        actions={
-          canManage ? (
-            <Link
-              className={buttonVariants({ variant: "default" })}
-              to="/data-sources/new"
-            >
-              <Plus size={16} aria-hidden="true" />{" "}
-              {t("dataSources.list.createButton")}
-            </Link>
-          ) : undefined
-        }
-      />
-      <FilterBar
-        definitions={filterDefinitions}
-        values={{ search, provider }}
-        onChange={(key, value) => {
-          if (key === "search") setSearch(value);
-          if (key === "provider") setProvider(value);
-        }}
-        onClear={() => {
-          setSearch("");
-          setProvider("");
-        }}
+      <h1 className="sr-only">{t("dataSources.list.title")}</h1>
+      {!phone && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            {countLine}
+            {createLink}
+          </div>
+          <Separator />
+        </div>
+      )}
+      <div
+        className="flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label={t("dataSources.list.toolbarLabel")}
       >
-        <Button
-          type="button"
-          variant="outline"
-          aria-label={t("dataSources.list.sortLabel")}
-          aria-pressed={!sortAscending}
-          onClick={() => setSortAscending((current) => !current)}
+        <div
+          className={compact ? "flex basis-full gap-2" : "contents"}
+          onBlur={typedSearch.onBlur}
         >
-          {sortAscending ? (
-            <ArrowUp size={16} aria-hidden="true" />
-          ) : (
-            <ArrowDown size={16} aria-hidden="true" />
-          )}
-          {t("dataSources.list.updatedButton")}
-        </Button>
-      </FilterBar>
+          <DashboardSearch
+            value={typedSearch.value}
+            onValueChange={typedSearch.onChange}
+            label={t("dataSources.list.searchLabel")}
+            placeholder={t("dataSources.list.searchLabel")}
+            className={
+              compact
+                ? "min-w-0 max-w-none flex-1"
+                : "max-w-none min-w-40 basis-40"
+            }
+          />
+          {phone && createLink}
+        </div>
+        <Select
+          items={typeItems}
+          value={provider || "__all__"}
+          onValueChange={(next) =>
+            setProvider(!next || next === "__all__" ? "" : next)
+          }
+        >
+          <SelectTrigger
+            className={compact ? "min-w-0 flex-1 basis-40" : "w-52"}
+            aria-label={t("dataSources.list.providerFilter")}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {typeItems.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="outline" />}
+            aria-label={sortName}
+            title={sortName}
+          >
+            <ArrowUpDown aria-hidden="true" />
+            <span className="max-xl:sr-only">{sortText}</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-52">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>
+                {t("dataSources.list.sort.menuTitle")}
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={sortValue}
+                onValueChange={(next) => setSortAscending(next === "oldest")}
+              >
+                <DropdownMenuRadioItem value="updated" closeOnClick>
+                  {t("dataSources.list.sort.updated")}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="oldest" closeOnClick>
+                  {t("dataSources.list.sort.oldest")}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {phone && countLine}
+      </div>
       {dataSources.isError && (
         <Alert variant="destructive">
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
@@ -282,11 +388,35 @@ export function DataSourcesPage() {
           <Skeleton className="h-12" />
           <Skeleton className="h-12" />
         </div>
-      ) : initialLoadFailed ? null : sortedSources.length === 0 ? (
+      ) : initialLoadFailed ? null : sortedSources.length === 0 && filtered ? (
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Plus size={24} aria-hidden="true" />
+              <SearchX aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t("dataSources.list.filteredEmptyTitle")}</EmptyTitle>
+            <EmptyDescription>
+              {t("dataSources.list.filteredEmptyHint")}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearch("");
+                setProvider("");
+              }}
+            >
+              {t("dataSources.list.clearFilters")}
+            </Button>
+          </EmptyContent>
+        </Empty>
+      ) : sortedSources.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Database aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{t("dataSources.list.emptyTitle")}</EmptyTitle>
             <EmptyDescription>
@@ -311,10 +441,7 @@ export function DataSourcesPage() {
               <DataSourceMobileCard
                 key={source.id}
                 source={source}
-                providerName={
-                  definitionsByProvider.get(source.provider)?.name ??
-                  providerLabel(source.provider, t)
-                }
+                providerName={providerName(source.provider)}
                 actions={actionsFor(source)}
               />
             ))}
@@ -323,12 +450,14 @@ export function DataSourcesPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t("dataSources.list.columns.name")}</TableHead>
+                  <TableHead className="w-2/5">
+                    {t("dataSources.list.columns.name")}
+                  </TableHead>
                   <TableHead>
                     {t("dataSources.list.columns.provider")}
                   </TableHead>
                   <TableHead>{t("dataSources.list.columns.status")}</TableHead>
-                  <TableHead>
+                  <TableHead className="text-end">
                     {t("dataSources.list.columns.cachedRecords")}
                   </TableHead>
                   <TableHead
@@ -336,8 +465,7 @@ export function DataSourcesPage() {
                   >
                     {t("dataSources.list.columns.updated")}
                   </TableHead>
-                  <TableHead>{t("dataSources.list.columns.usedBy")}</TableHead>
-                  <TableHead>
+                  <TableHead className="w-12">
                     <span className="sr-only">
                       {t("dataSources.list.columns.actions")}
                     </span>
@@ -349,10 +477,7 @@ export function DataSourcesPage() {
                   <DataSourceRow
                     key={source.id}
                     source={source}
-                    providerName={
-                      definitionsByProvider.get(source.provider)?.name ??
-                      providerLabel(source.provider, t)
-                    }
+                    providerName={providerName(source.provider)}
                     actions={actionsFor(source)}
                   />
                 ))}
@@ -392,7 +517,8 @@ function DataSourceMobileCard({
   const { t } = useTranslation(["content", "common"]);
   const locale = useFormatLocale();
   const menuLabel = t("dataSources.list.rowActions", { name: source.name });
-  const updatedLabel = formatDateTime(source.updatedAt, locale);
+  const now = useNow();
+  const updatedLabel = formatScheduleUpdated(source.updatedAt, now, locale);
   return (
     <ActionContextMenu
       label={menuLabel}
@@ -451,6 +577,7 @@ function DataSourceRow({
 }) {
   const { t } = useTranslation(["content", "common"]);
   const locale = useFormatLocale();
+  const now = useNow();
   const menuLabel = t("dataSources.list.rowActions", { name: source.name });
   return (
     <ActionContextMenu
@@ -478,17 +605,13 @@ function DataSourceRow({
       <TableCell>
         <SourceStatus status={source.status} />
       </TableCell>
-      <TableCell>{source.cachedRecordCount}</TableCell>
-      <TableCell>{formatDateTime(source.updatedAt, locale)}</TableCell>
-      <TableCell>
-        <Link
-          to={`/data-sources/${source.id}`}
-          className="underline-offset-4 hover:underline"
-        >
-          {t("dataSources.list.viewLink")}
-        </Link>
+      <TableCell className="text-end tabular-nums">
+        {source.cachedRecordCount}
       </TableCell>
-      <TableCell>
+      <TableCell className="whitespace-nowrap text-muted-foreground">
+        {formatScheduleUpdated(source.updatedAt, now, locale)}
+      </TableCell>
+      <TableCell className="text-end">
         <ActionMenuButton
           label={menuLabel}
           actions={actions}
@@ -556,6 +679,7 @@ export function DataSourceEditorPage() {
     return (
       <section className="app-editor-route">
         <DataSourceProviderGallery
+          page
           exclude={galleryHiddenProviders(catalog.data)}
           onClose={close}
           onChoose={(choice) => void navigate(`/data-sources/new/${choice}`)}

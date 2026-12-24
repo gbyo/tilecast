@@ -7,7 +7,6 @@ import { Link } from "react-router";
 import type { ArchivedScreen } from "../api/archivedScreens";
 import { ApiError } from "../api/client";
 import { apiErrorMessage, useFormatLocale } from "../i18n";
-import { PageHeader } from "../components/PageHeader";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { buttonVariants } from "../components/ui/button";
 import {
@@ -40,7 +39,8 @@ export function ArchivedScreensPage() {
 
   return (
     <div className="screens-page w-full min-w-0 space-y-4">
-      <PageHeader title={t("archive.title")} description={t("archive.body")} />
+      <h2 className="sr-only">{t("archive.title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("archive.body")}</p>
       {archived.isError && (
         <Alert variant="destructive">
           <AlertDescription>
@@ -63,7 +63,10 @@ export function ArchivedScreensPage() {
             <EmptyDescription>{t("archive.emptyBody")}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Link className={buttonVariants()} to="/screens">
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              to="/screens"
+            >
               {t("archive.back")}
             </Link>
           </EmptyContent>

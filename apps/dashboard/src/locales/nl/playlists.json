@@ -1,15 +1,15 @@
 {
   "count": {
     "items_one": "{{count}}-artikel",
-    "items_other": "{{count}}-artikelen"
+    "items_other": "{{count}}-artikelen",
+    "playlists_one": "{{count}} afspeellijst",
+    "playlists_other": "{{count}} afspeellijsten"
   },
   "units": {
     "secondsShort": "s"
   },
   "library": {
     "title": "Afspeellijsten",
-    "noDescription": "Geen beschrijving",
-    "subtitle": "Zoek, bekijk en organiseer afspelen op volledig scherm voor uw schermen.",
     "loadError": "Afspeellijsten konden niet worden geladen.",
     "create": "Maak een afspeellijst",
     "searchLabel": "Zoek afspeellijsten",
@@ -26,13 +26,8 @@
     "noMatchTitle": "Geen overeenkomende afspeellijsten",
     "noMatchDescription": "Probeer een andere zoekopdracht of wis het afspeellijstfilter.",
     "clearFilters": "Filters wissen",
-    "openPlaylist": "Open {{name}}",
-    "tagDrivenBadge": "Tag-gestuurde afspeellijst",
-    "revision": "Revisie {{revision}}",
     "status": {
-      "empty": "Leeg",
-      "tag": "Tag-gestuurd",
-      "standard": "Standaard"
+      "tag": "Tag-gestuurd"
     },
     "filters": {
       "all": "Alle afspeellijsten",
@@ -62,7 +57,13 @@
       "open": "Afspeellijst openen",
       "duplicate": "Duplicaat"
     },
-    "actionsFor": "Acties voor {{name}}"
+    "actionsFor": "Acties voor {{name}}",
+    "columns": {
+      "name": "Naam",
+      "items": "Items",
+      "updated": "Bijgewerkt",
+      "actions": "Acties"
+    }
   },
   "preview": {
     "preparingWidget": "Widget voorbereiden…",
@@ -365,7 +366,6 @@
     "emptyTagDescription": "Er zijn momenteel geen kant-en-klare media die overeenkomen met de tags van deze afspeellijst.",
     "emptyManualDescription": "Voeg kant-en-klare afbeeldingen, video's, Widgets of lay-outs toe om het afspelen te starten.",
     "listLabel": "Tijdlijn van de inhoud van de afspeellijst",
-    "totalDuration": "Totale duur van de afspeellijst",
     "overrideBadge": "Overschrijven",
     "audioOn": "Audio aan",
     "audioOff": "Audio uit",
@@ -395,7 +395,6 @@
     "noRevisionsHint": "Revisies verschijnen hier nadat de afspeellijst is opgeslagen.",
     "panelLabel": "Revisiegeschiedenis van afspeellijsten",
     "revision": "Revisie {{revision}}",
-    "revisionCurrent": "Revisie {{revision}} (huidig)",
     "revisionMeta": "{{date}} · {{items}}",
     "deletedSince_one": "{{count}} sindsdien verwijderd",
     "deletedSince_other": "{{count}} sindsdien verwijderd",

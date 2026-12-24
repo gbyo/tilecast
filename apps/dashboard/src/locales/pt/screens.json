@@ -1391,8 +1391,7 @@
     "snapshotsTitle": "Histórico de instantâneos",
     "snapshotsBody": "Quadros capturados anteriormente relatados por este player.",
     "noContent": "Ainda não há conteúdo",
-    "unavailable": "Visualização indisponível",
-    "openLayoutHint": "Abra o layout para continuar editando."
+    "unavailable": "Visualização indisponível"
   },
   "scope": {
     "ownerNote": "O acesso do proprietário aplica-se a toda a frota.",

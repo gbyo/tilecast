@@ -49,7 +49,9 @@
   "filters": {
     "active": "Filtros activos",
     "remove": "Quitar el filtro {{label}}: {{value}}",
-    "title": "Filtros"
+    "title": "Filtros",
+    "more": "Más filtros",
+    "moreActive": "Más filtros, {{active}} activos"
   },
   "demo": {
     "stop": "Detener presentación",

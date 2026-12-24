@@ -83,9 +83,9 @@ test("mobile activity picks reports from a menu and keeps filters on screen", as
   await reports.selectOption({ label: "Proof of Play" });
   await expect(page).toHaveURL(/tab=proof/);
 
-  // The trigger shows "More filters" but announces the popover it opens.
-  await page.getByRole("button", { name: "Advanced filters" }).click();
-  const filters = page.locator('[data-slot="popover-content"]');
+  // One sheet holds every filter on a narrow screen.
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
+  const filters = page.getByRole("dialog", { name: "Filters" });
   await expect(filters).toBeVisible();
   const filterBounds = await filters.boundingBox();
   expect(filterBounds).not.toBeNull();

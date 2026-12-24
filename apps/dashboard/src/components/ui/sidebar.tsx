@@ -217,9 +217,7 @@ function Sidebar({
             <SheetTitle>{t("a11y.sidebarTitle")}</SheetTitle>
             <SheetDescription>{t("a11y.sidebarDescription")}</SheetDescription>
           </SheetHeader>
-          <div className="flex min-h-0 w-full flex-1 flex-col pt-10">
-            {children}
-          </div>
+          <div className="flex min-h-0 w-full flex-1 flex-col">{children}</div>
         </SheetContent>
       </Sheet>
     );

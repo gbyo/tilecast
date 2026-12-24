@@ -3,20 +3,23 @@
  * note only when the preview is not simply healthy.
  */
 import { AlertCircle, Info } from "lucide-react";
-import type { ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 import { Spinner } from "@/components/ui/spinner";
 import type { PreviewStatus } from "./preview/previewStatus";
-import { STAGE_PADDING } from "./usePreviewView";
 
 export function PreviewStage({
   stageRef,
   status,
+  padding,
+  style,
   children,
 }: {
   stageRef: RefObject<HTMLDivElement | null>;
   status: PreviewStatus;
+  padding: number;
+  style?: CSSProperties;
   children: ReactNode;
 }) {
   const { t } = useTranslation("content");
@@ -31,10 +34,11 @@ export function PreviewStage({
           : undefined
       }
       className="relative min-h-0 flex-1 overflow-auto bg-muted/50"
+      style={style}
     >
       <div
         className="flex min-h-full min-w-full items-center justify-center"
-        style={{ padding: STAGE_PADDING }}
+        style={{ padding }}
       >
         <div className="shrink-0 shadow-sm ring-1 ring-border">{children}</div>
       </div>

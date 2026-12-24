@@ -2,12 +2,10 @@
   "campaigns": {
     "library": {
       "title": "ক্যাম্পেইন",
-      "description": "স্ক্রিন ও গ্রুপজুড়ে অপরিবর্তনীয় কনটেন্ট প্রকাশনা সমন্বয় করুন। প্রকাশ না করা পর্যন্ত লাইভ কনটেন্ট বদলায় না।",
       "loadError": "ক্যাম্পেইন লোড করা যায়নি।",
       "createButton": "ক্যাম্পেইন তৈরি করুন",
       "emptyTitle": "এখনও কোনো ক্যাম্পেইন নেই",
       "emptyBody": "পর্যালোচিত একটি প্রকাশনায় কনটেন্ট ও গন্তব্য সমন্বয় করতে ক্যাম্পেইন তৈরি করুন।",
-      "noDescription": "কোনো বিবরণ নেই",
       "blockCount_one": "{{count}}টি ব্লক",
       "blockCount_other": "{{count}}টি ব্লক",
       "destinationCount_one": "{{count}}টি গন্তব্য",
@@ -17,21 +15,22 @@
       "createDescription": "ক্যাম্পেইনের নাম দিন; এরপর ব্লক ও গন্তব্য যোগ করুন।",
       "nameLabel": "নাম",
       "creating": "তৈরি হচ্ছে…",
-      "createSubmit": "ক্যাম্পেইন তৈরি করুন"
+      "createSubmit": "ক্যাম্পেইন তৈরি করুন",
+      "count_one": "{{count}}টি ক্যাম্পেইন",
+      "count_other": "{{count}}টি ক্যাম্পেইন"
     },
     "editor": {
       "notFound": "ক্যাম্পেইন পাওয়া যায়নি।",
-      "subtitle": "{{status}} · খসড়া {{revision}}। খসড়াটি জমা ও প্রকাশ না করা পর্যন্ত পরিবর্তন ব্যক্তিগত থাকবে।",
-      "preflightButton": "আগাম যাচাই",
+      "subtitle": "{{status}} · প্রকাশ করলেই কেবল পরিবর্তন চালু হয়।",
+      "preflightButton": "যাচাই করুন",
       "saveDraft": "খসড়া সংরক্ষণ",
-      "submitPublish": "জমা দিন / প্রকাশ করুন",
+      "submitPublish": "প্রকাশ করুন",
       "archiveButton": "আর্কাইভ করুন",
       "archiveTitle": "{{name}} আর্কাইভ করবেন?",
       "archiveBody": "আর্কাইভ করলে এর সময়সূচি বন্ধ হবে। এটি ফিরিয়ে নেওয়া যাবে না।",
       "archiveConfirm": "ক্যাম্পেইন আর্কাইভ করুন",
-      "publishedNotice": "ক্যাম্পেইন জমা দেওয়া বা প্রকাশ করা হয়েছে। কনটেন্ট পর্যালোচনায় জমার অবস্থা দেখুন।",
-      "draftTitle": "খসড়ার সংজ্ঞা",
-      "draftHint": "নিচের প্রতিটি ফিল্ড পরবর্তী অপরিবর্তনীয় ক্যাম্পেইন প্রকাশনার অংশ।",
+      "publishedNotice": "ক্যাম্পেইনটি জমা বা প্রকাশ করা হয়েছে। Content review-এ এর অবস্থা দেখুন।",
+      "draftTitle": "বিবরণ",
       "nameLabel": "নাম",
       "timezoneLabel": "সময় অঞ্চল",
       "startLabel": "ক্যাম্পেইন শুরু",
@@ -39,8 +38,8 @@
       "endLabel": "ক্যাম্পেইন শেষ",
       "endTimeLabel": "ক্যাম্পেইন শেষের সময়",
       "descriptionLabel": "বিবরণ",
-      "blocksTitle": "কনটেন্ট ব্লক",
-      "blocksHint": "প্রকাশিত হলে ব্লকগুলো সাধারণ সময়সূচিতে পরিণত হয়।",
+      "blocksTitle": "কনটেন্ট",
+      "blocksHint": "প্রতিটি ব্লক নিজের সময়সূচিতে একটি প্লেলিস্ট বা লেআউট চালায়।",
       "scheduleTypes": {
         "oneTime": "নির্দিষ্ট সময়",
         "weekly": "সাপ্তাহিক সময়সীমা"
@@ -73,21 +72,21 @@
       "selectContent": "কনটেন্ট বেছে নিন",
       "addBlock": "ব্লক যোগ করুন",
       "destinationsTitle": "গন্তব্য",
-      "destinationsHint": "এই প্রকাশনা পাবে এমন স্ক্রিন বা গ্রুপ বেছে নিন।",
+      "destinationsHint": "যেসব স্ক্রিন ও গ্রুপে এই ক্যাম্পেইন চলে।",
       "destinationTypeLabel": "গন্তব্যের ধরন",
       "destinationLabel": "গন্তব্য",
       "selectDestination": "গন্তব্য বেছে নিন",
       "addDestination": "গন্তব্য যোগ করুন",
-      "preflightTitle": "আগাম যাচাই",
-      "preflightHint": "প্রকাশের আগে ব্যবহৃত কনটেন্ট, সময়সূচির সময়সীমা এবং গন্তব্যের সদস্যপদ যাচাই হয়; এরপরই সময়সূচির পরিবর্তন কার্যকর হয়।",
+      "preflightTitle": "প্রকাশের আগে যাচাই",
+      "preflightHint": "কিছু বদলানোর আগে কনটেন্ট, সময় ও স্ক্রিন যাচাই করে।",
       "blockCount_one": "{{count}}টি ব্লক",
       "blockCount_other": "{{count}}টি ব্লক",
       "destinationCount_one": "{{count}}টি গন্তব্য",
       "destinationCount_other": "{{count}}টি গন্তব্য",
       "readySummary": "প্রস্তুত: {{blocks}} থেকে {{destinations}}-এ পৌঁছানো যাবে।",
       "notReady": "ক্যাম্পেইনটি এখনও প্রকাশ করা যাবে না।",
-      "releasesTitle": "প্রকাশনার ইতিহাস",
-      "releasesHint": "প্রকাশনাগুলো অপরিবর্তনীয়। একটি পুনরুদ্ধার করলে তা পর্যালোচনার জন্য খসড়ায় আসে; ইতিহাস বদলায় না।",
+      "releasesTitle": "রিলিজ",
+      "releasesHint": "পুনরুদ্ধার করলে রিলিজটি খসড়ায় কপি হয়। প্রকাশিত রিলিজ বদলায় না।",
       "releaseTitle": "প্রকাশনা {{number}}",
       "releaseMeta": "{{status}} · {{date}}",
       "notPublished": "প্রকাশিত নয়",
@@ -95,10 +94,50 @@
       "screenCount_other": "{{count}}টি স্ক্রিন",
       "restoreDraft": "খসড়ায় পুনরুদ্ধার",
       "publicationsTitle": "প্রকাশের ইতিহাস",
-      "publicationsHint": "স্থাপনার ইতিহাস নিরাপত্তা অডিট লগ থেকে আলাদা। পুনরুদ্ধার করলে খসড়া তৈরি হয়; রোলব্যাক করলে নতুন প্রকাশনা তৈরি হয়।",
+      "publicationsHint": "পুনরুদ্ধার করলে খসড়ায় কপি হয়। রোল ব্যাক করলে নতুন রিলিজ হিসেবে আবার প্রকাশিত হয়।",
       "publicationMeta": "{{method}} · {{date}} · {{screens}}",
       "restoreAsDraft": "খসড়া হিসেবে পুনরুদ্ধার",
-      "rollbackToRelease": "এই প্রকাশনায় রোলব্যাক"
+      "rollbackToRelease": "এই প্রকাশনায় রোলব্যাক",
+      "preflightUnsaved": "যাচাই করতে খসড়া সংরক্ষণ করুন।",
+      "addBlockTitle": "ব্লক যোগ করুন",
+      "releasesEmpty": "এখনো কিছু প্রকাশিত হয়নি।",
+      "issue": {
+        "error": "ত্রুটি: {{message}}",
+        "warning": "সতর্কতা: {{message}}"
+      }
+    },
+    "status": {
+      "draft": "খসড়া",
+      "scheduled": "নির্ধারিত",
+      "live": "চালু",
+      "ended": "শেষ",
+      "archived": "আর্কাইভ করা"
+    },
+    "releaseStatus": {
+      "in_review": "পর্যালোচনায়",
+      "changes_requested": "পরিবর্তন চাওয়া হয়েছে",
+      "approved": "অনুমোদিত",
+      "scheduled": "নির্ধারিত",
+      "published": "প্রকাশিত",
+      "superseded": "প্রতিস্থাপিত",
+      "cancelled": "বাতিল",
+      "publication_failed": "প্রকাশ ব্যর্থ হয়েছে"
+    },
+    "method": {
+      "manual": "হাতে প্রকাশিত",
+      "automatic_after_approval": "অনুমোদনের পর প্রকাশিত",
+      "scheduled": "সময়সূচি অনুযায়ী প্রকাশিত",
+      "rollback": "আগের সংস্করণে ফেরানো",
+      "migration": "স্থানান্তরিত",
+      "backfill": "আগের তথ্য থেকে যোগ করা"
+    },
+    "toast": {
+      "created": "ক্যাম্পেইন তৈরি হয়েছে।",
+      "saved": "খসড়া সংরক্ষিত হয়েছে।",
+      "published": "ক্যাম্পেইন প্রকাশিত হয়েছে।",
+      "restored": "খসড়ায় ফিরিয়ে আনা হয়েছে।",
+      "rolledBack": "প্রকাশনা আগের অবস্থায় ফেরানো হয়েছে।",
+      "archived": "ক্যাম্পেইন আর্কাইভ করা হয়েছে।"
     }
   },
   "quickPresent": {

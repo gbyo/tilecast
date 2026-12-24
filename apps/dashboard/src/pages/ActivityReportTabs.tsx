@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -37,7 +37,12 @@ import {
 import { MetricTile } from "../components/MetricTile";
 import { Button } from "../components/ui/button";
 import {
-  Table,
+  ActivityList,
+  ActivitySection,
+  ActivityTable,
+  MetricGrid,
+} from "./ActivitySection";
+import {
   TableBody,
   TableCell,
   TableHead,
@@ -65,7 +70,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../components/ui/select";
-import { Field, FieldLabel } from "../components/ui/field";
+import { FieldLabel } from "../components/ui/field";
 import {
   Sheet,
   SheetContent,
@@ -81,7 +86,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "../components/studio/StudioCollapsible";
-import type { ProofRecord } from "./ActivityShared";
+import type { ProofRecord, ProofSummary } from "./ActivityShared";
 import { useFormatLocale } from "../i18n";
 
 export function ProofTab({
@@ -112,6 +117,7 @@ export function ProofTab({
     null,
   );
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [breakdownOpen, setBreakdownOpen] = useState(false);
   const params = activityParams(range, filters);
   const paramsKey = params.toString();
   const pagination = useActivityCursor(paramsKey);
@@ -121,6 +127,7 @@ export function ProofTab({
     queryKey: ["activity", "proof", pageParams.toString()],
     queryFn: () =>
       listProofOfPlay(Object.fromEntries(pageParams.entries()) as ProofFilters),
+    placeholderData: keepPreviousData,
   });
   const summaryParams = new URLSearchParams(params);
   summaryParams.set("dimension", dimension);
@@ -132,6 +139,7 @@ export function ProofTab({
           dimension?: string;
         },
       ),
+    placeholderData: keepPreviousData,
   });
   const screenSummaryParams = new URLSearchParams(params);
   screenSummaryParams.set("dimension", "screen");
@@ -143,6 +151,7 @@ export function ProofTab({
           dimension?: string;
         },
       ),
+    placeholderData: keepPreviousData,
   });
   const metrics = useMemo(() => {
     const items = screenSummary.data?.items ?? [];
@@ -187,78 +196,53 @@ export function ProofTab({
   }
   // The shared drawer owns Escape handling; no local listener needed.
 
-  if (query.isLoading) return <Loading />;
+  // The summary sits above the records, so waiting for it keeps the records
+  // from being pushed down when it arrives.
+  if (query.isLoading || screenSummary.isLoading) return <Loading />;
   if (query.error) return <ErrorNotice error={query.error} />;
 
   const hasSummaryData = metrics.screens > 0;
+  const breakdown = summary.data?.items ?? [];
+  // While another grouping loads, the rows on screen still belong to the
+  // previous one, so the label follows the data rather than the select.
+  const breakdownLabelKey =
+    proofDimensionOptions.find(
+      (option) => option.value === (summary.data?.dimension ?? dimension),
+    )?.labelKey ?? "proof.dimensions.screen";
   const records = query.data?.items ?? [];
 
   return (
     <>
       {hasSummaryData && (
-        <section
-          className="grid gap-3 rounded-xl border border-border p-4"
-          aria-label={t("proof.summaryLabel")}
+        <ActivitySection
+          title={t("proof.summaryTitle")}
+          description={t("proof.summaryDescription")}
+          flush
         >
-          <header className="flex flex-wrap items-start justify-between gap-3">
-            <div className="grid min-w-0 flex-1 gap-1">
-              <h3 className="text-base font-semibold">
-                {t("proof.summaryTitle")}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {t("proof.summaryDescription")}
-              </p>
-            </div>
-            <Field className="w-fit gap-1">
-              <FieldLabel
-                htmlFor="proof-group-by"
-                className="text-xs font-medium"
-              >
-                {t("proof.groupBy")}
-              </FieldLabel>
-              <Select
-                items={proofDimensionOptions.map((option) => ({
-                  value: option.value,
-                  label: t(option.labelKey),
-                }))}
-                value={dimension}
-                onValueChange={(next) => {
-                  if (next) setDimension(next);
-                }}
-              >
-                <SelectTrigger id="proof-group-by" size="sm" className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {proofDimensionOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {t(option.labelKey)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </header>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <MetricGrid className="px-3 pb-4 sm:grid-cols-3 lg:grid-cols-5">
             <MetricTile
+              variant="plain"
               icon={PlayCircle}
               label={t("proof.tiles.plays")}
               value={metrics.records.toLocaleString(locale)}
               hint={t("proof.tiles.playsHint")}
             />
             <MetricTile
+              variant="plain"
               icon={Clock3}
               label={t("proof.tiles.playback")}
               value={formatDuration(metrics.screenPlayback)}
               hint={t("proof.tiles.playbackHint")}
             />
             <MetricTile
+              variant="plain"
               icon={Layers}
               label={t("proof.tiles.exposure")}
               value={formatDuration(metrics.exposure)}
               hint={t("proof.tiles.exposureHint")}
             />
             <MetricTile
+              variant="plain"
               icon={MonitorCheck}
               label={t("proof.tiles.completionRate")}
               value={`${metrics.completion.toLocaleString(locale, { maximumFractionDigits: 0 })}%`}
@@ -267,6 +251,7 @@ export function ProofTab({
               })}
             />
             <MetricTile
+              variant="plain"
               icon={AlertTriangle}
               label={t("proof.tiles.failed")}
               value={metrics.failures.toLocaleString(locale)}
@@ -275,198 +260,184 @@ export function ProofTab({
                 value: metrics.interrupted.toLocaleString(locale),
               })}
             />
-          </div>
-          {(summary.data?.items?.length ?? 0) > 0 && (
-            <Collapsible className="grid gap-2 rounded-xl border border-border p-3">
-              <CollapsibleTrigger className="flex cursor-pointer items-center gap-1 text-left text-sm font-medium">
+          </MetricGrid>
+          <Collapsible
+            open={breakdownOpen}
+            onOpenChange={setBreakdownOpen}
+            className="border-t border-border"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2">
+              <CollapsibleTrigger className="flex min-h-8 cursor-pointer items-center gap-1 rounded-md text-start text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {t("proof.viewBreakdown", {
-                  dimension: t(
-                    proofDimensionOptions.find(
-                      (option) => option.value === dimension,
-                    )?.labelKey ?? "proof.dimensions.screen",
-                  ),
+                  dimension: t(breakdownLabelKey),
                 })}
                 <CollapsibleChevron orientation="right" size={15} />
               </CollapsibleTrigger>
-              <CollapsibleContent className="grid gap-2">
-                {summary.data?.items?.slice(0, 12).map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm"
-                  >
-                    <span className="grid min-w-0 gap-0.5">
-                      <strong className="truncate">{item.label}</strong>
-                      <small className="text-xs text-muted-foreground">
-                        {t("proof.confirmedRecords", { count: item.records })}
-                      </small>
-                    </span>
-                    <span className="tabular-nums">
-                      {formatDuration(item.confirmedScreenPlaybackMs)}
-                    </span>
-                    <span className="tabular-nums">
-                      {t("proof.percentCompleted", {
-                        value: item.sessionCompletionPercent.toLocaleString(
-                          locale,
-                          { maximumFractionDigits: 0 },
-                        ),
-                      })}
-                    </span>
-                    <span className="tabular-nums">
-                      {t("proof.failures", { count: item.failures })}
-                    </span>
-                  </div>
-                ))}
-              </CollapsibleContent>
-            </Collapsible>
-          )}
-        </section>
+              <div className="flex items-center gap-2">
+                <FieldLabel
+                  htmlFor="proof-group-by"
+                  className="text-xs font-normal whitespace-nowrap text-muted-foreground"
+                >
+                  {t("proof.groupBy")}
+                </FieldLabel>
+                <Select
+                  items={proofDimensionOptions.map((option) => ({
+                    value: option.value,
+                    label: t(option.labelKey),
+                  }))}
+                  value={dimension}
+                  onValueChange={(next) => {
+                    if (!next) return;
+                    setDimension(next);
+                    // Choosing a grouping is a request to see it.
+                    setBreakdownOpen(true);
+                  }}
+                >
+                  <SelectTrigger id="proof-group-by" size="sm" className="w-44">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {proofDimensionOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {t(option.labelKey)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <CollapsibleContent>
+              <ProofBreakdown
+                dimension={t(breakdownLabelKey)}
+                items={breakdown}
+              />
+            </CollapsibleContent>
+          </Collapsible>
+        </ActivitySection>
       )}
 
-      <section className="grid gap-3 rounded-xl border border-border p-4">
-        <header className="grid gap-1">
-          <h3 className="text-base font-semibold">{t("proof.tableTitle")}</h3>
-        </header>
+      <ActivitySection title={t("proof.tableTitle")} flush>
         {records.length > 0 && desktop && (
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <Table className="w-full min-w-[52rem] text-sm">
-              <TableHeader>
-                <TableRow className="border-b border-border text-left text-xs text-muted-foreground">
-                  <TableHead className="px-3 py-2 font-medium">
-                    {t("proof.headers.started")}
-                  </TableHead>
-                  <TableHead className="px-3 py-2 font-medium">
-                    {t("proof.headers.screen")}
-                  </TableHead>
-                  <TableHead className="px-3 py-2 font-medium">
-                    {t("proof.headers.presentation")}
-                  </TableHead>
-                  <TableHead className="px-3 py-2 font-medium">
-                    {t("proof.headers.content")}
-                  </TableHead>
-                  <TableHead className="px-3 py-2 text-right font-medium">
-                    {t("proof.headers.duration")}
-                  </TableHead>
-                  <TableHead className="px-3 py-2 font-medium">
-                    {t("proof.headers.result")}
-                  </TableHead>
-                  <TableHead
-                    aria-label={t("proof.openDetails")}
-                    className="w-10"
-                  />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {records.map((item) => (
-                  <TableRow
-                    key={item.id}
-                    className="border-b border-border last:border-0 hover:bg-muted"
-                  >
-                    <TableCell className="px-3 py-2 whitespace-nowrap tabular-nums">
-                      <time>{formatWhen(item.startedAt)}</time>
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="grid gap-0.5">
-                        <Link
-                          to={`/screens/${item.screenId}?tab=activity`}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {item.screenName}
-                        </Link>
-                        <small className="text-xs text-muted-foreground">
-                          {item.groupName}
-                        </small>
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="grid gap-0.5">
-                        <strong className="font-medium">
-                          <ResourceLink
-                            type={item.presentationType}
-                            id={item.presentationId}
-                            label={
-                              item.presentationName ||
-                              item.presentationId ||
-                              "—"
-                            }
-                          />
-                        </strong>
-                        <small className="text-xs text-muted-foreground">
-                          {[
-                            item.presentationType,
-                            item.presentationRevision &&
-                              t("proof.revisionShort", {
-                                value: item.presentationRevision,
-                              }),
-                            item.trigger,
-                            item.scheduleId &&
-                              t("proof.scheduleShort", {
-                                value: item.scheduleId,
-                              }),
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </small>
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="grid gap-0.5">
-                        <strong className="font-medium">
-                          <ResourceLink
-                            type={item.contentType}
-                            id={item.contentId}
-                            label={
-                              item.contentName ||
-                              item.contentId ||
-                              t("shared.rootPresentation")
-                            }
-                          />
-                        </strong>
-                        <small className="text-xs text-muted-foreground">
-                          {item.contentType}
-                        </small>
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-right whitespace-nowrap tabular-nums">
-                      {item.actualDurationMs == null
-                        ? t("proof.inProgress")
-                        : formatDuration(item.actualDurationMs)}
-                    </TableCell>
-                    <TableCell className="px-3 py-2">
-                      <span className="flex flex-wrap items-center gap-1">
-                        <ResultBadge value={item.result} />
-                        <UnverifiedBadge record={item} />
-                      </span>
-                    </TableCell>
-                    <TableCell className="px-3 py-2 text-muted-foreground">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={t("proof.openRecordDetails", {
-                          screen: item.screenName,
-                        })}
-                        className="rounded-md p-1 hover:bg-muted hover:text-foreground"
-                        onClick={() => {
-                          setSelectedRecord(item);
-                          setDetailsOpen(true);
-                        }}
+          <ActivityTable className="min-w-[46rem]">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>{t("proof.headers.started")}</TableHead>
+                <TableHead>{t("proof.headers.screen")}</TableHead>
+                <TableHead>{t("proof.headers.presentation")}</TableHead>
+                <TableHead>{t("proof.headers.content")}</TableHead>
+                <TableHead className="text-end">
+                  {t("proof.headers.duration")}
+                </TableHead>
+                <TableHead>{t("proof.headers.result")}</TableHead>
+                <TableHead
+                  aria-label={t("proof.openDetails")}
+                  className="w-px p-0"
+                />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {records.map((item) => (
+                <TableRow key={item.id}>
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    <time>{formatWhen(item.startedAt)}</time>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="grid gap-0.5">
+                      <Link
+                        to={`/screens/${item.screenId}?tab=activity`}
+                        className="font-medium text-primary hover:underline"
                       >
-                        <ChevronRight size={17} aria-hidden="true" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                        {item.screenName}
+                      </Link>
+                      <small className="text-xs text-muted-foreground">
+                        {item.groupName}
+                      </small>
+                    </span>
+                  </TableCell>
+                  <TableCell className="min-w-48 whitespace-normal">
+                    <span className="grid gap-0.5">
+                      <strong className="font-medium">
+                        <ResourceLink
+                          type={item.presentationType}
+                          id={item.presentationId}
+                          label={
+                            item.presentationName || item.presentationId || "—"
+                          }
+                        />
+                      </strong>
+                      <small className="text-xs text-muted-foreground">
+                        {[
+                          item.presentationType,
+                          item.presentationRevision &&
+                            t("proof.revisionShort", {
+                              value: item.presentationRevision,
+                            }),
+                          item.trigger,
+                          item.scheduleId &&
+                            t("proof.scheduleShort", {
+                              value: item.scheduleId,
+                            }),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="grid gap-0.5">
+                      <strong className="font-medium">
+                        <ResourceLink
+                          type={item.contentType}
+                          id={item.contentId}
+                          label={
+                            item.contentName ||
+                            item.contentId ||
+                            t("shared.rootPresentation")
+                          }
+                        />
+                      </strong>
+                      <small className="text-xs text-muted-foreground">
+                        {item.contentType}
+                      </small>
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-end whitespace-nowrap tabular-nums">
+                    {item.actualDurationMs == null
+                      ? t("proof.inProgress")
+                      : formatDuration(item.actualDurationMs)}
+                  </TableCell>
+                  <TableCell className="whitespace-normal">
+                    <span className="flex flex-wrap items-center gap-1">
+                      <ResultBadge value={item.result} />
+                      <UnverifiedBadge record={item} />
+                    </span>
+                  </TableCell>
+                  <TableCell className="ps-0 text-muted-foreground">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t("proof.openRecordDetails", {
+                        screen: item.screenName,
+                      })}
+                      className="rounded-md p-1 hover:bg-muted hover:text-foreground"
+                      onClick={() => {
+                        setSelectedRecord(item);
+                        setDetailsOpen(true);
+                      }}
+                    >
+                      <ChevronRight size={17} aria-hidden="true" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </ActivityTable>
         )}
         {records.length > 0 && !desktop && (
-          <ul className="grid gap-2">
+          <ActivityList>
             {records.map((item) => (
-              <li
-                key={item.id}
-                className="grid gap-1.5 rounded-xl border border-border p-3 text-sm"
-              >
+              <li key={item.id} className="grid gap-1.5 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex flex-wrap items-center gap-1">
                     <ResultBadge value={item.result} />
@@ -519,7 +490,7 @@ export function ProofTab({
                 </div>
               </li>
             ))}
-          </ul>
+          </ActivityList>
         )}
         {!records.length && (
           <Empty>
@@ -576,7 +547,7 @@ export function ProofTab({
           pagination={pagination}
           nextCursor={query.data?.nextCursor}
         />
-      </section>
+      </ActivitySection>
 
       {selectedRecord && (
         <ProofDetailsDrawer
@@ -590,6 +561,100 @@ export function ProofTab({
         />
       )}
     </>
+  );
+}
+
+function ProofBreakdown({
+  dimension,
+  items,
+}: {
+  dimension: string;
+  items: ProofSummary["items"];
+}) {
+  const { t } = useTranslation("activity");
+  const desktop = useDesktopLayout();
+  const locale = useFormatLocale();
+  const rows = items.map((item) => ({
+    key: item.key,
+    label: item.label,
+    figures: [
+      {
+        label: t("proof.tiles.plays"),
+        value: item.records.toLocaleString(locale),
+      },
+      {
+        label: t("proof.tiles.playback"),
+        value: formatDuration(item.confirmedScreenPlaybackMs),
+      },
+      {
+        label: t("proof.tiles.exposure"),
+        value: formatDuration(item.contentExposureMs),
+      },
+      {
+        label: t("proof.tiles.completionRate"),
+        value: `${item.sessionCompletionPercent.toLocaleString(locale, { maximumFractionDigits: 0 })}%`,
+      },
+      {
+        label: t("proof.tiles.failed"),
+        value: item.failures.toLocaleString(locale),
+      },
+    ],
+  }));
+
+  if (!desktop)
+    return (
+      <ActivityList>
+        {rows.map((row) => (
+          <li key={row.key} className="grid gap-1.5 text-sm">
+            <strong className="font-medium [overflow-wrap:anywhere]">
+              {row.label}
+            </strong>
+            <dl className="grid gap-1 text-[13px]">
+              {row.figures.map((figure) => (
+                <div
+                  key={figure.label}
+                  className="flex items-baseline justify-between gap-3"
+                >
+                  <dt className="text-muted-foreground">{figure.label}</dt>
+                  <dd className="shrink-0 tabular-nums">{figure.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ActivityList>
+    );
+
+  return (
+    <ActivityTable>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>{dimension}</TableHead>
+          {rows[0]?.figures.map((figure) => (
+            <TableHead
+              key={figure.label}
+              className="text-end whitespace-normal"
+            >
+              {figure.label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.key}>
+            <TableCell className="font-medium whitespace-normal">
+              {row.label}
+            </TableCell>
+            {row.figures.map((figure) => (
+              <TableCell key={figure.label} className="text-end tabular-nums">
+                {figure.value}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </ActivityTable>
   );
 }
 
@@ -864,136 +929,113 @@ export function EventsTab({
         ...page,
         items: page.items.map(normalizeScreenEvent),
       })),
+    placeholderData: keepPreviousData,
     refetchInterval: 20_000,
   });
   if (query.isLoading) return <Loading />;
   if (query.error) return <ErrorNotice error={query.error} />;
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-4">
-      <header className="grid gap-1">
-        <h3 className="text-base font-semibold">{t("events.title")}</h3>
-        <p className="text-sm text-muted-foreground">
-          {t("events.description")}
-        </p>
-      </header>
+    <ActivitySection
+      title={t("events.title")}
+      description={t("events.description")}
+      flush
+    >
       {desktop ? (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <Table className="w-full min-w-[56rem] text-sm">
-            <TableHeader>
-              <TableRow className="border-b border-border text-left text-xs text-muted-foreground">
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.severity")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.time")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.screen")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.event")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.resource")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.result")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("events.headers.details")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data?.items?.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className="border-b border-border align-top last:border-0"
-                >
-                  <TableCell className="px-3 py-2">
-                    <ResultBadge value={item.severity} />
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <span className="grid gap-0.5">
-                      <time className="whitespace-nowrap tabular-nums">
-                        {formatWhen(item.timestamp)}
-                      </time>
-                      <small className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                        {t("events.receivedAt", {
-                          when: formatWhen(item.receivedAt),
-                        })}
-                      </small>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <span className="grid gap-0.5">
-                      <Link
-                        to={`/screens/${item.screenId}?tab=activity`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {item.screenName}
-                      </Link>
-                      <small className="text-xs text-muted-foreground">
-                        {item.groupName}
-                      </small>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
+        <ActivityTable className="min-w-[50rem]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>{t("events.headers.severity")}</TableHead>
+              <TableHead>{t("events.headers.time")}</TableHead>
+              <TableHead>{t("events.headers.screen")}</TableHead>
+              <TableHead>{t("events.headers.event")}</TableHead>
+              <TableHead>{t("events.headers.resource")}</TableHead>
+              <TableHead>{t("events.headers.result")}</TableHead>
+              <TableHead>{t("events.headers.details")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {query.data?.items?.map((item) => (
+              <TableRow key={item.id} className="align-top">
+                <TableCell className="whitespace-normal">
+                  <ResultBadge value={item.severity} />
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="grid gap-0.5">
+                    <time className="whitespace-nowrap tabular-nums">
+                      {formatWhen(item.timestamp)}
+                    </time>
+                    <small className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                      {t("events.receivedAt", {
+                        when: formatWhen(item.receivedAt),
+                      })}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="grid gap-0.5">
+                    <Link
+                      to={`/screens/${item.screenId}?tab=activity`}
+                      className="font-medium text-primary hover:underline"
+                    >
+                      {item.screenName}
+                    </Link>
+                    <small className="text-xs text-muted-foreground">
+                      {item.groupName}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="grid gap-0.5">
+                    <strong className="font-medium">
+                      {humanize(item.eventType)}
+                    </strong>
+                    <small className="text-xs text-muted-foreground">
+                      {t("events.sequence", {
+                        category: item.category,
+                        sequence: item.sequence ?? t("events.serverAssigned"),
+                      })}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  {item.relatedId ? (
                     <span className="grid gap-0.5">
                       <strong className="font-medium">
-                        {humanize(item.eventType)}
+                        <ResourceLink
+                          type={item.relatedType}
+                          id={item.relatedId}
+                          label={item.relatedId}
+                        />
                       </strong>
                       <small className="text-xs text-muted-foreground">
-                        {t("events.sequence", {
-                          category: item.category,
-                          sequence: item.sequence ?? t("events.serverAssigned"),
-                        })}
+                        {item.relatedType}
                       </small>
                     </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    {item.relatedId ? (
-                      <span className="grid gap-0.5">
-                        <strong className="font-medium">
-                          <ResourceLink
-                            type={item.relatedType}
-                            id={item.relatedId}
-                            label={item.relatedId}
-                          />
-                        </strong>
-                        <small className="text-xs text-muted-foreground">
-                          {item.relatedType}
-                        </small>
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <ResultBadge value={item.result} />
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <TechnicalDetails
-                      value={{
-                        failureCode: item.failureCode,
-                        failureMessage: item.failureMessage,
-                        manifestVersion: item.manifestVersion,
-                        ...item.details,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <ResultBadge value={item.result} />
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <TechnicalDetails
+                    value={{
+                      failureCode: item.failureCode,
+                      failureMessage: item.failureMessage,
+                      manifestVersion: item.manifestVersion,
+                      ...item.details,
+                    }}
+                  />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </ActivityTable>
       ) : (
-        <ul className="grid gap-2">
+        <ActivityList>
           {query.data?.items?.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1.5 rounded-xl border border-border p-3 text-sm"
-            >
+            <li key={item.id} className="grid gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <ResultBadge value={item.severity} />
                 <span className="grid justify-items-end gap-0.5">
@@ -1056,7 +1098,7 @@ export function EventsTab({
               </div>
             </li>
           ))}
-        </ul>
+        </ActivityList>
       )}
       {!query.data?.items?.length && (
         <Empty className="min-h-40 p-6">
@@ -1070,7 +1112,7 @@ export function EventsTab({
         pagination={pagination}
         nextCursor={query.data?.nextCursor}
       />
-    </section>
+    </ActivitySection>
   );
 }
 
@@ -1093,111 +1135,90 @@ export function AuditTab({
       listAuditActivity(
         Object.fromEntries(pageParams.entries()) as AuditFilters,
       ),
+    placeholderData: keepPreviousData,
   });
   if (query.isLoading) return <Loading />;
   if (query.error) return <ErrorNotice error={query.error} />;
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-4">
-      <header className="grid gap-1">
-        <h3 className="text-base font-semibold">{t("audit.title")}</h3>
-        <p className="text-sm text-muted-foreground">
-          {t("audit.description")}
-        </p>
-      </header>
+    <ActivitySection
+      title={t("audit.title")}
+      description={t("audit.description")}
+      flush
+    >
       {desktop ? (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <Table className="w-full min-w-[56rem] text-sm">
-            <TableHeader>
-              <TableRow className="border-b border-border text-left text-xs text-muted-foreground">
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.time")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.actor")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.action")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.resource")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.result")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.summary")}
-                </TableHead>
-                <TableHead className="px-3 py-2 font-medium">
-                  {t("audit.headers.details")}
-                </TableHead>
+        <ActivityTable className="min-w-[50rem]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>{t("audit.headers.time")}</TableHead>
+              <TableHead>{t("audit.headers.actor")}</TableHead>
+              <TableHead>{t("audit.headers.action")}</TableHead>
+              <TableHead>{t("audit.headers.resource")}</TableHead>
+              <TableHead>{t("audit.headers.result")}</TableHead>
+              <TableHead>{t("audit.headers.summary")}</TableHead>
+              <TableHead>{t("audit.headers.details")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {query.data?.items?.map((item) => (
+              <TableRow key={item.id} className="align-top">
+                <TableCell className="whitespace-nowrap tabular-nums">
+                  <time>{formatWhen(item.timestamp)}</time>
+                </TableCell>
+                <TableCell>
+                  <span className="grid gap-0.5">
+                    <strong className="font-medium">{item.actorName}</strong>
+                    <small className="text-xs text-muted-foreground">
+                      {item.actorUsername}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="grid gap-0.5">
+                    <strong className="font-medium">
+                      {humanize(item.action)}
+                    </strong>
+                    <small className="text-xs text-muted-foreground">
+                      {item.action}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <span className="grid gap-0.5">
+                    <strong className="font-medium">
+                      <ResourceLink
+                        type={item.resourceType}
+                        id={item.resourceId}
+                        label={item.resourceName || item.resourceId || "—"}
+                      />
+                    </strong>
+                    <small className="text-xs text-muted-foreground">
+                      {item.resourceType}
+                    </small>
+                  </span>
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <ResultBadge value={item.result} />
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  {item.summary}
+                </TableCell>
+                <TableCell className="whitespace-normal">
+                  <TechnicalDetails
+                    value={{
+                      requestId: item.requestId,
+                      ipAddress: item.ipAddress,
+                      ...item.metadata,
+                    }}
+                  />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {query.data?.items?.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className="border-b border-border align-top last:border-0"
-                >
-                  <TableCell className="px-3 py-2 whitespace-nowrap tabular-nums">
-                    <time>{formatWhen(item.timestamp)}</time>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <span className="grid gap-0.5">
-                      <strong className="font-medium">{item.actorName}</strong>
-                      <small className="text-xs text-muted-foreground">
-                        {item.actorUsername}
-                      </small>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <span className="grid gap-0.5">
-                      <strong className="font-medium">
-                        {humanize(item.action)}
-                      </strong>
-                      <small className="text-xs text-muted-foreground">
-                        {item.action}
-                      </small>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <span className="grid gap-0.5">
-                      <strong className="font-medium">
-                        <ResourceLink
-                          type={item.resourceType}
-                          id={item.resourceId}
-                          label={item.resourceName || item.resourceId || "—"}
-                        />
-                      </strong>
-                      <small className="text-xs text-muted-foreground">
-                        {item.resourceType}
-                      </small>
-                    </span>
-                  </TableCell>
-                  <TableCell className="px-3 py-2">
-                    <ResultBadge value={item.result} />
-                  </TableCell>
-                  <TableCell className="px-3 py-2">{item.summary}</TableCell>
-                  <TableCell className="px-3 py-2">
-                    <TechnicalDetails
-                      value={{
-                        requestId: item.requestId,
-                        ipAddress: item.ipAddress,
-                        ...item.metadata,
-                      }}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+            ))}
+          </TableBody>
+        </ActivityTable>
       ) : (
-        <ul className="grid gap-2">
+        <ActivityList>
           {query.data?.items?.map((item) => (
-            <li
-              key={item.id}
-              className="grid gap-1.5 rounded-xl border border-border p-3 text-sm"
-            >
+            <li key={item.id} className="grid gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <ResultBadge value={item.result} />
                 <time className="whitespace-nowrap tabular-nums">
@@ -1232,7 +1253,7 @@ export function AuditTab({
               />
             </li>
           ))}
-        </ul>
+        </ActivityList>
       )}
       {!query.data?.items?.length && (
         <Empty className="min-h-40 p-6">
@@ -1246,6 +1267,6 @@ export function AuditTab({
         pagination={pagination}
         nextCursor={query.data?.nextCursor}
       />
-    </section>
+    </ActivitySection>
   );
 }

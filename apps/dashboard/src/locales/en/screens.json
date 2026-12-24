@@ -1363,8 +1363,7 @@
     "snapshotsTitle": "Snapshot history",
     "snapshotsBody": "Previously captured frames reported by this player.",
     "noContent": "No content yet",
-    "unavailable": "Preview unavailable",
-    "openLayoutHint": "Open the layout to continue editing."
+    "unavailable": "Preview unavailable"
   },
   "scope": {
     "ownerNote": "Owner access applies to the entire fleet.",

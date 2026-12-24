@@ -12,7 +12,6 @@ import {
   EmptyTitle,
 } from "../components/ui/empty";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -21,6 +20,7 @@ import {
 } from "../components/ui/table";
 import { activityQueries } from "../data/activity";
 import { useFormatLocale } from "../i18n";
+import { ActivitySection, ActivityTable, MetricGrid } from "./ActivitySection";
 import {
   ErrorNotice,
   formatDuration,
@@ -65,39 +65,37 @@ export function VisitorsTab({
   const number = (value: number) => value.toLocaleString(locale);
   return (
     <>
-      <section
-        className="grid gap-3 rounded-xl border border-border p-4"
-        aria-label={t("visitors.title")}
+      <ActivitySection
+        title={t("visitors.title")}
+        description={t("visitors.description")}
       >
-        <header className="grid gap-1">
-          <h3 className="text-base font-semibold">{t("visitors.title")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t("visitors.description")}
-          </p>
-        </header>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <MetricGrid>
           <MetricTile
+            variant="plain"
             icon={Hand}
             label={t("visitors.sessions")}
             value={number(data.sessions)}
           />
           <MetricTile
+            variant="plain"
             icon={Clock3}
             label={t("visitors.averageDuration")}
             value={formatDuration(data.averageDurationMs)}
           />
           <MetricTile
+            variant="plain"
             icon={Files}
             label={t("visitors.averagePages")}
             value={number(data.averagePages)}
           />
           <MetricTile
+            variant="plain"
             icon={Pointer}
             label={t("visitors.actions")}
             value={number(data.actions)}
           />
-        </div>
-      </section>
+        </MetricGrid>
+      </ActivitySection>
       {data.topActions.length > 0 && (
         <Report
           title={t("visitors.topActions")}
@@ -174,34 +172,31 @@ function Report({
   textColumns?: number;
 }) {
   const align = (column: number) =>
-    column < textColumns ? "px-3 py-2" : "px-3 py-2 text-right tabular-nums";
+    column < textColumns ? "whitespace-normal" : "text-end tabular-nums";
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-4">
-      <h3 className="text-base font-semibold">{title}</h3>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <Table aria-label={title}>
-          <TableHeader>
-            <TableRow>
-              {headers.map((header, column) => (
-                <TableHead key={header} className={align(column)}>
-                  {header}
-                </TableHead>
+    <ActivitySection title={title} flush>
+      <ActivityTable aria-label={title}>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            {headers.map((header, column) => (
+              <TableHead key={header} className={align(column)}>
+                {header}
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {rows.map((row) => (
+            <TableRow key={row.key}>
+              {row.cells.map((cell, column) => (
+                <TableCell key={headers[column]} className={align(column)}>
+                  {cell}
+                </TableCell>
               ))}
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.key}>
-                {row.cells.map((cell, column) => (
-                  <TableCell key={headers[column]} className={align(column)}>
-                    {cell}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-    </section>
+          ))}
+        </TableBody>
+      </ActivityTable>
+    </ActivitySection>
   );
 }

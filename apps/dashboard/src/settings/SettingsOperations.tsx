@@ -2,11 +2,11 @@ import { useConfirm } from "../components/ConfirmDialog";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { Button } from "../components/ui/button";
 import { Field, FieldLabel } from "../components/ui/field";
-import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
 import { toast } from "../components/ui/toast";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Upload } from "lucide-react";
 import type { TFunction } from "i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, isSettingsExportDocument } from "../api/client";
@@ -296,6 +296,8 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
     screenPolicyCount: number;
   } | null>(null);
   const selection = useRef(0);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState("");
   const previewMutation = useMutation({
     mutationFn: (candidate: SettingsExportDocument) =>
       api.previewSettingsImport(candidate, auth.status?.csrfToken ?? ""),
@@ -327,6 +329,7 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
   const selectFile = async (input: HTMLInputElement) => {
     const token = ++selection.current;
     setDocument(undefined);
+    setFileName("");
     setPreview(null);
     previewMutation.reset();
     apply.reset();
@@ -348,6 +351,7 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
       return;
     }
     setDocument(parsed);
+    setFileName(file.name);
   };
   if (!owner)
     return (
@@ -396,18 +400,36 @@ export function ImportExportPanel({ owner }: { owner: boolean }) {
             <FieldLabel htmlFor="settings-import-file">
               {t("operations.importExport.fileLabel")}
             </FieldLabel>
-            <Input
+            <input
+              ref={fileInput}
               id="settings-import-file"
               type="file"
               accept="application/json"
+              hidden
               disabled={apply.isPending}
               onChange={(event) => void selectFile(event.currentTarget)}
             />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={apply.isPending}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Upload aria-hidden="true" />
+                {t("operations.importExport.chooseFile")}
+              </Button>
+              <span
+                className="min-w-0 wrap-anywhere text-sm text-muted-foreground"
+                role="status"
+              >
+                {fileName || t("operations.importExport.noFile")}
+              </span>
+            </div>
           </Field>
           <div>
             <Button
-              variant="ghost"
-
+              variant="outline"
               disabled={
                 !document || previewMutation.isPending || apply.isPending
               }

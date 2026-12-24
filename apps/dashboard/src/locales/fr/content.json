@@ -31,21 +31,13 @@
     "card": {
       "actionsFor": "Actions pour {{name}}",
       "archive": "Archiver",
-      "archiveAsset": "Archiver {{name}}",
       "duplicate": "Dupliquer",
-      "duplicateAsset": "Dupliquer {{name}}",
       "editAsset": "Modifier {{name}}",
-      "layoutUsage_one": " · Disposition {{count}}",
-      "layoutUsage_other": " · Dispositions {{count}}",
       "openMenu": "Ouvert",
-      "playlistUsage_one": "Liste de lecture {{count}}",
-      "playlistUsage_other": "Listes de lecture {{count}}",
       "restoreToLibrary": "Restaurer dans la bibliothèque",
       "selectAsset": "Sélectionnez {{name}}",
       "selectItem": "Sélectionnez",
-      "viewAsset": "Voir {{name}}",
-      "layoutUsage_many": " · Dispositions {{count}}",
-      "playlistUsage_many": "Listes de lecture {{count}}"
+      "viewAsset": "Voir {{name}}"
     },
     "deleteDialog": {
       "keepItem": "Conserver l'article",
@@ -86,7 +78,10 @@
       "organizationFailed": "Impossible de mettre à jour l'organisation des actifs.",
       "statusField": "Statut",
       "tags": "Balises",
-      "unfiled": "Non classé"
+      "unfiled": "Non classé",
+      "availability": "Disponibilité",
+      "fileInfo": "Détails du fichier",
+      "uploaded": "Importé"
     },
     "dialog": {
       "cannotUndo": "Cela ne peut pas être annulé."
@@ -97,7 +92,10 @@
       "chooseFiles": "Choisir des fichiers",
       "dropHint": "Faites glisser des images ou des vidéos ici, ou choisissez des fichiers pour commencer votre bibliothèque.",
       "libraryTitle": "Pas encore de média",
-      "uploadRoles": "Un propriétaire, un administrateur ou un éditeur peut télécharger des médias."
+      "uploadRoles": "Un propriétaire, un administrateur ou un éditeur peut télécharger des médias.",
+      "filteredTitle": "Aucun média correspondant",
+      "filteredDescription": "Essayez une autre recherche ou effacez les filtres.",
+      "clearSearchAndFilters": "Effacer la recherche et les filtres"
     },
     "errors": {
       "archiveFailed": "Impossible d'archiver l'élément.",
@@ -120,6 +118,16 @@
       "viewLabel": "Vue Bibliothèque",
       "viewLibrary": "Bibliothèque",
       "totalAssets_many": "Actifs {{count}}"
+    },
+    "list": {
+      "columns": {
+        "name": "Nom",
+        "type": "Type",
+        "size": "Taille",
+        "labels": "Organisation",
+        "updated": "Mis à jour",
+        "actions": "Actions"
+      }
     },
     "manage": {
       "collectionsTitle": "Collections",
@@ -314,7 +322,7 @@
     "dialog": {
       "addContent": "Ajouter du contenu",
       "chooseContent": "Choisir le contenu",
-      "chooseDescription": "Sélectionnez le contenu existant ou téléchargez des médias. Les applications sont gérées dans leur propre bibliothèque.",
+      "chooseDescription": "Choisissez dans votre bibliothèque ou importez des médias.",
       "closePicker": "Fermer le sélecteur de contenu",
       "createWidget": "Créer un widget"
     },
@@ -1198,6 +1206,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Rechercher un type",
+      "noMatches": "Aucun type ne correspond à votre recherche.",
+      "categories": {
+        "feeds": "Flux",
+        "structured": "Données et tableaux",
+        "information": "Information",
+        "live": "Informations en direct"
+      },
       "backAll": "Tous les fournisseurs",
       "connectDescription": "Choisissez d'où proviennent les données de ce contenu. Vous resterez dans cet éditeur.",
       "createTitle": "Créer une source de données {{label}}",
@@ -1314,8 +1330,7 @@
         "name": "Nom",
         "provider": "Fournisseur",
         "status": "Statut",
-        "updated": "Mis à jour",
-        "usedBy": "Utilisé par"
+        "updated": "Mis à jour"
       },
       "createButton": "Créer une source de données",
       "deleteDescription": "Widgets lisant cette source de données affichera son état vide. Cela ne peut pas être annulé.",
@@ -1329,11 +1344,21 @@
       "providerFilter": "Filtrer par fournisseur de source de données",
       "rowActions": "Actions pour {{name}}",
       "searchLabel": "Rechercher des sources de données",
-      "sortLabel": "Trier par mis à jour",
-      "subtitle": "Connexions réutilisables qui récupèrent, analysent et mettent en cache les données.",
       "title": "Sources de données",
-      "updatedButton": "Mis à jour",
-      "viewLink": "Voir"
+      "count_one": "{{count}} source de données",
+      "count_many": "{{count}} sources de données",
+      "count_other": "{{count}} sources de données",
+      "createShort": "Créer",
+      "toolbarLabel": "Commandes de la liste des sources de données",
+      "filteredEmptyTitle": "Aucune source de données correspondante",
+      "filteredEmptyHint": "Essayez une autre recherche ou un autre type.",
+      "clearFilters": "Effacer la recherche et les filtres",
+      "sort": {
+        "menuTitle": "Trier",
+        "updated": "Mises à jour récemment",
+        "oldest": "Mises à jour le moins récemment",
+        "buttonLabel": "Tri : {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "Norme IQA",

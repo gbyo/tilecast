@@ -1363,8 +1363,7 @@
     "snapshotsTitle": "Geschiedenis van momentopnamen",
     "snapshotsBody": "Eerder vastgelegde frames gerapporteerd door deze speler.",
     "noContent": "Nog geen inhoud",
-    "unavailable": "Voorbeeld niet beschikbaar",
-    "openLayoutHint": "Open de lay-out om door te gaan met bewerken."
+    "unavailable": "Voorbeeld niet beschikbaar"
   },
   "scope": {
     "ownerNote": "Eigenaarstoegang geldt voor het gehele wagenpark.",

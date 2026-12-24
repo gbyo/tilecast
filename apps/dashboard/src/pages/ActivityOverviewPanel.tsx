@@ -15,7 +15,6 @@ import {
 } from "../components/MetricTile";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import type { ResolvedTimeRange } from "../components/TimeRangePicker";
-import { Badge } from "../components/ui/badge";
 import {
   Empty,
   EmptyDescription,
@@ -23,6 +22,7 @@ import {
   EmptyTitle,
 } from "../components/ui/empty";
 import { FleetUptimePanel } from "../components/FleetUptimePanel";
+import { ActivityList, ActivitySection, MetricGrid } from "./ActivitySection";
 import {
   ErrorNotice,
   formatDay,
@@ -240,6 +240,7 @@ export function OverviewTab({
         : canViewScreenEvents;
     return (
       <MetricTile
+        variant="plain"
         key={spec.key}
         label={t(spec.labelKey)}
         value={spec.format ? spec.format(raw) : raw}
@@ -265,21 +266,17 @@ export function OverviewTab({
   return (
     <div className="grid gap-4">
       {fleet && (
-        <section
-          className="grid gap-3 rounded-xl border border-border p-4"
-          aria-label={t("overview.fleetLabel")}
+        <ActivitySection
+          title={t("overview.fleetTitle")}
+          description={t("overview.fleetDescription", {
+            measured: fleet.measured,
+          })}
+          label={t("overview.fleetLabel")}
         >
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("overview.fleetTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("overview.fleetDescription", { measured: fleet.measured })}
-            </p>
-          </header>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+          <MetricGrid className="sm:grid-cols-3 lg:grid-cols-5">
             {fleetStates.map((state) => (
               <MetricTile
+                variant="plain"
                 key={state.key}
                 icon={state.icon}
                 label={t(state.labelKey)}
@@ -295,22 +292,23 @@ export function OverviewTab({
                 }
               />
             ))}
-          </div>
-        </section>
+          </MetricGrid>
+        </ActivitySection>
       )}
 
       <NeedsAttentionPanel />
 
-      <FleetUptimePanel description={t("overview.uptimeDescription")} />
+      <FleetUptimePanel
+        title={t("overview.uptimeTitle")}
+        description={t("overview.uptimeDescription")}
+      />
 
-      <section className="grid gap-2" aria-label={t("overview.activityTotals")}>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <ActivitySection title={t("overview.activityTotals")}>
+        <MetricGrid>
           {primaryMetrics.map(tile)}
-        </div>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {secondaryMetrics.map(tile)}
-        </div>
-      </section>
+        </MetricGrid>
+      </ActivitySection>
 
       <CompliancePanel range={range} />
 
@@ -348,20 +346,18 @@ function ImportantTimeline({ items }: { items: Overview["timeline"] }) {
   }, [visible]);
 
   return (
-    <section className="grid gap-3 rounded-xl border border-border p-4">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <h3 className="text-base font-semibold">
-            {t("overview.timelineTitle")}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {t("overview.timelineDescription")}
-          </p>
-        </div>
-        {domains.length > 1 && (
+    <ActivitySection
+      title={t("overview.timelineTitle")}
+      description={t("overview.timelineDescription")}
+      flush
+      action={
+        domains.length > 1 && (
           <ToggleGroup
             aria-label={t("overview.timelineFilter")}
             multiple={false}
+            variant="outline"
+            size="sm"
+            spacing={0}
             value={[domain]}
             onValueChange={(next) => {
               if (next[0] !== undefined) setDomain(next[0]);
@@ -374,8 +370,9 @@ function ImportantTimeline({ items }: { items: Overview["timeline"] }) {
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
-        )}
-      </header>
+        )
+      }
+    >
       {visible.length === 0 ? (
         <Empty className="min-h-40 p-6">
           <EmptyHeader>
@@ -384,30 +381,35 @@ function ImportantTimeline({ items }: { items: Overview["timeline"] }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="grid gap-4">
-          {days.map((entries) => (
-            <section key={entries[0]!.id} className="grid gap-2">
-              <h4 className="text-sm font-semibold">
-                {formatDay(entries[0]!.timestamp)}
-              </h4>
-              <ol className="grid gap-2">
-                {entries.map((item) => (
-                  <li
-                    key={`${item.domain}-${item.id}`}
-                    className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-xl border border-border p-3 text-sm"
-                  >
-                    <time className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {formatWhen(item.timestamp)}
-                    </time>
-                    <Badge variant="secondary">{item.domain}</Badge>
-                    <p className="min-w-0 flex-1">{item.description}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          ))}
-        </div>
+        days.map((entries) => (
+          <section key={entries[0]!.id}>
+            <h3 className="border-t border-border bg-muted/40 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              {formatDay(entries[0]!.timestamp)}
+            </h3>
+            <ActivityList>
+              {entries.map((item) => (
+                <li
+                  key={`${item.domain}-${item.id}`}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm"
+                >
+                  <time className="w-28 shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {formatWhen(item.timestamp)}
+                  </time>
+                  <p className="min-w-0 flex-1 first-letter:uppercase">
+                    {/* The Server describes audit entries by action name. */}
+                    {item.domain === "audit"
+                      ? item.description.replaceAll("_", " ")
+                      : item.description}
+                  </p>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {humanize(item.domain)}
+                  </span>
+                </li>
+              ))}
+            </ActivityList>
+          </section>
+        ))
       )}
-    </section>
+    </ActivitySection>
   );
 }

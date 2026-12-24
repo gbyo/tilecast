@@ -5,7 +5,7 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Link } from "react-router";
 import { Check, Clock3, Copy, Inbox, Send, Undo2, X } from "lucide-react";
@@ -18,11 +18,12 @@ import type {
   SubmissionStatus,
 } from "../api/types";
 import { useAuth } from "../auth/AuthProvider";
-import { PageHeader } from "../components/PageHeader";
+import { Skeleton } from "../components/ui/skeleton";
+import { formatDateTime, ReviewViews } from "./ContentReviewPage";
 import { DateTimeInput } from "../components/date-picker";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -255,6 +256,8 @@ export function ContentSubmissionInboxPage() {
     schedulePublication.error ||
     cancelSchedule.error;
   const items = query.data?.items ?? [];
+  // A single state filter would repeat the same badge on every row.
+  const showStatus = filter === "";
   const rejectItem = items.find((item) => item.id === rejectId) ?? null;
   const busy =
     approve.isPending ||
@@ -275,51 +278,47 @@ export function ContentSubmissionInboxPage() {
               <div className="grid min-w-0 gap-0.5">
                 <Link
                   to={contentHref(item)}
-                  className="truncate font-medium text-primary hover:underline"
+                  className="truncate font-medium hover:underline"
                 >
-                  {item.contentName || item.contentType} ·{" "}
-                  {item.contentId.slice(0, 8)}
+                  {submissionName(t, item)}
                 </Link>
                 <span className="text-xs text-muted-foreground">
                   {submissionMeta(
                     t,
                     item,
-                    new Date(item.submittedAt).toLocaleString(formatLocale),
+                    formatDateTime(item.submittedAt, formatLocale),
                   )}
                 </span>
               </div>
             );
           },
         }),
+        ...(showStatus
+          ? [
+              columnHelper.display({
+                id: "status",
+                header: t("submissions.table.status"),
+                cell: ({ row }) => (
+                  <SubmissionBadge status={row.original.status} />
+                ),
+              }),
+            ]
+          : []),
         columnHelper.display({
-          id: "status",
-          header: t("submissions.table.status"),
-          cell: ({ row }) => <SubmissionBadge status={row.original.status} />,
-        }),
-        columnHelper.display({
-          id: "impact",
-          header: t("submissions.table.impact"),
-          cell: ({ row }) => {
-            const item = row.original;
-            return (
-              <span className="text-muted-foreground">
-                {t("submissions.itemImpact", {
-                  published:
-                    item.currentPublishedRevision ??
-                    t("submissions.detail.noRevision"),
-                  screens: item.affectedScreenCount,
-                  locations: item.affectedLocationCount,
-                })}
-              </span>
-            );
-          },
+          id: "screens",
+          header: t("submissions.table.screens"),
+          cell: ({ row }) => (
+            <span className="whitespace-nowrap tabular-nums">
+              {coverage(t, row.original)}
+            </span>
+          ),
         }),
         columnHelper.display({
           id: "review",
           header: "",
           cell: ({ row }) => (
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               onClick={() => {
                 setSelectedId(row.original.id);
@@ -332,7 +331,7 @@ export function ContentSubmissionInboxPage() {
           ),
         }),
       ]),
-    [formatLocale, t],
+    [formatLocale, showStatus, t],
   );
   const table = useTable({
     features,
@@ -343,41 +342,24 @@ export function ContentSubmissionInboxPage() {
 
   return (
     <section className="grid gap-4">
-      <PageHeader
-        title={t("submissions.title")}
-        description={t("submissions.description")}
-        actions={
-          <Link
-            className={buttonVariants({ variant: "secondary" })}
-            to="/content-review"
-          >
-            {t("submissions.openLegacyQueue")}
-          </Link>
-        }
-      />
+      <h1 className="sr-only">{t("submissions.title")}</h1>
+      <ReviewViews current="submissions" />
       {query.data && (
-        <Alert role="status">
-          <AlertDescription>
-            <Trans
-              i18nKey="submissions.policyNotice"
-              ns="review"
-              values={{
-                policy: query.data.policy,
-                selfApproval: t(
-                  query.data.allowSelfApproval
-                    ? "submissions.policy.selfApprovalAllowed"
-                    : "submissions.policy.selfApprovalDisabled",
-                ),
-                behavior: t(
-                  query.data.autoPublishOnApproval
-                    ? "submissions.policy.behaviorAuto"
-                    : "submissions.policy.behaviorManual",
-                ),
-              }}
-              components={{ strong: <strong /> }}
-            />
-          </AlertDescription>
-        </Alert>
+        <p role="status" className="text-sm text-muted-foreground">
+          {[
+            t(`submissions.policy.${query.data.policy}`),
+            t(
+              query.data.allowSelfApproval
+                ? "submissions.policy.selfApprovalAllowed"
+                : "submissions.policy.selfApprovalDisabled",
+            ),
+            t(
+              query.data.autoPublishOnApproval
+                ? "submissions.policy.behaviorAuto"
+                : "submissions.policy.behaviorManual",
+            ),
+          ].join(" ")}
+        </p>
       )}
       {phone ? (
         <Select
@@ -431,9 +413,14 @@ export function ContentSubmissionInboxPage() {
         </ToggleGroup>
       )}
       {query.isLoading ? (
-        <p className="text-sm text-muted-foreground">
-          {t("submissions.loading")}
-        </p>
+        <div
+          className="grid gap-2"
+          role="status"
+          aria-label={t("submissions.loading")}
+        >
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       ) : query.error ? (
         <Alert variant="destructive">
           <AlertTitle>{t("submissions.loadErrorTitle")}</AlertTitle>
@@ -468,33 +455,26 @@ export function ContentSubmissionInboxPage() {
                   <div className="min-w-0 flex-1">
                     <Link
                       to={contentHref(item)}
-                      className="block truncate font-medium text-primary hover:underline"
+                      className="block truncate font-medium hover:underline"
                     >
-                      {item.contentName || item.contentType} ·{" "}
-                      {item.contentId.slice(0, 8)}
+                      {submissionName(t, item)}
                     </Link>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {submissionMeta(
                         t,
                         item,
-                        new Date(item.submittedAt).toLocaleString(formatLocale),
+                        formatDateTime(item.submittedAt, formatLocale),
                       )}
                     </p>
                   </div>
-                  <SubmissionBadge status={item.status} />
+                  {showStatus && <SubmissionBadge status={item.status} />}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {t("submissions.itemImpact", {
-                    published:
-                      item.currentPublishedRevision ??
-                      t("submissions.detail.noRevision"),
-                    screens: item.affectedScreenCount,
-                    locations: item.affectedLocationCount,
-                  })}
+                  {coverage(t, item)}
                 </p>
                 <div className="flex justify-end">
                   <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     onClick={() => {
                       setSelectedId(item.id);
@@ -516,7 +496,7 @@ export function ContentSubmissionInboxPage() {
                     {group.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="bg-muted/40 text-xs text-muted-foreground"
+                        className="bg-muted/40 text-xs text-muted-foreground first:w-full"
                       >
                         {header.isPlaceholder ? null : (
                           <table.FlexRender header={header} />
@@ -530,7 +510,10 @@ export function ContentSubmissionInboxPage() {
                 {table.getRowModel().rows.map((row) => (
                   <TableRow key={row.id}>
                     {row.getAllCells().map((cell) => (
-                      <TableCell key={cell.id} className="px-2.5 py-2">
+                      <TableCell
+                        key={cell.id}
+                        className="px-2.5 py-2 last:text-end"
+                      >
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}
@@ -571,15 +554,12 @@ export function ContentSubmissionInboxPage() {
                   : "shrink-0 border-b"
               }
             >
-              <ReviewTitle>
-                {selected.contentName || selected.contentType} ·{" "}
-                {selected.contentId.slice(0, 8)}
-              </ReviewTitle>
+              <ReviewTitle>{submissionName(t, selected)}</ReviewTitle>
               <ReviewDescription>
                 {submissionMeta(
                   t,
                   selected,
-                  new Date(selected.submittedAt).toLocaleString(formatLocale),
+                  formatDateTime(selected.submittedAt, formatLocale),
                 )}
               </ReviewDescription>
               {phone && (
@@ -620,12 +600,7 @@ export function ContentSubmissionInboxPage() {
                   <dt className="text-muted-foreground">
                     {t("submissions.detail.impact")}
                   </dt>
-                  <dd>
-                    {t("submissions.detail.coverage", {
-                      screens: selected.affectedScreenCount,
-                      locations: selected.affectedLocationCount,
-                    })}
-                  </dd>
+                  <dd>{coverage(t, selected)}</dd>
                 </div>
                 {selected.newerWorkingDraft && (
                   <p className="text-sm text-muted-foreground">
@@ -809,7 +784,7 @@ export function ContentSubmissionInboxPage() {
           </Field>
           <DialogFooter>
             <Button
-              variant="ghost"
+              variant="outline"
               disabled={requestChanges.isPending}
               onClick={() => {
                 setRejectId(null);
@@ -894,6 +869,29 @@ function contentHref(item: ContentSubmission) {
       : `/campaigns/${item.contentId}`;
 }
 
+function contentTypeLabel(
+  t: TFunction<"review">,
+  item: ContentSubmission,
+): string {
+  return t(`submissions.contentType.${item.contentType}`);
+}
+
+function submissionName(
+  t: TFunction<"review">,
+  item: ContentSubmission,
+): string {
+  return item.contentName || contentTypeLabel(t, item);
+}
+
+function coverage(t: TFunction<"review">, item: ContentSubmission): string {
+  return t("submissions.coverageSummary", {
+    screens: t("submissions.screenCount", { count: item.affectedScreenCount }),
+    locations: t("submissions.locationCount", {
+      count: item.affectedLocationCount,
+    }),
+  });
+}
+
 function submissionMeta(
   t: TFunction<"review">,
   item: ContentSubmission,
@@ -901,12 +899,14 @@ function submissionMeta(
 ): string {
   if (item.submitterName) {
     return t("submissions.itemMetaWithSubmitter", {
+      type: contentTypeLabel(t, item),
       revision: item.workingRevision,
       submittedAt,
       submitter: item.submitterName,
     });
   }
   return t("submissions.itemMeta", {
+    type: contentTypeLabel(t, item),
     revision: item.workingRevision,
     submittedAt,
   });
@@ -915,12 +915,10 @@ function submissionMeta(
 function SubmissionBadge({ status }: { status: SubmissionStatus }) {
   const { t } = useTranslation("review");
   const variant =
-    status === "published"
-      ? "default"
-      : status === "publication_failed" || status === "changes_requested"
-        ? "destructive"
-        : status === "approved" || status === "scheduled"
-          ? "secondary"
-          : "outline";
+    status === "publication_failed" || status === "changes_requested"
+      ? "destructive"
+      : status === "approved" || status === "scheduled"
+        ? "secondary"
+        : "outline";
   return <Badge variant={variant}>{t(statusKeys[status])}</Badge>;
 }

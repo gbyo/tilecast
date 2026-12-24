@@ -5,7 +5,7 @@ import {
   LayoutGrid,
   List,
 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useCompactLayout } from "../../../hooks/use-compact-layout";
 import { DashboardSearch } from "../../DashboardListToolbar";
@@ -54,6 +54,8 @@ export type WidgetsToolbarProps = {
   onSortChange: (value: WidgetSort) => void;
   view: WidgetView;
   onViewChange: (value: WidgetView) => void;
+  /** A phone keeps the primary action beside Search. */
+  action?: ReactNode;
 };
 
 /**
@@ -73,6 +75,7 @@ export function WidgetsToolbar({
   onSortChange,
   view,
   onViewChange,
+  action,
 }: WidgetsToolbarProps) {
   const { t } = useTranslation("content");
   const compact = useCompactLayout();
@@ -85,16 +88,22 @@ export function WidgetsToolbar({
       role="group"
       aria-label={t("widgets.list.toolbar.groupLabel")}
     >
-      <div className="contents" onBlur={typedSearch.onBlur}>
+      <div
+        className={compact ? "flex basis-full gap-2" : "contents"}
+        onBlur={typedSearch.onBlur}
+      >
         <DashboardSearch
           value={typedSearch.value}
           onValueChange={typedSearch.onChange}
           label={t("widgets.list.search")}
           placeholder={t("widgets.list.search")}
           className={
-            compact ? "max-w-none basis-full" : "max-w-none min-w-40 basis-40"
+            compact
+              ? "min-w-0 max-w-none flex-1"
+              : "max-w-none min-w-40 basis-40"
           }
         />
+        {action}
       </div>
       <WidgetTypeCombobox
         provider={provider}

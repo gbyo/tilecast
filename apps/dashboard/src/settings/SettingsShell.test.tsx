@@ -3,10 +3,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { i18n } from "../i18n";
 import { SidebarProvider, useSidebar } from "../components/ui/sidebar";
-import { SettingsShell } from "./SettingsShell";
+import { SettingsIndex, SettingsShell } from "./SettingsShell";
 import {
   settingsNavigation,
   type SettingsSectionId,
@@ -33,20 +33,14 @@ function PrimarySidebarState() {
 function shellTree({
   active = "general",
   dirty = [],
-  onNavigate = () => true,
 }: {
   active?: SettingsSectionId;
   dirty?: SettingsSectionId[];
-  onNavigate?: (next: SettingsSectionId) => boolean;
 } = {}) {
   return (
     <MemoryRouter initialEntries={["/settings/general"]}>
       <SidebarProvider>
-        <SettingsShell
-          active={active}
-          dirty={new Set(dirty)}
-          onNavigate={onNavigate}
-        >
+        <SettingsShell active={active} dirty={new Set(dirty)}>
           <Location />
           <PrimarySidebarState />
         </SettingsShell>
@@ -59,7 +53,6 @@ function renderShell(
   opts: {
     active?: SettingsSectionId;
     dirty?: SettingsSectionId[];
-    onNavigate?: (next: SettingsSectionId) => boolean;
   } = {},
 ) {
   return render(shellTree(opts));
@@ -187,32 +180,15 @@ describe("SettingsShell navigation", () => {
     ).toHaveAccessibleDescription(badge);
   });
 
-  it("navigates immediately from a clean section", async () => {
-    const onNavigate = vi.fn(() => true);
-    renderShell({ onNavigate });
+  it("navigates to another section", async () => {
+    renderShell();
     const nav = sections();
     await expandGroup(nav, "Operations");
     await userEvent.click(
       within(nav).getByRole("link", { name: "Data retention" }),
     );
-    expect(onNavigate).toHaveBeenCalledWith("retention");
     expect(screen.getByLabelText("location")).toHaveTextContent(
       "/settings/operations/retention",
-    );
-  });
-
-  it("lets onNavigate hold navigation for a dirty section", async () => {
-    const onNavigate = vi.fn(() => false);
-    renderShell({ dirty: ["general"], onNavigate });
-    const nav = sections();
-    await expandGroup(nav, "Operations");
-    await userEvent.click(
-      within(nav).getByRole("link", { name: "Data retention" }),
-    );
-    expect(onNavigate).toHaveBeenCalledTimes(1);
-    expect(onNavigate).toHaveBeenCalledWith("retention");
-    expect(screen.getByLabelText("location")).toHaveTextContent(
-      "/settings/general",
     );
   });
 });
@@ -232,50 +208,59 @@ describe("SettingsShell secondary sidebar", () => {
   });
 });
 
-describe("SettingsShell mobile section picker", () => {
-  it("navigates through the localized sections sheet", async () => {
+describe("SettingsIndex", () => {
+  it("lists every section the account can see under its localized group", async () => {
     await i18n.changeLanguage("es");
-    const onNavigate = vi.fn(() => true);
-    renderShell({ dirty: ["users"], onNavigate });
-    const user = userEvent.setup();
-    const sections = i18n.t("settings:shell.sectionsLabel");
-    // Narrow screens open the section list from a button that names the
-    // current section; wide screens keep the list as a column.
-    const trigger = screen.getByRole("button", {
-      name: new RegExp(i18n.t("settings:nav.items.general")),
-    });
-    expect(trigger).toHaveTextContent(sections);
-    await user.click(trigger);
-    const sheet = within(await screen.findByRole("dialog", { name: sections }));
-    const users = sheet.getByRole("link", {
-      name: i18n.t("settings:nav.items.users"),
-    });
-    expect(users).toHaveAccessibleDescription(
-      i18n.t("settings:shell.unsavedBadge"),
+    render(
+      <MemoryRouter initialEntries={["/settings"]}>
+        <SettingsIndex dirty={new Set(["users"])} />
+        <Location />
+      </MemoryRouter>,
     );
-    // Only the current section's group starts open; Retention lives under
-    // Operations.
-    await user.click(
-      sheet.getByRole("button", {
-        name: new RegExp(i18n.t("settings:nav.groups.operations")),
+    const nav = screen.getByRole("navigation", {
+      name: i18n.t("settings:shell.sectionsLabel"),
+    });
+    for (const group of settingsNavigation) {
+      expect(
+        within(nav).getByRole("heading", {
+          name: i18n.t(`settings:${group.labelKey}`),
+        }),
+      ).toBeInTheDocument();
+    }
+    expect(within(nav).getAllByRole("link")).toHaveLength(
+      settingsNavigation.flatMap((group) => group.items).length,
+    );
+    expect(
+      within(nav).getByRole("link", {
+        name: new RegExp(i18n.t("settings:nav.items.users")),
       }),
-    );
-    await user.click(
-      await sheet.findByRole("link", {
+    ).toHaveTextContent(i18n.t("settings:shell.unsavedBadge"));
+    await userEvent.click(
+      within(nav).getByRole("link", {
         name: i18n.t("settings:nav.items.retention"),
       }),
     );
-    expect(onNavigate).toHaveBeenCalledWith("retention");
     expect(screen.getByLabelText("location")).toHaveTextContent(
       "/settings/operations/retention",
     );
+  });
+
+  it("omits groups and sections the account cannot open", () => {
+    mockAuthAs("viewer");
+    render(
+      <MemoryRouter>
+        <SettingsIndex dirty={new Set()} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole("link", { name: "Users" }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("SettingsShell workspace sections", () => {
   it("gives the Dependency Explorer the full width and a Sheet of sections", async () => {
-    const onNavigate = vi.fn(() => true);
-    renderShell({ active: "dependency-graph", onNavigate });
+    renderShell({ active: "dependency-graph" });
     expect(
       screen.getByRole("heading", { level: 1, name: "Dependency Explorer" }),
     ).toBeInTheDocument();
@@ -300,7 +285,6 @@ describe("SettingsShell workspace sections", () => {
     ).toHaveAttribute("aria-current", "page");
     await expandGroup(nav, "Operations");
     await user.click(within(nav).getByRole("link", { name: "Data retention" }));
-    expect(onNavigate).toHaveBeenCalledWith("retention");
     expect(screen.getByLabelText("location")).toHaveTextContent(
       "/settings/operations/retention",
     );

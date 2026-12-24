@@ -925,7 +925,7 @@ export function PlaylistEditorPage() {
           <SheetContent side="right" className="overflow-y-auto">
             <SheetHeader>
               <SheetTitle>{t("editor.historyTitle")}</SheetTitle>
-              <SheetDescription>
+              <SheetDescription className="sr-only">
                 {t("editor.historyDescription")}
               </SheetDescription>
             </SheetHeader>
@@ -949,7 +949,7 @@ export function PlaylistEditorPage() {
           <DrawerContent className="max-h-[calc(100dvh-2rem)]">
             <DrawerHeader>
               <DrawerTitle>{t("editor.historyTitle")}</DrawerTitle>
-              <DrawerDescription>
+              <DrawerDescription className="sr-only">
                 {t("editor.historyDescription")}
               </DrawerDescription>
               <DrawerClose className="self-end cursor-pointer rounded-md px-3 py-2 text-sm font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:min-h-11">

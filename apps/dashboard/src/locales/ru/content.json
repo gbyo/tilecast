@@ -34,19 +34,9 @@
     "card": {
       "actionsFor": "Действия для {{name}}",
       "archive": "Архивировать",
-      "archiveAsset": "Архивировать {{name}}",
       "duplicate": "Дублировать",
-      "duplicateAsset": "Дублировать {{name}}",
       "editAsset": "Изменить {{name}}",
-      "layoutUsage_few": " · {{count}} макета",
-      "layoutUsage_many": " · {{count}} макетов",
-      "layoutUsage_one": " · {{count}} макет",
-      "layoutUsage_other": " · {{count}} макета",
       "openMenu": "Открыть",
-      "playlistUsage_few": "{{count}} плейлиста",
-      "playlistUsage_many": "{{count}} плейлистов",
-      "playlistUsage_one": "{{count}} плейлист",
-      "playlistUsage_other": "{{count}} плейлиста",
       "restoreToLibrary": "Восстановить в библиотеку",
       "selectAsset": "Выбрать {{name}}",
       "selectItem": "Выбрать",
@@ -91,7 +81,10 @@
       "organizationFailed": "Не удалось обновить организацию ресурса.",
       "statusField": "Статус",
       "tags": "Метки",
-      "unfiled": "Без папки"
+      "unfiled": "Без папки",
+      "availability": "Доступность",
+      "fileInfo": "Сведения о файле",
+      "uploaded": "Загружен"
     },
     "dialog": {
       "cannotUndo": "Это действие нельзя отменить."
@@ -102,7 +95,10 @@
       "chooseFiles": "Выбрать файлы",
       "dropHint": "Перетащите изображения или видео сюда или выберите файлы, чтобы начать собирать библиотеку.",
       "libraryTitle": "Медиа пока нет",
-      "uploadRoles": "Владелец, администратор или редактор может загружать медиа."
+      "uploadRoles": "Владелец, администратор или редактор может загружать медиа.",
+      "filteredTitle": "Нет подходящих медиафайлов",
+      "filteredDescription": "Измените поисковый запрос или сбросьте фильтры.",
+      "clearSearchAndFilters": "Сбросить поиск и фильтры"
     },
     "errors": {
       "archiveFailed": "Не удалось архивировать элемент.",
@@ -127,6 +123,16 @@
       "viewArchive": "Архив",
       "viewLabel": "Вид библиотеки",
       "viewLibrary": "Библиотека"
+    },
+    "list": {
+      "columns": {
+        "name": "Название",
+        "type": "Тип",
+        "size": "Размер",
+        "labels": "Организация",
+        "updated": "Обновлён",
+        "actions": "Действия"
+      }
     },
     "manage": {
       "collectionsTitle": "Коллекции",
@@ -324,7 +330,7 @@
     "dialog": {
       "addContent": "Добавить контент",
       "chooseContent": "Выбрать контент",
-      "chooseDescription": "Выберите существующий контент или загрузите медиа. Приложения управляются в отдельной библиотеке.",
+      "chooseDescription": "Выберите из библиотеки или загрузите медиа.",
       "closePicker": "Закрыть выбор контента",
       "createWidget": "Создать виджет"
     },
@@ -1232,6 +1238,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "Поиск типов",
+      "noMatches": "Нет типов, соответствующих запросу.",
+      "categories": {
+        "feeds": "Ленты",
+        "structured": "Данные и таблицы",
+        "information": "Информация",
+        "live": "Оперативная информация"
+      },
       "backAll": "Все провайдеры",
       "connectDescription": "Выберите, откуда берутся данные этого содержимого. Вы останетесь в этом редакторе.",
       "createTitle": "Создать источник данных «{{label}}»",
@@ -1351,8 +1365,7 @@
         "name": "Название",
         "provider": "Провайдер",
         "status": "Статус",
-        "updated": "Обновлено",
-        "usedBy": "Используется"
+        "updated": "Обновлено"
       },
       "createButton": "Создать источник данных",
       "deleteDescription": "Виджеты, читающие этот источник данных, покажут своё пустое состояние. Это действие необратимо.",
@@ -1366,11 +1379,22 @@
       "providerFilter": "Фильтр по провайдеру источника данных",
       "rowActions": "Действия для {{name}}",
       "searchLabel": "Поиск источников данных",
-      "sortLabel": "Сортировать по обновлению",
-      "subtitle": "Общие подключения, которые получают, разбирают и кэшируют данные.",
       "title": "Источники данных",
-      "updatedButton": "Обновлено",
-      "viewLink": "Открыть"
+      "count_one": "{{count}} источник данных",
+      "count_few": "{{count}} источника данных",
+      "count_many": "{{count}} источников данных",
+      "count_other": "{{count}} источника данных",
+      "createShort": "Создать",
+      "toolbarLabel": "Управление списком источников данных",
+      "filteredEmptyTitle": "Подходящих источников данных нет",
+      "filteredEmptyHint": "Измените запрос или тип.",
+      "clearFilters": "Сбросить поиск и фильтры",
+      "sort": {
+        "menuTitle": "Сортировка",
+        "updated": "Недавно обновлённые",
+        "oldest": "Давно обновлённые",
+        "buttonLabel": "Сортировка: {{value}}"
+      }
     },
     "live": {
       "aqiStandard": "Стандарт AQI",

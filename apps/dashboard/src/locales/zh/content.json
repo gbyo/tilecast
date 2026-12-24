@@ -320,6 +320,14 @@
       "url": "URL"
     },
     "createFlow": {
+      "search": "搜索类型",
+      "noMatches": "没有与搜索匹配的类型。",
+      "categories": {
+        "feeds": "订阅源",
+        "structured": "数据和表格",
+        "information": "信息",
+        "live": "实时信息"
+      },
       "backAll": "所有提供方",
       "connectDescription": "选择此内容的数据来源。您将继续留在此编辑器中。",
       "createTitle": "创建 {{label}} 数据源",
@@ -430,8 +438,7 @@
         "name": "名称",
         "provider": "提供方",
         "status": "状态",
-        "updated": "更新时间",
-        "usedBy": "使用者"
+        "updated": "更新时间"
       },
       "createButton": "创建数据源",
       "deleteDescription": "读取此数据源的小组件将显示其空状态。此操作无法撤销。",
@@ -445,11 +452,19 @@
       "providerFilter": "按数据源提供方筛选",
       "rowActions": "{{name}} 的操作",
       "searchLabel": "搜索数据源",
-      "sortLabel": "按更新时间排序",
-      "subtitle": "获取、解析和缓存数据的可复用连接。",
       "title": "数据源",
-      "updatedButton": "更新时间",
-      "viewLink": "查看"
+      "count_other": "{{count}} 个数据源",
+      "createShort": "创建",
+      "toolbarLabel": "数据源列表控件",
+      "filteredEmptyTitle": "没有匹配的数据源",
+      "filteredEmptyHint": "请尝试其他搜索词或类型。",
+      "clearFilters": "清除搜索和筛选",
+      "sort": {
+        "menuTitle": "排序",
+        "updated": "最近更新",
+        "oldest": "最早更新",
+        "buttonLabel": "排序：{{value}}"
+      }
     },
     "loading": {
       "definition": "正在加载数据源定义..."
@@ -575,7 +590,7 @@
     "dialog": {
       "addContent": "添加内容",
       "chooseContent": "选择内容",
-      "chooseDescription": "选择现有内容或上传媒体。应用在其自己的库中管理。",
+      "chooseDescription": "从媒体库中选择或上传媒体。",
       "closePicker": "关闭内容选择器",
       "createWidget": "创建小组件"
     },
@@ -1394,13 +1409,9 @@
     "card": {
       "actionsFor": "{{name}} 的操作",
       "archive": "归档",
-      "archiveAsset": "归档 {{name}}",
       "duplicate": "复制",
-      "duplicateAsset": "复制 {{name}}",
       "editAsset": "编辑 {{name}}",
-      "layoutUsage_other": " · {{count}} 个布局",
       "openMenu": "打开",
-      "playlistUsage_other": "{{count}} 个播放列表",
       "restoreToLibrary": "恢复到库",
       "selectAsset": "选择 {{name}}",
       "selectItem": "选择",
@@ -1445,7 +1456,10 @@
       "organizationFailed": "无法更新资源整理信息。",
       "statusField": "状态",
       "tags": "标签",
-      "unfiled": "未归档"
+      "unfiled": "未归档",
+      "availability": "可用时间",
+      "fileInfo": "文件详情",
+      "uploaded": "上传时间"
     },
     "dialog": {
       "cannotUndo": "此操作无法撤销。"
@@ -1456,7 +1470,10 @@
       "chooseFiles": "选择文件",
       "dropHint": "将图片或视频拖到此处，或选择文件以开始创建库。",
       "libraryTitle": "尚无媒体",
-      "uploadRoles": "所有者、管理员或编辑者可以上传媒体。"
+      "uploadRoles": "所有者、管理员或编辑者可以上传媒体。",
+      "filteredTitle": "没有匹配的媒体",
+      "filteredDescription": "请尝试其他搜索，或清除筛选条件。",
+      "clearSearchAndFilters": "清除搜索和筛选条件"
     },
     "errors": {
       "archiveFailed": "无法归档资源。",
@@ -1475,6 +1492,16 @@
       "viewArchive": "归档",
       "viewLabel": "库视图",
       "viewLibrary": "库"
+    },
+    "list": {
+      "columns": {
+        "name": "名称",
+        "type": "类型",
+        "size": "大小",
+        "labels": "整理",
+        "updated": "更新时间",
+        "actions": "操作"
+      }
     },
     "manage": {
       "collectionsTitle": "集合",

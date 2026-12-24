@@ -275,18 +275,13 @@ export function BackupPanel({ owner }: { owner: boolean }) {
               <AlertDescription>{actionError.message}</AlertDescription>
             </Alert>
           )}
-        </section>
-        <section className="grid gap-3 rounded-xl border border-border p-4">
-          <header className="grid gap-1">
-            <h3 className="text-base font-semibold">
-              {t("backups.available")}
-            </h3>
+          {!!data?.backups.length && (
             <p className="text-sm text-muted-foreground">
               {t("backups.availableHint")}
             </p>
-          </header>
+          )}
           {!data?.backups.length ? (
-            <Empty>
+            <Empty className="border border-dashed">
               <EmptyHeader>
                 <EmptyTitle>{t("backups.empty")}</EmptyTitle>
                 <EmptyDescription>{t("backups.emptyHint")}</EmptyDescription>
@@ -303,7 +298,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     <ItemTitle className="break-all">
                       {archive.fileName}
                     </ItemTitle>
-                    <ItemDescription>
+                    <ItemDescription className="max-sm:line-clamp-none">
                       {formatDateTime(archive.createdAt, locale)} ·{" "}
                       {formatBytes(archive.sizeBytes, locale)} ·{" "}
                       {kindLabel(archive.kind)}
@@ -311,14 +306,12 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                     <ItemDescription className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant={
-                          archive.verification === "verified"
-                            ? "default"
+                          archive.verification === "failed"
+                            ? "destructive"
                             : "secondary"
                         }
                       >
-                        {archive.verification === "verified"
-                          ? t("backups.verified")
-                          : verificationLabel(archive.verification)}
+                        {verificationLabel(archive.verification)}
                       </Badge>
                       {t("backups.versionMeta", {
                         tilecastVersion: archive.tilecastVersion,
@@ -326,7 +319,7 @@ export function BackupPanel({ owner }: { owner: boolean }) {
                       })}
                     </ItemDescription>
                   </ItemContent>
-                  <ItemActions className="flex-wrap">
+                  <ItemActions className="flex-wrap max-sm:basis-full max-sm:justify-end">
                     <Button
                       variant="ghost"
                       disabled={busy}

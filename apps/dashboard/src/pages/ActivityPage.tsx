@@ -16,25 +16,16 @@ import {
   TabsList,
   TabsTrigger,
 } from "../components/ui/tabs";
-import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
 import { NativeDownloadLink } from "../native-host/NativeDownloadLink";
-import { Field, FieldLabel } from "../components/ui/field";
-import { Input } from "../components/ui/input";
 import {
   NativeSelect,
   NativeSelectOption,
 } from "../components/ui/native-select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "../components/ui/popover";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { Download, SlidersHorizontal } from "lucide-react";
+import { Download } from "lucide-react";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
 import { api } from "../api/client";
 import { useAuth } from "../auth/AuthProvider";
@@ -109,8 +100,8 @@ export function ActivityPage() {
     privileged || hasCapability(auth.status, "activity.audit");
   const tab = normalizeTab(searchParams.get("tab"), privileged, canViewAudit);
 
-  /** Exact-identifier filters, kept behind a disclosure but still chipped. */
-  const advancedProofFilters: FilterDefinition[] = advancedProofFilterKeys.map(
+  /** Exact-identifier filters, kept behind More filters but still chipped. */
+  const proofIdFilters: FilterDefinition[] = advancedProofFilterKeys.map(
     (key) => {
       const label = translateKnown(
         `activity:page.filters.advanced.${key}`,
@@ -121,7 +112,7 @@ export function ActivityPage() {
         kind: "text",
         label,
         placeholder: t("page.resourceId", { label }),
-        hidden: true,
+        advanced: true,
       };
     },
   );
@@ -170,17 +161,17 @@ export function ActivityPage() {
             ? t("page.filters.searchEvents")
             : t("page.filters.searchAudit"),
     };
-    const byScreen: FilterDefinition[] = [
+    const byScreen = [
       {
         key: "screen",
-        kind: "select",
+        kind: "select" as const,
         label: t("page.filters.screen"),
         allLabel: t("page.filters.allScreens"),
         options: optionsFrom(screens.data?.items),
       },
       {
         key: "group",
-        kind: "select",
+        kind: "select" as const,
         label: t("page.filters.group"),
         allLabel: t("page.filters.allGroups"),
         options: optionsFrom(groups.data?.items),
@@ -204,6 +195,7 @@ export function ActivityPage() {
           label: t("page.filters.sessionType"),
           allLabel: t("page.filters.allSessionTypes"),
           options: labelledOptions("sessionTypes", sessionTypeOptions),
+          advanced: true,
         },
         {
           key: "terminalReason",
@@ -211,8 +203,9 @@ export function ActivityPage() {
           label: t("page.filters.endedBecause"),
           allLabel: t("page.filters.anyReason"),
           options: labelledOptions("terminalReasons", terminalReasonOptions),
+          advanced: true,
         },
-        ...advancedProofFilters,
+        ...proofIdFilters,
       ];
     if (tab === "incidents")
       return [
@@ -242,13 +235,14 @@ export function ActivityPage() {
           allLabel: t("page.filters.allCategories"),
           options: labelledOptions("incidentTypes", incidentTypeOptions),
         },
-        ...byScreen,
+        ...byScreen.map((filter) => ({ ...filter, advanced: true })),
         {
           key: "location",
           kind: "select",
           label: t("page.filters.location"),
           allLabel: t("page.filters.allLocations"),
           options: optionsFrom(locations.data?.items),
+          advanced: true,
         },
         {
           key: "assignee",
@@ -256,12 +250,14 @@ export function ActivityPage() {
           label: t("page.filters.assignedTo"),
           allLabel: t("page.filters.anyone"),
           options: optionsFrom(users.data?.items),
+          advanced: true,
         },
         {
           key: "failureCode",
           kind: "text",
           label: t("page.filters.failureCode"),
           placeholder: t("page.filters.failureCode"),
+          advanced: true,
         },
         {
           // Which timestamp the date range applies to. Without this the range
@@ -271,12 +267,13 @@ export function ActivityPage() {
           label: t("page.filters.dateBasis"),
           allLabel: t("page.filters.ignoreRange"),
           options: labelledOptions("dateBases", incidentDateBasisOptions),
+          advanced: true,
         },
       ];
     if (tab === "events")
       return [
         search,
-        ...byScreen,
+        byScreen[0]!,
         {
           key: "category",
           kind: "select",
@@ -291,12 +288,14 @@ export function ActivityPage() {
           allLabel: t("page.filters.allSeverities"),
           options: plainOptions("severities", severityOptions),
         },
+        { ...byScreen[1]!, advanced: true },
         {
           key: "result",
           kind: "select",
           label: t("page.filters.result"),
           allLabel: t("page.filters.allResults"),
           options: plainOptions("results", resultOptions),
+          advanced: true,
         },
       ];
     return [
@@ -345,9 +344,6 @@ export function ActivityPage() {
   ]);
 
   const { values, set, clear } = useUrlFilters(definitions);
-  const activeAdvanced = advancedProofFilters.filter(
-    (filter) => values[filter.key],
-  );
   const hasActiveFilters = Object.values(values).some(Boolean);
 
   const exportHref =
@@ -402,7 +398,7 @@ export function ActivityPage() {
         title={t("page.title")}
         description={t("page.subtitle")}
         actions={
-          <>
+          <div className="flex flex-wrap items-end gap-2">
             <TimeRangePicker
               preset={preset}
               onPresetChange={(value) => setRange("range", value)}
@@ -424,7 +420,7 @@ export function ActivityPage() {
                 <Download aria-hidden="true" /> {t("page.exportCsv")}
               </NativeDownloadLink>
             )}
-          </>
+          </div>
         }
       />
 
@@ -474,79 +470,7 @@ export function ActivityPage() {
                 tab:
                   activityTabs.find((item) => item.value === tab)?.label ?? tab,
               })}
-            >
-              {tab === "proof" && (
-                <Popover>
-                  <PopoverTrigger
-                    render={<Button variant="outline" />}
-                    aria-label={
-                      activeAdvanced.length
-                        ? t("page.advancedFiltersActive", {
-                            active: activeAdvanced.length,
-                          })
-                        : t("page.advancedFilters")
-                    }
-                  >
-                    <SlidersHorizontal aria-hidden="true" />
-                    <span>{t("page.moreFilters")}</span>
-                    {activeAdvanced.length > 0 && (
-                      <Badge variant="secondary">{activeAdvanced.length}</Badge>
-                    )}
-                  </PopoverTrigger>
-                  <PopoverContent
-                    align="end"
-                    className="grid w-[min(20rem,calc(100vw-2rem))] gap-3 p-3"
-                    aria-label={t("page.advancedFilters")}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="grid gap-0.5">
-                        <strong className="text-sm">
-                          {t("page.advancedFilters")}
-                        </strong>
-                        <small className="text-xs text-muted-foreground">
-                          {t("page.advancedHint")}
-                        </small>
-                      </div>
-                      {activeAdvanced.length > 0 && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            for (const filter of advancedProofFilters)
-                              set(filter.key, "");
-                          }}
-                        >
-                          {t("page.clear")}
-                        </Button>
-                      )}
-                    </div>
-                    <div className="grid gap-2">
-                      {advancedProofFilters.map((filter) => (
-                        <Field key={filter.key} className="gap-1">
-                          <FieldLabel
-                            htmlFor={`proof-filter-${filter.key}`}
-                            className="text-xs font-medium"
-                          >
-                            {t("page.resourceId", { label: filter.label })}
-                          </FieldLabel>
-                          <Input
-                            id={`proof-filter-${filter.key}`}
-                            value={values[filter.key] ?? ""}
-                            onChange={(event) =>
-                              set(filter.key, event.target.value)
-                            }
-                            placeholder={t("page.resourceId", {
-                              label: filter.label,
-                            })}
-                          />
-                        </Field>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-              )}
-            </FilterBar>
+            />
           )}
 
           {tab === "overview" && (

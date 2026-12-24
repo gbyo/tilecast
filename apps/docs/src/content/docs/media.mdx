@@ -7,7 +7,7 @@ import Screenshot from "../../components/Screenshot.astro";
 import screenshot from "../../assets/screenshots/media-library.png";
 import darkScreenshot from "../../assets/screenshots/media-library-dark.png";
 
-Tilecast Studio's **Media** library stores images and videos for reuse in Playlists and Layouts. An upload must finish processing and show **Ready** before you can add it to a presentation.
+Tilecast Studio's **Media** library stores images and videos for reuse in Playlists and Layouts. An upload must finish processing before you can add it to a presentation.
 
 Website Apps also appear in the library under **Websites**. See [Add website content](../website-content/) to create one and check its network and offline limits.
 
@@ -22,7 +22,7 @@ Owners, Administrators, Editors, Contributors, and anyone whose [custom role](..
 1. Open **Content** > **Media**.
 2. Select **Upload assets**, or drag files into the library.
 3. Choose image or video files. The file picker accepts JPEG, PNG, WebP, and GIF images, plus MP4, MOV, WebM, and MKV video files.
-4. Wait for each item to reach **Ready**. Tilecast checks the file and prepares it for Player playback. Items that are still **Uploading**, **Inspecting**, or **Processing** aren't available to presentations.
+4. Wait for each item's status badge to disappear. Tilecast checks the file and prepares it for Player playback. Items that show **Waiting**, **Inspecting**, or **Processing** aren't available to presentations. An item that shows **Failed** needs another try.
 
 </Steps>
 
@@ -51,7 +51,7 @@ Uploading the same completed file again creates another Media asset. Tilecast st
 <Screenshot
   src={screenshot}
   darkSrc={darkScreenshot}
-  alt="Media library with Ready images including Booster Club, Homecoming, Lunch Menu, and Welcome Back, Falcons."
+  alt="Media library with images including Booster Club, Homecoming, Lunch Menu, and Welcome Back, Falcons."
 />
 
 ## Find assets
@@ -61,13 +61,17 @@ The toolbar above the library keeps the controls you use most in one row:
 - **Search media** finds assets as you type.
 - **All**, **Images**, and **Videos** limit the library to one kind of media.
 - The sort button orders the library by **Recently updated**, **Newest**, **Oldest**, or **Name**.
-- The grid and list buttons change how assets are shown.
+- The grid and list buttons change how assets are shown. The list adds columns for type, size, organization, and last update when there is room.
 
 Select **Filters** to narrow the library by **Status**, **Folder**, **Collection**, or **Tag**. Folders, Collections, and Tags are searchable, and you can pick one value for each. Active filters stay visible as chips under the toolbar. Select a chip to remove that filter, or select **Clear filters** to remove them all. Clearing filters doesn't change your search, media type, sort, or view.
 
 On a phone, **Filters** and **View options** share one row under the search field. **View options** holds the media type, sort, and grid or list choices.
 
 The same toolbar works in **Archive**.
+
+## Work with several assets
+
+Select an asset's checkbox to start a selection. The selection toolbar takes the place of **Organize** and **Upload assets**, and stays at the top as you scroll. From there you can organize or archive everything you selected. **Select loaded** adds every asset loaded so far, and so does the checkbox at the top of the list. Changing the search, filters, or sort clears the selection.
 
 ## Organize the library
 
@@ -80,6 +84,8 @@ Select an asset to edit its name, description, and organization. Each asset belo
 Create and manage Folders, Collections, and Tags from the **Organize** menu. Accounts limited to certain folders or tags don't see this menu, because it changes the structure the whole library shares. Changing or deleting one of these labels doesn't delete its assets. Deleting a Folder leaves its assets in the library as **Unfiled**; deleting a Tag removes that Tag from its assets.
 
 In an asset's details, set **Available from** to delay when it can be used. Set **Expires at** to stop the Player using it at the selected local date and time, including when the Player is offline. An expired item appears in **Archive**.
+
+**Save changes** applies to the name, description, and availability. Folder, tag, and collection changes save as soon as you make them.
 
 ## Archive or delete an asset
 

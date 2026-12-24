@@ -89,6 +89,7 @@ export function DisplayGroupTabs({
             <DisplayGroupOverview
               group={group}
               health={health}
+              inventory={inventory}
               manageable={manageable}
               onNavigate={selectTab}
               onAddScreens={() => {

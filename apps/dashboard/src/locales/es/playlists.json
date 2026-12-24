@@ -2,15 +2,16 @@
   "count": {
     "items_one": "{{count}} elemento",
     "items_many": "{{count}} de elementos",
-    "items_other": "{{count}} elementos"
+    "items_other": "{{count}} elementos",
+    "playlists_one": "{{count}} lista de reproducción",
+    "playlists_many": "{{count}} de listas de reproducción",
+    "playlists_other": "{{count}} listas de reproducción"
   },
   "units": {
     "secondsShort": "s"
   },
   "library": {
     "title": "Listas de reproducción",
-    "noDescription": "Sin descripción",
-    "subtitle": "Busca, previsualiza y organiza la reproducción a pantalla completa para tus pantallas.",
     "loadError": "No se pudieron cargar las listas de reproducción.",
     "create": "Crear lista de reproducción",
     "searchLabel": "Buscar listas de reproducción",
@@ -27,13 +28,8 @@
     "noMatchTitle": "Ninguna lista de reproducción coincide",
     "noMatchDescription": "Prueba con otra búsqueda o borra el filtro de listas de reproducción.",
     "clearFilters": "Borrar filtros",
-    "openPlaylist": "Abrir {{name}}",
-    "tagDrivenBadge": "Lista de reproducción por etiquetas",
-    "revision": "Revisión {{revision}}",
     "status": {
-      "empty": "Vacía",
-      "tag": "Por etiquetas",
-      "standard": "Estándar"
+      "tag": "Por etiquetas"
     },
     "filters": {
       "all": "Todas las listas de reproducción",
@@ -66,7 +62,13 @@
       "open": "Abrir lista",
       "duplicate": "Duplicar"
     },
-    "actionsFor": "Acciones para {{name}}"
+    "actionsFor": "Acciones para {{name}}",
+    "columns": {
+      "name": "Nombre",
+      "items": "Elementos",
+      "updated": "Actualizado",
+      "actions": "Acciones"
+    }
   },
   "preview": {
     "preparingWidget": "Preparando widget…",
@@ -370,7 +372,6 @@
     "emptyTagDescription": "Ningún multimedia listo coincide actualmente con las etiquetas de esta lista de reproducción.",
     "emptyManualDescription": "Agrega imágenes, videos, widgets o diseños listos para comenzar la reproducción.",
     "listLabel": "Línea de tiempo del contenido de la lista",
-    "totalDuration": "Duración total de la lista",
     "overrideBadge": "Excepción",
     "audioOn": "Audio activado",
     "audioOff": "Audio desactivado",
@@ -400,7 +401,6 @@
     "noRevisionsHint": "Las revisiones aparecerán aquí después de guardar la lista de reproducción.",
     "panelLabel": "Historial de revisiones de la lista",
     "revision": "Revisión {{revision}}",
-    "revisionCurrent": "Revisión {{revision}} (actual)",
     "revisionMeta": "{{date}} · {{items}}",
     "deletedSince_one": "{{count}} eliminado desde entonces",
     "deletedSince_many": "{{count}} de eliminados desde entonces",

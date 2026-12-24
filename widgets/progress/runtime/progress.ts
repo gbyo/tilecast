@@ -9,9 +9,9 @@
  * clamps to its drawable range. The Widget never branches on the source
  * provider and never divides by zero.
  *
- * Layout is container queries only. Bars fill horizontally and suit
- * strips; rings center the value; thermometers rise vertically. Small
- * zones keep the value and drop supporting text first.
+ * Bars fill horizontally and suit strips; a ring has the percentage in its
+ * center; a thermometer rises vertically. Every style shows the target, and
+ * the type shrinks until all of it fits.
  */
 import { css, html, nothing, svg, type TemplateResult } from "lit";
 import {
@@ -37,6 +37,7 @@ import {
   optionalBoolean,
   TilecastWidgetElement,
   emptyState,
+  FitController,
   toFiniteNumber,
   type NumericDisplayStyle,
   cssProps,
@@ -72,6 +73,7 @@ export interface ProgressConfig {
 
 export interface ProgressData {
   readonly current: number;
+  readonly target: number;
   readonly valueField: WidgetField | undefined;
   readonly labelValue: WidgetValue | null;
   readonly labelField: WidgetField | undefined;
@@ -83,6 +85,7 @@ export interface ProgressData {
 interface ProgressView {
   readonly label: string;
   readonly valueText: string;
+  readonly targetText: string;
   readonly percentText: string;
   readonly percent: number;
   readonly complete: boolean;
@@ -200,6 +203,7 @@ export function resolveProgressData(
   const percent = (current / target) * 100;
   return ready({
     current,
+    target,
     valueField: usable.fields[config.valueField],
     labelValue:
       config.labelField !== ""
@@ -263,121 +267,240 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
     css`
       .progress-wrap {
         position: absolute;
-        inset: 0;
+        inset: var(--tc-gutter);
+        min-width: 0;
+        min-height: 0;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        min-height: 0;
-        min-width: 0;
-        padding: var(--tc-gutter);
         overflow: hidden;
+        font-size: max(
+          10px,
+          calc(var(--tc-fit, 1) * clamp(13px, min(7.5cqh, 4.2cqw), 150px))
+        );
       }
       .progress-label {
-        font-size: clamp(11px, min(4.5cqh, 3.4cqw), 44px);
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        text-transform: uppercase;
-        color: var(--tc-color-fg-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        text-align: center;
+        font-size: 1.1em;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
       }
       .progress-main {
-        font-size: clamp(18px, min(10cqh, 8cqw), 180px);
+        font-size: 3.1em;
         font-weight: 700;
-        letter-spacing: -0.02em;
-        line-height: 1.15;
-        font-variant-numeric: tabular-nums;
-        text-align: center;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        font-variant-numeric: tabular-nums lining-nums;
+        letter-spacing: -0.04em;
+        line-height: 1.08;
+        /* The tracking pulls the last digit past the box. */
+        padding-right: 0.05em;
         white-space: nowrap;
       }
       .progress-sub {
-        font-size: clamp(11px, min(4cqh, 3cqw), 36px);
+        font-weight: 550;
+        font-variant-numeric: tabular-nums lining-nums;
+        line-height: 1.25;
         color: var(--tc-color-fg-muted);
-        text-align: center;
-        font-variant-numeric: tabular-nums;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+      }
+      .progress-done {
+        font-weight: 650;
+        line-height: 1.25;
+        color: var(--tc-color-accent);
+      }
+
+      .bar-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.8em;
+      }
+      .bar-top .progress-sub {
+        font-size: 1.6em;
+        letter-spacing: -0.02em;
       }
       .bar-track {
-        margin-top: min(2cqh, 2cqw);
-        height: clamp(10px, 4cqh, 40px);
-        border-radius: 999px;
-        background: var(--tc-color-surface);
+        flex: none;
+        height: 1.35em;
+        margin: 0.5em 0 0.45em;
+        border-radius: 99em;
+        background: var(--tc-color-surface-raised);
         overflow: hidden;
       }
       .bar-fill {
         height: 100%;
-        border-radius: 999px;
+        min-width: 1.35em;
+        border-radius: 99em;
         background: var(--tc-color-accent);
       }
-      .ring-wrap {
+      .bar-fill[data-zero] {
+        min-width: 0;
+      }
+      .bar-foot {
+        display: flex;
+        justify-content: space-between;
+        gap: 1em;
+      }
+      .bar-foot .progress-sub {
+        margin-left: auto;
+      }
+
+      .side-by-side {
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: min(3cqh, 3cqw);
+        gap: 1.7em;
         min-height: 0;
+      }
+      .progress-words {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.22em;
+      }
+      .ring {
+        position: relative;
+        flex: none;
+        width: 9.6em;
+        height: 9.6em;
       }
       .ring-svg {
-        height: min(46cqh, 60cqw, 420px);
-        aspect-ratio: 1;
-        flex: none;
+        display: block;
+        width: 100%;
+        height: 100%;
       }
       .ring-center {
-        font-size: clamp(14px, min(7cqh, 6cqw), 120px);
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-size: 1.9em;
         font-weight: 700;
-        font-variant-numeric: tabular-nums;
+        font-variant-numeric: tabular-nums lining-nums;
+        letter-spacing: -0.03em;
       }
-      .thermo-wrap {
-        display: flex;
-        align-items: stretch;
-        justify-content: center;
-        gap: min(4cqh, 4cqw);
-        min-height: 0;
-        flex: 1;
+
+      .thermo {
+        --bulb: 2.9em;
+        --tube: 1.5em;
+        position: relative;
+        flex: none;
+        width: calc(var(--bulb) + 1.1em);
+        height: 10.4em;
       }
       .thermo-tube {
-        width: clamp(14px, 5cqw, 48px);
-        border-radius: 999px;
-        background: var(--tc-color-surface);
-        position: relative;
+        position: absolute;
+        top: 0;
+        bottom: calc(var(--bulb) * 0.72);
+        left: calc((var(--bulb) - var(--tube)) / 2);
+        width: var(--tube);
+        border-radius: 99em 99em 0 0;
+        background: var(--tc-color-surface-raised);
         overflow: hidden;
-        align-self: stretch;
-        min-height: 60px;
       }
       .thermo-fill {
         position: absolute;
-        left: 0;
         right: 0;
         bottom: 0;
+        left: 0;
         background: var(--tc-color-accent);
       }
-      .thermo-side {
+      .thermo-bulb {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        width: var(--bulb);
+        height: var(--bulb);
+        border-radius: 50%;
+        background: var(--tc-color-accent);
+      }
+      .thermo-marks {
+        position: absolute;
+        top: 0;
+        bottom: calc(var(--bulb) * 0.72);
+        left: calc((var(--bulb) + var(--tube)) / 2 + 0.35em);
+        width: 0.7em;
         display: flex;
         flex-direction: column;
-        justify-content: center;
-        min-width: 0;
+        justify-content: space-between;
       }
-      @container tc-widget (max-height: 170px) {
-        .progress-label,
-        .progress-sub {
-          display: none;
+      .thermo-marks i {
+        height: max(2px, 0.09em);
+        border-radius: 1px;
+        background: var(--tc-color-fg-subtle);
+      }
+      .thermo-marks i:nth-child(even) {
+        width: 60%;
+      }
+
+      /* Tall: the drawing above the words. */
+      @container tc-widget (max-aspect-ratio: 1/1) {
+        .progress-wrap {
+          font-size: max(
+            10px,
+            calc(var(--tc-fit, 1) * clamp(13px, min(5.6cqh, 6.6cqw), 150px))
+          );
+        }
+        .side-by-side {
+          flex-direction: column;
+          gap: 1.2em;
+        }
+        .side-by-side .progress-words {
+          align-items: center;
+          text-align: center;
+        }
+      }
+      /* Wide strip: the words beside the bar. */
+      @container tc-widget (min-aspect-ratio: 3/1) {
+        .progress-wrap {
+          font-size: max(
+            10px,
+            calc(var(--tc-fit, 1) * clamp(11px, 17cqh, 120px))
+          );
+        }
+        .progress-wrap[data-style="bar"] {
+          flex-direction: row;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 1.6em;
+        }
+        .bar-side {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+        .bar-side .bar-track {
+          height: 1.7em;
+        }
+        .bar-top {
+          flex: none;
+        }
+        .progress-main {
+          font-size: 2.4em;
+        }
+        .ring {
+          width: 5em;
+          height: 5em;
+        }
+        .ring-center {
+          font-size: 1.15em;
+        }
+        .thermo {
+          height: 5em;
+          --bulb: 1.7em;
+          --tube: 0.8em;
         }
       }
       @container tc-widget (max-width: 240px) {
-        .progress-sub {
+        .bar-top .progress-sub {
           display: none;
-        }
-        .ring-wrap {
-          gap: min(2cqh, 2cqw);
         }
       }
     `,
   ];
+
+  private readonly fit = new FitController(this, {
+    target: () => this.renderRoot.querySelector<HTMLElement>(".progress-wrap"),
+    minimum: 0.3,
+  });
 
   protected override themeOverrides(config: ProgressConfig) {
     // The inspector calls this "Accent color": it recolors the bar,
@@ -410,13 +533,19 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
     const view = {
       label: display.label,
       valueText: display.valueText,
+      targetText: formatDisplayNumber(data.target, {
+        locale: this.context.locale,
+        style: this.config.format,
+        currency: data.valueField?.currency,
+        precision: this.config.precision,
+      }),
       percentText: display.percentText,
       percent: data.percent,
       complete: data.complete,
       completionText: this.config.completionText,
       style: data.style,
     };
-    return html`<div class="progress-wrap">
+    return html`<div class="progress-wrap" data-style=${view.style}>
       ${
         view.style === "ring"
           ? this.renderRing(view)
@@ -429,114 +558,121 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
 
   private renderBar(view: ProgressView): TemplateResult {
     const fill = Math.max(0, Math.min(100, view.percent));
-    return html`${
-        view.label
-          ? html`<div class="progress-label">${view.label}</div>`
-          : nothing
-      }
-      <div class="progress-main">${view.valueText}</div>
-      ${
-        view.percentText
-          ? html`<div class="progress-sub">${view.percentText}</div>`
-          : nothing
-      }
-      ${
-        view.complete && view.completionText
-          ? html`<div class="progress-sub">${view.completionText}</div>`
-          : nothing
-      }
-      <div
-        class="bar-track"
-        role="img"
-        aria-label=${`${view.valueText}, ${view.percentText}`}
-      >
-        <div class="bar-fill" style=${cssProps({ width: `${fill}%` })}></div>
-      </div>`;
-  }
-
-  private renderRing(view: ProgressView): TemplateResult {
-    const fill = Math.max(0, Math.min(100, view.percent));
-    const radius = 44;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference * (1 - fill / 100);
-    const label = `${view.valueText}${view.percentText ? `, ${view.percentText}` : ""}`;
-    return html`${
-        view.label
-          ? html`<div class="progress-label">${view.label}</div>`
-          : nothing
-      }
-      <div class="ring-wrap">
-        <svg
-          class="ring-svg"
-          viewBox="0 0 100 100"
-          role="img"
-          aria-label=${label}
-        >
-          <circle
-            cx="50"
-            cy="50"
-            r=${radius}
-            fill="none"
-            stroke="var(--tc-color-surface)"
-            stroke-width="10"
-          ></circle>
-          <circle
-            cx="50"
-            cy="50"
-            r=${radius}
-            fill="none"
-            stroke="var(--tc-color-accent)"
-            stroke-width="10"
-            stroke-linecap="round"
-            stroke-dasharray=${circumference.toFixed(2)}
-            stroke-dashoffset=${offset.toFixed(2)}
-            transform="rotate(-90 50 50)"
-          ></circle>
-        </svg>
-        <div>
-          <div class="ring-center">${view.valueText}</div>
-          ${
-            view.percentText
-              ? html`<div class="progress-sub">${view.percentText}</div>`
-              : nothing
-          }
-          ${
-            view.complete && view.completionText
-              ? html`<div class="progress-sub">${view.completionText}</div>`
-              : nothing
-          }
-        </div>
-      </div>`;
-  }
-
-  private renderThermometer(view: ProgressView): TemplateResult {
-    const fill = Math.max(0, Math.min(100, view.percent));
-    const label = `${view.valueText}${view.percentText ? `, ${view.percentText}` : ""}`;
-    return html`${
-        view.label
-          ? html`<div class="progress-label">${view.label}</div>`
-          : nothing
-      }
-      <div class="thermo-wrap">
-        <div class="thermo-tube" role="img" aria-label=${label}>
-          <div
-            class="thermo-fill"
-            style=${cssProps({ height: `${fill}%` })}
-          ></div>
-        </div>
-        <div class="thermo-side">
+    return html`<div>
+        ${
+          view.label
+            ? html`<div class="progress-label">${view.label}</div>`
+            : nothing
+        }
+        <div class="bar-top">
           <div class="progress-main">${view.valueText}</div>
           ${
             view.percentText
               ? html`<div class="progress-sub">${view.percentText}</div>`
               : nothing
           }
-          ${
-            view.complete && view.completionText
-              ? html`<div class="progress-sub">${view.completionText}</div>`
-              : nothing
-          }
+        </div>
+      </div>
+      <div class="bar-side">
+        <div class="bar-track" role="img" aria-label=${describe(view)}>
+          <div
+            class="bar-fill"
+            ?data-zero=${fill === 0}
+            style=${cssProps({ width: `${fill}%` })}
+          ></div>
+        </div>
+        <div class="bar-foot">
+          ${this.renderDone(view)}
+          <div class="progress-sub">${view.targetText}</div>
         </div>
       </div>`;
   }
+
+  private renderDone(view: ProgressView): TemplateResult | typeof nothing {
+    return view.complete && view.completionText
+      ? html`<div class="progress-done">${view.completionText}</div>`
+      : nothing;
+  }
+
+  /** The words beside a ring or a thermometer. */
+  private renderWords(view: ProgressView, percent: boolean): TemplateResult {
+    return html`<div class="progress-words">
+      ${
+        view.label
+          ? html`<div class="progress-label">${view.label}</div>`
+          : nothing
+      }
+      <div class="progress-main">${view.valueText}</div>
+      <div class="progress-sub">
+        /
+        ${view.targetText}${percent && view.percentText ? html` · ${view.percentText}` : nothing}
+      </div>
+      ${this.renderDone(view)}
+    </div>`;
+  }
+
+  private renderRing(view: ProgressView): TemplateResult {
+    const fill = Math.max(0, Math.min(100, view.percent));
+    const radius = 43;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - fill / 100);
+    return html`<div class="side-by-side">
+      <div class="ring">
+        <svg
+          class="ring-svg"
+          viewBox="0 0 100 100"
+          role="img"
+          aria-label=${describe(view)}
+        >
+          <circle
+            cx="50"
+            cy="50"
+            r=${radius}
+            fill="none"
+            stroke="var(--tc-color-surface-raised)"
+            stroke-width="13"
+          ></circle>
+          <circle
+            cx="50"
+            cy="50"
+            r=${radius}
+            fill="none"
+            stroke=${fill > 0 ? "var(--tc-color-accent)" : "none"}
+            stroke-width="13"
+            stroke-linecap="round"
+            stroke-dasharray=${circumference.toFixed(2)}
+            stroke-dashoffset=${offset.toFixed(2)}
+            transform="rotate(-90 50 50)"
+          ></circle>
+        </svg>
+        ${
+          view.percentText
+            ? html`<div class="ring-center">${view.percentText}</div>`
+            : nothing
+        }
+      </div>
+      ${this.renderWords(view, false)}
+    </div>`;
+  }
+
+  private renderThermometer(view: ProgressView): TemplateResult {
+    const fill = Math.max(0, Math.min(100, view.percent));
+    return html`<div class="side-by-side">
+      <div class="thermo" role="img" aria-label=${describe(view)}>
+        <div class="thermo-tube">
+          <div
+            class="thermo-fill"
+            style=${cssProps({ height: `${fill}%` })}
+          ></div>
+        </div>
+        <div class="thermo-bulb"></div>
+        <div class="thermo-marks"><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      ${this.renderWords(view, true)}
+    </div>`;
+  }
 }
+
+const describe = (view: ProgressView) =>
+  [view.valueText, view.targetText].join(" / ") +
+  (view.percentText ? `, ${view.percentText}` : "");

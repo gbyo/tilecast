@@ -48,7 +48,9 @@
   "filters": {
     "active": "Actieve filters",
     "remove": "Filter verwijderen {{label}}: {{value}}",
-    "title": "Filters"
+    "title": "Filters",
+    "more": "Meer filters",
+    "moreActive": "Meer filters, {{active}} actief"
   },
   "demo": {
     "stop": "Presentatie stoppen",

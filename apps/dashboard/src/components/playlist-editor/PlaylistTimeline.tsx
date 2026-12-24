@@ -36,7 +36,6 @@ import {
   assetStatusLabel,
   formatItemDuration,
   itemHasTransitionOverride,
-  playlistDurationLabel,
   playlistItemSummary,
   type PlaylistDropEdge,
   type PlaylistTransition,
@@ -99,23 +98,15 @@ export function PlaylistTimeline({
   return (
     <section
       aria-labelledby="playlist-timeline-title"
-      className="grid grid-cols-[minmax(0,1fr)] gap-2"
+      className="@container grid grid-cols-[minmax(0,1fr)] gap-2"
     >
-      <div className="sticky top-0 z-20 flex items-baseline justify-between gap-3 border-b bg-background pt-1 pb-2">
+      <div className="sticky top-0 z-20 border-b bg-background pt-1 pb-2">
         <h2
           id="playlist-timeline-title"
           className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {t("timeline.heading")}
         </h2>
-        {items.length > 0 && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t("count.items", { count: items.length })} ·{" "}
-            <span aria-label={t("timeline.totalDuration")}>
-              {playlistDurationLabel(items, t)}
-            </span>
-          </p>
-        )}
       </div>
 
       {items.length === 0 ? (
@@ -273,7 +264,7 @@ function PlaylistTimelineItem({
           variant={selected ? "muted" : "default"}
           data-selected={selected || undefined}
           data-playlist-item={item.id}
-          className={`relative flex-nowrap py-2 hover:bg-muted/50 has-[[data-slot=playlist-item-inspect]:focus-visible]:border-ring has-[[data-slot=playlist-item-inspect]:focus-visible]:ring-[3px] has-[[data-slot=playlist-item-inspect]:focus-visible]:ring-ring/50 data-selected:border-border ${dragged ? "opacity-50" : ""} ${dropEdge === "before" ? "before:pointer-events-none before:absolute before:inset-x-2 before:top-0 before:z-20 before:h-0.5 before:rounded-full before:bg-primary" : ""} ${dropEdge === "after" ? "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:z-20 after:h-0.5 after:rounded-full after:bg-primary" : ""}`}
+          className={`relative flex-nowrap py-2 max-sm:gap-2 max-sm:px-0 hover:bg-muted/50 has-[[data-slot=playlist-item-inspect]:focus-visible]:border-ring has-[[data-slot=playlist-item-inspect]:focus-visible]:ring-[3px] has-[[data-slot=playlist-item-inspect]:focus-visible]:ring-ring/50 data-selected:border-border ${dragged ? "opacity-50" : ""} ${dropEdge === "before" ? "before:pointer-events-none before:absolute before:inset-x-2 before:top-0 before:z-20 before:h-0.5 before:rounded-full before:bg-primary" : ""} ${dropEdge === "after" ? "after:pointer-events-none after:absolute after:inset-x-2 after:bottom-0 after:z-20 after:h-0.5 after:rounded-full after:bg-primary" : ""}`}
           onDragOver={(event) => {
             if (!canManage || dragged) return;
             event.preventDefault();
@@ -290,7 +281,7 @@ function PlaylistTimelineItem({
         />
       }
     >
-      <div className="relative z-10 flex w-12 shrink-0 items-center gap-0.5 text-muted-foreground">
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5 text-muted-foreground">
         {canManage ? (
           <Button
             type="button"
@@ -317,45 +308,52 @@ function PlaylistTimelineItem({
         ) : (
           <span className="size-6" aria-hidden="true" />
         )}
-        <span className="text-xs tabular-nums" aria-hidden="true">
+        <span className="w-5 text-xs tabular-nums" aria-hidden="true">
           {String(index + 1).padStart(2, "0")}
         </span>
       </div>
 
       <TimelineMedia item={item} />
 
-      <ItemContent className="min-w-0 gap-0.5">
-        <ItemTitle className="w-full min-w-0">
-          {/* The inspect control stretches over the whole row, so any click on
-                the row selects it while the handle and menu stay above it. */}
-          <button
-            type="button"
-            data-slot="playlist-item-inspect"
-            className="truncate text-left outline-none after:absolute after:inset-0 after:rounded-md"
-            aria-label={t("timeline.inspectAction", { name: item.assetName })}
-            aria-pressed={selected}
-            onClick={() => onAction("inspect")}
-          >
-            {item.assetName}
-          </button>
-        </ItemTitle>
-        <ItemDescription className="truncate text-xs">
-          {playlistItemSummary(item, t)}
-        </ItemDescription>
-      </ItemContent>
+      {/* Narrow rows stack the duration and badges under the title, so the
+          title keeps the width. */}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 @lg:flex-row @lg:items-center @lg:gap-3">
+        <ItemContent className="min-w-0 gap-0.5">
+          <ItemTitle className="line-clamp-2 w-full min-w-0 wrap-anywhere @lg:line-clamp-1">
+            {/* The inspect control stretches over the whole row, so any click on
+                  the row selects it while the handle and menu stay above it. */}
+            <button
+              type="button"
+              data-slot="playlist-item-inspect"
+              className="min-h-0! min-w-0! text-left outline-none after:absolute after:inset-0 after:rounded-md @lg:max-w-full @lg:truncate"
+              aria-label={t("timeline.inspectAction", { name: item.assetName })}
+              aria-pressed={selected}
+              onClick={() => onAction("inspect")}
+            >
+              {item.assetName}
+            </button>
+          </ItemTitle>
+          <ItemDescription className="truncate text-xs">
+            {playlistItemSummary(item, t)}
+          </ItemDescription>
+        </ItemContent>
 
-      <ItemActions className="relative z-10 gap-1.5">
-        {override && (
-          <Badge variant="outline">{t("timeline.overrideBadge")}</Badge>
-        )}
-        {unavailable && (
-          <Badge variant="destructive">
-            {assetStatusLabel(item.assetStatus, t)}
-          </Badge>
-        )}
-        <span className="min-w-12 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-          {formatItemDuration(item, t)}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {override && (
+            <Badge variant="outline">{t("timeline.overrideBadge")}</Badge>
+          )}
+          {unavailable && (
+            <Badge variant="destructive">
+              {assetStatusLabel(item.assetStatus, t)}
+            </Badge>
+          )}
+          <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums @lg:min-w-12 @lg:text-right">
+            {formatItemDuration(item, t)}
+          </span>
+        </div>
+      </div>
+
+      <ItemActions className="relative z-10">
         <ActionMenuButton
           label={t("timeline.actionsFor", { name: item.assetName })}
           actions={menuActions}

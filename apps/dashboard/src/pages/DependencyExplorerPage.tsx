@@ -65,6 +65,7 @@ import {
 } from "../dependency-graph/graphModel";
 import { typePresentation } from "../dependency-graph/resourceTypes";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
+import { usePhoneLayout } from "../hooks/use-phone-layout";
 
 const emptyGraph: DependencyGraph = { nodes: [], edges: [] };
 const noKeys: ReadonlySet<string> = new Set();
@@ -146,6 +147,9 @@ export function DependencyExplorerPage() {
           : undefined;
 
   const desktop = useDesktopLayout();
+  // The overview graph cannot fit a phone at a readable size, so a phone
+  // lists the same resource types until a resource is the root.
+  const listOnly = usePhoneLayout() && !root;
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const nodeHref = useCallback(
@@ -236,6 +240,7 @@ export function DependencyExplorerPage() {
       nodeHref={nodeHref}
       typeHref={typeHref}
       onExpandGroup={expandGroup}
+      withoutGraph={listOnly}
     />
   );
   const canvas = (
@@ -296,7 +301,7 @@ export function DependencyExplorerPage() {
         focused={Boolean(root)}
         direction={direction}
         depth={depth}
-        view={view}
+        view={listOnly ? undefined : view}
         onSelectResource={(node) => go(nodeHref(nodeKey(node.type, node.id)))}
         onDirectionChange={(next) =>
           go({ search: explorerSearch({ node: root, direction: next, depth }) })
@@ -304,7 +309,9 @@ export function DependencyExplorerPage() {
         onDepthChange={(next) =>
           go({ search: explorerSearch({ node: root, direction, depth: next }) })
         }
-        onOpenDetails={desktop ? undefined : () => setSheetOpen(true)}
+        onOpenDetails={
+          desktop || listOnly ? undefined : () => setSheetOpen(true)
+        }
       />
       {desktop ? (
         // The panel group sizes itself to its parent with an inline style.
@@ -339,6 +346,13 @@ export function DependencyExplorerPage() {
             </ResizablePanel>
           </ResizablePanelGroup>
         </div>
+      ) : listOnly ? (
+        <aside
+          aria-label={t("graph.inspector.label")}
+          className="min-w-0 rounded-lg border border-border"
+        >
+          {inspector}
+        </aside>
       ) : (
         <>
           <div

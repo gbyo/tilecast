@@ -163,7 +163,7 @@ describe("Data Source card actions", () => {
         {
           id: "acme.fleet.screens",
           role: "data_source",
-          label: "Screen status",
+          label: "Screens",
           group: "Fleet",
           description: "Screens.",
           capabilities: {},
@@ -330,13 +330,11 @@ describe("Data Source card actions", () => {
       ).toBe(true),
     );
     expect(
-      await screen.findByRole("button", {
-        name: "Remove filter Filter by Data Source provider: RSS",
-      }),
-    ).toBeInTheDocument();
+      screen.getByRole("combobox", { name: "Filter by Data Source provider" }),
+    ).toHaveTextContent("RSS");
   });
 
-  it("keeps the Updated sort action on the filter bar", async () => {
+  it("offers both update orders", async () => {
     vi.spyOn(api, "listDataSourcesPage").mockResolvedValue({
       items: [],
       total: 0,
@@ -367,9 +365,26 @@ describe("Data Source card actions", () => {
     );
     const user = userEvent.setup();
 
-    const sort = await screen.findByRole("button", { name: "Sort by updated" });
-    const pressed = sort.getAttribute("aria-pressed");
-    await user.click(sort);
-    expect(sort.getAttribute("aria-pressed")).not.toBe(pressed);
+    await user.click(
+      await screen.findByRole("button", { name: "Sort: Recently updated" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitemradio", {
+        name: "Least recently updated",
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Sort: Least recently updated",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("names a plugin feed by its plugin, not its identifier", async () => {
+    renderPage();
+    expect(
+      await (await desktop()).findByText("Fleet: Screens"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/acme\.fleet/i)).toBeNull();
   });
 });

@@ -479,7 +479,7 @@ function DetailsFooter({
         )}
         <Button
           type="submit"
-          className="ms-auto h-auto min-h-8 whitespace-normal"
+          className="ms-auto h-auto min-h-8 whitespace-normal max-sm:flex-1"
           disabled={submitting}
         >
           {submitLabel}

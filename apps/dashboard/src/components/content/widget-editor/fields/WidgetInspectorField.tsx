@@ -565,6 +565,7 @@ function TimezoneControl({
     >
       <ComboboxInput
         {...aria}
+        className="[&_input]:text-ellipsis"
         placeholder={t("widgets.editor.fields.searchZones")}
       />
       <ComboboxContent>

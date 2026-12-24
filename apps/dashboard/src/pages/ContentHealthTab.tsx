@@ -21,6 +21,7 @@ import {
   ItemGroup,
   ItemTitle,
 } from "../components/ui/item";
+import { ActivitySection } from "./ActivitySection";
 import { Skeleton } from "../components/ui/skeleton";
 
 // Content health answers a question the rest of Activity cannot: why does that
@@ -95,20 +96,16 @@ export function ContentHealthTab() {
     );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       {data.emptyPlaylists.length > 0 && (
-        <section className="grid gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-sm font-semibold">
-              {t("contentHealth.emptyPlaylistsTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("contentHealth.emptyPlaylistsHint")}
-            </p>
-          </div>
-          <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
+        <ActivitySection
+          title={t("contentHealth.emptyPlaylistsTitle")}
+          description={t("contentHealth.emptyPlaylistsHint")}
+          flush
+        >
+          <ItemGroup className="gap-0 divide-y divide-border border-t border-border">
             {data.emptyPlaylists.map((playlist) => (
-              <Item key={playlist.id} size="sm" className="rounded-none px-0">
+              <Item key={playlist.id} size="sm" className="rounded-none px-3">
                 <ItemContent>
                   <ItemTitle>
                     <Link to={`/playlists/${playlist.id}`}>
@@ -129,26 +126,22 @@ export function ContentHealthTab() {
               </Item>
             ))}
           </ItemGroup>
-        </section>
+        </ActivitySection>
       )}
 
       {data.staleSources.length > 0 && (
-        <section className="grid gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-sm font-semibold">
-              {t("contentHealth.staleTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("contentHealth.staleHint", {
-                hours: t("contentHealth.hoursAfter", {
-                  count: data.thresholds.staleSourceHours,
-                }),
-              })}
-            </p>
-          </div>
-          <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
+        <ActivitySection
+          title={t("contentHealth.staleTitle")}
+          description={t("contentHealth.staleHint", {
+            hours: t("contentHealth.hoursAfter", {
+              count: data.thresholds.staleSourceHours,
+            }),
+          })}
+          flush
+        >
+          <ItemGroup className="gap-0 divide-y divide-border border-t border-border">
             {data.staleSources.map((source) => (
-              <Item key={source.id} size="sm" className="rounded-none px-0">
+              <Item key={source.id} size="sm" className="rounded-none px-3">
                 <ItemContent>
                   <ItemTitle>
                     <Link to={`/content/data-sources/${source.id}`}>
@@ -174,22 +167,18 @@ export function ContentHealthTab() {
               </Item>
             ))}
           </ItemGroup>
-        </section>
+        </ActivitySection>
       )}
 
       {data.expiringAssets.length > 0 && (
-        <section className="grid gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-sm font-semibold">
-              {t("contentHealth.expiringTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("contentHealth.expiringHint")}
-            </p>
-          </div>
-          <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
+        <ActivitySection
+          title={t("contentHealth.expiringTitle")}
+          description={t("contentHealth.expiringHint")}
+          flush
+        >
+          <ItemGroup className="gap-0 divide-y divide-border border-t border-border">
             {data.expiringAssets.map((asset) => (
-              <Item key={asset.id} size="sm" className="rounded-none px-0">
+              <Item key={asset.id} size="sm" className="rounded-none px-3">
                 <ItemContent>
                   <ItemTitle>{asset.name}</ItemTitle>
                   <ItemDescription>
@@ -210,22 +199,18 @@ export function ContentHealthTab() {
               </Item>
             ))}
           </ItemGroup>
-        </section>
+        </ActivitySection>
       )}
 
       {data.unassignedScreens.length > 0 && (
-        <section className="grid gap-3">
-          <div className="grid gap-1">
-            <h3 className="text-sm font-semibold">
-              {t("contentHealth.unassignedTitle")}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t("contentHealth.unassignedHint")}
-            </p>
-          </div>
-          <ItemGroup className="gap-0 divide-y divide-border border-y border-border">
+        <ActivitySection
+          title={t("contentHealth.unassignedTitle")}
+          description={t("contentHealth.unassignedHint")}
+          flush
+        >
+          <ItemGroup className="gap-0 divide-y divide-border border-t border-border">
             {data.unassignedScreens.map((screen) => (
-              <Item key={screen.id} size="sm" className="rounded-none px-0">
+              <Item key={screen.id} size="sm" className="rounded-none px-3">
                 <ItemContent>
                   <ItemTitle>
                     <Link to={`/screens/${screen.id}`}>{screen.name}</Link>
@@ -240,7 +225,7 @@ export function ContentHealthTab() {
               </Item>
             ))}
           </ItemGroup>
-        </section>
+        </ActivitySection>
       )}
     </div>
   );
