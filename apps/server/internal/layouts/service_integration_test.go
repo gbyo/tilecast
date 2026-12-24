@@ -341,6 +341,23 @@ func TestLayoutDataSourceBindingAndPlacementRules(t *testing.T) {
 	if _, err = service.Publish(ctx, layout.ID, owner.User.ID, layout.DraftRevision); err != nil {
 		t.Fatalf("publish with data source binding: %v", err)
 	}
+
+	// So does a binding to a source of another kind, with or without records. A
+	// source whose plugin is missing cannot supply a value.
+	for provider, accepted := range map[string]bool{"weather": true, "calendar": true, "air_quality": true, "school-status": true, "missing.plugin": false} {
+		id := uuid.New()
+		if _, err = pool.Exec(ctx, `INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by)VALUES($1,$2,$3,$3,'{}',$4)`, id, organizationID, provider, owner.User.ID); err != nil {
+			t.Fatal(err)
+		}
+		document.Placements[0].Primitive.Binding = &Binding{DataSourceID: id, Field: "temperature"}
+		layout, err = service.SaveDraft(ctx, layout.ID, owner.User.ID, layout.DraftRevision, document)
+		if err != nil {
+			t.Fatalf("save draft with %s binding: %v", provider, err)
+		}
+		if _, err = service.Publish(ctx, layout.ID, owner.User.ID, layout.DraftRevision); (err == nil) != accepted {
+			t.Fatalf("publish with %s binding: %v", provider, err)
+		}
+	}
 }
 
 // TestLayoutYouTubePlacementRules verifies the server-side YouTube constraints

@@ -169,6 +169,7 @@ export function renderLayout(
       ? new Map(ctx.dataSources).set(source, selectRecord(shown, ctx.recordId))
       : ctx.dataSources;
 
+  const hidden = hiddenGroups(document, ctx);
   const zones: LayoutZone[] = [];
   let hasVisiblePlacement = false;
   let hasVisiblePlacementInViewport = false;
@@ -189,6 +190,9 @@ export function renderLayout(
       continue;
     }
     hasVisiblePlacementInViewport = true;
+    if (placement.groupId && hidden.has(placement.groupId)) {
+      continue;
+    }
     const zone = renderPlacement(
       placement,
       placement.record === "selected" ||
@@ -699,6 +703,43 @@ function resolvePrimitiveText(
     : (primitive.text ?? "");
 }
 
+/**
+ * The groups that hide because the value they need is empty, with the groups
+ * inside them. A group draws nothing itself, so its members read this.
+ */
+export function hiddenGroups(
+  document: {
+    placements: readonly Pick<
+      LayoutPlacement,
+      "id" | "groupId" | "primitive"
+    >[];
+  },
+  ctx: Pick<LayoutRenderContext, "dataSources" | "at" | "regionalFormat">,
+): Set<string> {
+  const groups = document.placements.filter(
+    ({ primitive }) => primitive?.kind === "group",
+  );
+  const hidden = new Set<string>();
+  for (const { id, primitive } of groups) {
+    const binding = primitive?.binding;
+    if (
+      binding?.hideWhenEmpty &&
+      resolveBoundText(
+        binding,
+        ctx.dataSources.get(binding.dataSourceId),
+        ctx,
+      ) === null
+    )
+      hidden.add(id);
+  }
+  for (let size = -1; size !== hidden.size;) {
+    size = hidden.size;
+    for (const { id, groupId } of groups)
+      if (groupId && hidden.has(groupId)) hidden.add(id);
+  }
+  return hidden;
+}
+
 /** The text of a binding, or null when it hides because it is empty. */
 export function resolveBoundText(
   binding: LayoutBinding,
@@ -708,12 +749,22 @@ export function resolveBoundText(
   const normalized = source
     ? normalizeSource(source, ctx.at, ctx.regionalFormat)
     : null;
+  // A source without records, such as a current status, has one set of values.
   const record = normalized?.records[0];
-  const raw = record?.rawFields[binding.field] ?? "";
-  const display = record?.fields[binding.field] ?? "";
+  const raw =
+    (record?.rawFields ?? normalized?.rawObjectValues)?.[binding.field] ?? "";
+  const display =
+    (record?.fields ?? normalized?.objectValues)?.[binding.field] ?? "";
   const value =
     binding.format && binding.format !== "text"
-      ? formatLayoutBinding(raw, binding.format, normalized, binding.field, ctx)
+      ? formatLayoutBinding(
+          raw,
+          display,
+          binding.format,
+          normalized,
+          binding.field,
+          ctx,
+        )
       : display || raw;
   if (!value) {
     if (binding.hideWhenEmpty) {
@@ -724,13 +775,38 @@ export function resolveBoundText(
   return `${binding.prefix ?? ""}${value}${binding.suffix ?? ""}`;
 }
 
+/**
+ * A number with only the decimals it has, at most two. A percent field carries
+ * a ratio, as it does for a Widget: 0.62 is 62%.
+ */
+function automaticText(
+  raw: string,
+  type: string | undefined,
+  ctx: Pick<LayoutRenderContext, "regionalFormat">,
+): string | undefined {
+  const value = raw.trim() === "" ? NaN : Number(raw);
+  if ((type !== "number" && type !== "percent") || !Number.isFinite(value))
+    return undefined;
+  // Without this, 0.07 * 100 is 7.000000000000001.
+  const shown = Number((type === "percent" ? value * 100 : value).toFixed(2));
+  const precision = [0, 1].find((n) => Number(shown.toFixed(n)) === shown) ?? 2;
+  return formatValue(shown, {
+    format: type,
+    precision,
+    regionalFormat: ctx.regionalFormat,
+  });
+}
+
 function formatLayoutBinding(
   raw: string,
+  display: string,
   format: string,
   source: ReturnType<typeof normalizeSource> | null,
   field: string,
   ctx: Pick<LayoutRenderContext, "regionalFormat">,
 ): string {
+  if (format === "auto")
+    return automaticText(raw, source?.fieldTypes[field], ctx) ?? display;
   return formatValue(raw, {
     format,
     currency: source?.fieldCurrencies[field],

@@ -290,7 +290,7 @@ func validatePrimitive(p Primitive) error {
 		if p.Binding.DataSourceID == uuid.Nil || !fieldPattern.MatchString(p.Binding.Field) {
 			return errors.New("structured binding is invalid")
 		}
-		if p.Binding.Format != "" && p.Binding.Format != "text" && p.Binding.Format != "date-short" && p.Binding.Format != "date-long" && p.Binding.Format != "number" && p.Binding.Format != "integer" && p.Binding.Format != "currency" {
+		if p.Binding.Format != "" && p.Binding.Format != "text" && p.Binding.Format != "auto" && p.Binding.Format != "date-short" && p.Binding.Format != "date-long" && p.Binding.Format != "number" && p.Binding.Format != "integer" && p.Binding.Format != "currency" {
 			return errors.New("structured binding format is invalid")
 		}
 	}

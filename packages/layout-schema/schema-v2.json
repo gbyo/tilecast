@@ -221,8 +221,10 @@
         "fallbackText": { "type": "string", "maxLength": 500 },
         "hideWhenEmpty": { "type": "boolean" },
         "format": {
+          "description": "auto shows a number with only the decimals it has, and a percent ratio such as 0.62 as 62%.",
           "enum": [
             "text",
+            "auto",
             "date-short",
             "date-long",
             "number",
