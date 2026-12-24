@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { activityQueries } from "../data/activity";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { translateKnown, useFormatLocale } from "../i18n";
 import { useDesktopLayout } from "../hooks/use-desktop-layout";
 import { MetricTile } from "../components/MetricTile";
 import type { ResolvedTimeRange } from "../components/TimeRangePicker";
-import { Field, FieldLabel } from "../components/ui/field";
+import { FieldLabel } from "../components/ui/field";
 import {
   Empty,
   EmptyDescription,
@@ -21,7 +21,6 @@ import {
   SelectValue,
 } from "../components/ui/select";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -29,6 +28,12 @@ import {
   TableRow,
 } from "../components/ui/table";
 import { type ComplianceDimension } from "../api/domains/activity";
+import {
+  ActivityList,
+  ActivitySection,
+  ActivityTable,
+  MetricGrid,
+} from "./ActivitySection";
 import {
   ErrorNotice,
   formatDuration,
@@ -126,9 +131,15 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
   const desktop = useDesktopLayout();
   const locale = useFormatLocale();
   const [dimension, setDimension] = useState<ComplianceDimension>("screen");
-  const query = useQuery(
-    activityQueries.compliance({ from: range.from, to: range.to, dimension }),
-  );
+  const query = useQuery({
+    ...activityQueries.compliance({
+      from: range.from,
+      to: range.to,
+      dimension,
+    }),
+    // Another breakdown replaces the rows in place, not the whole section.
+    placeholderData: keepPreviousData,
+  });
 
   if (query.isLoading) return <Loading />;
   if (query.error) return <ErrorNotice error={query.error} />;
@@ -148,54 +159,21 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
   }));
 
   return (
-    <section
-      className="grid gap-3 rounded-xl border border-border p-4"
-      aria-label={t("compliance.label")}
+    <ActivitySection
+      title={t("compliance.title")}
+      description={t("compliance.description", { range: range.label })}
+      label={t("compliance.label")}
+      flush
     >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="grid min-w-0 flex-1 gap-1">
-          <h3 className="text-base font-semibold">{t("compliance.title")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {t("compliance.description", { range: range.label })}
-          </p>
-        </div>
-        <Field className="gap-1">
-          <FieldLabel htmlFor="playback-compliance-dimension">
-            {t("compliance.breakdownBy")}
-          </FieldLabel>
-          <Select
-            items={dimensionOptions}
-            value={dimension}
-            onValueChange={(next) => {
-              if (next) setDimension(next);
-            }}
-          >
-            <SelectTrigger
-              id="playback-compliance-dimension"
-              size="sm"
-              className="w-40"
-              aria-label={t("compliance.breakdownBy")}
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {dimensionOptions.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </header>
-
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <MetricGrid className="px-3 pb-4 sm:grid-cols-3 lg:grid-cols-6">
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.compliance")}
           value={formatPercent(data.compliancePercent, locale)}
           hint={t("compliance.tiles.complianceHint")}
         />
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.expected")}
           value={formatMinutes(data.measurableExpectedMs, locale)}
           hint={t("compliance.tiles.windows", {
@@ -204,16 +182,19 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
           })}
         />
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.confirmed")}
           value={formatMinutes(data.confirmedMs, locale)}
           hint={t("compliance.tiles.confirmedHint")}
         />
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.missed")}
           value={formatMinutes(data.missedMs, locale)}
           hint={t("compliance.tiles.missedHint")}
         />
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.lateStarts")}
           value={data.lateStarts}
           hint={t("compliance.tiles.endedEarly", {
@@ -222,6 +203,7 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
           })}
         />
         <MetricTile
+          variant="plain"
           label={t("compliance.tiles.neverStarted")}
           value={data.neverStarted}
           hint={t("compliance.tiles.whileOffline", {
@@ -229,32 +211,63 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
             display: data.offlineMisses.toLocaleString(locale),
           })}
         />
-      </div>
+      </MetricGrid>
 
-      <div className="grid gap-1.5">
-        <h4 className="text-sm font-semibold">
+      <div className="grid gap-1.5 border-t border-border px-3 py-3">
+        <h3 className="text-xs text-muted-foreground">
           {t("compliance.excludedTitle")}
-        </h4>
-        <ul className="grid gap-1 text-sm">
-          <li className="flex items-center justify-between gap-2">
+        </h3>
+        <ul className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          <li className="flex items-baseline gap-2">
             <span>{t("compliance.takeoverExcluded")}</span>
-            <span className="tabular-nums">
+            <span className="font-medium tabular-nums">
               {formatMinutes(data.takeoverOverriddenMs, locale)}
             </span>
           </li>
-          <li className="flex items-center justify-between gap-2">
+          <li className="flex items-baseline gap-2">
             <span>{t("compliance.cancelledExcluded")}</span>
-            <span className="tabular-nums">
+            <span className="font-medium tabular-nums">
               {formatMinutes(data.cancelledMs, locale)}
             </span>
           </li>
-          <li className="flex items-center justify-between gap-2">
+          <li className="flex items-baseline gap-2">
             <span>{t("compliance.notMeasurable")}</span>
-            <span className="tabular-nums">
+            <span className="font-medium tabular-nums">
               {formatMinutes(data.notMeasurableMs, locale)}
             </span>
           </li>
         </ul>
+      </div>
+
+      <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-2">
+        <FieldLabel
+          htmlFor="playback-compliance-dimension"
+          className="text-xs font-normal whitespace-nowrap text-muted-foreground"
+        >
+          {t("compliance.breakdownBy")}
+        </FieldLabel>
+        <Select
+          items={dimensionOptions}
+          value={dimension}
+          onValueChange={(next) => {
+            if (next) setDimension(next);
+          }}
+        >
+          <SelectTrigger
+            id="playback-compliance-dimension"
+            size="sm"
+            className="w-40"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {dimensionOptions.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {breakdown.length === 0 ? (
@@ -265,69 +278,61 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
           </EmptyHeader>
         </Empty>
       ) : desktop ? (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <Table className="w-full min-w-[42rem] text-sm">
-            <TableHeader>
-              <TableRow className="border-b border-border text-left text-xs text-muted-foreground">
-                <TableHead className="px-3 py-2 font-medium">
-                  {humanize(data.dimension)}
-                </TableHead>
-                <TableHead className="px-3 py-2 text-right font-medium">
-                  {t("compliance.table.compliance")}
-                </TableHead>
-                <TableHead className="px-3 py-2 text-right font-medium">
-                  {t("compliance.table.expected")}
-                </TableHead>
-                <TableHead className="px-3 py-2 text-right font-medium">
-                  {t("compliance.table.confirmed")}
-                </TableHead>
-                <TableHead className="px-3 py-2 text-right font-medium">
-                  {t("compliance.table.missed")}
-                </TableHead>
-                <TableHead className="px-3 py-2 text-right font-medium">
-                  {t("compliance.table.mainReason")}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {breakdown.map((item) => (
-                <TableRow
-                  key={item.key || item.label}
-                  className="border-b border-border last:border-0"
-                >
-                  {/* Labels come from the server already readable — a screen or
+        <ActivityTable className="min-w-[42rem]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>{humanize(data.dimension)}</TableHead>
+              <TableHead className="text-end">
+                {t("compliance.table.compliance")}
+              </TableHead>
+              <TableHead className="text-end">
+                {t("compliance.table.expected")}
+              </TableHead>
+              <TableHead className="text-end">
+                {t("compliance.table.confirmed")}
+              </TableHead>
+              <TableHead className="text-end">
+                {t("compliance.table.missed")}
+              </TableHead>
+              <TableHead className="text-end">
+                {t("compliance.table.mainReason")}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {breakdown.map((item) => (
+              <TableRow key={item.key || item.label}>
+                {/* Labels come from the server already readable — a screen or
                       location name must not be re-cased into "Lobby North". */}
-                  <TableCell className="px-3 py-2">{item.label}</TableCell>
-                  <TableCell className="px-3 py-2 text-right tabular-nums">
-                    {formatPercent(item.compliancePercent, locale)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right tabular-nums">
-                    {formatDuration(item.measurableExpectedMs)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right tabular-nums">
-                    {formatDuration(item.confirmedMs)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right tabular-nums">
-                    {formatDuration(item.missedMs)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right">
-                    {/* Named only when time actually went missing. */}
-                    {item.missedMs > 0 && item.topFailureReason
-                      ? humanize(item.topFailureReason)
-                      : "—"}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                <TableCell className="whitespace-normal">
+                  {item.label}
+                </TableCell>
+                <TableCell className="text-end tabular-nums">
+                  {formatPercent(item.compliancePercent, locale)}
+                </TableCell>
+                <TableCell className="text-end tabular-nums">
+                  {formatDuration(item.measurableExpectedMs)}
+                </TableCell>
+                <TableCell className="text-end tabular-nums">
+                  {formatDuration(item.confirmedMs)}
+                </TableCell>
+                <TableCell className="text-end tabular-nums">
+                  {formatDuration(item.missedMs)}
+                </TableCell>
+                <TableCell className="text-right">
+                  {/* Named only when time actually went missing. */}
+                  {item.missedMs > 0 && item.topFailureReason
+                    ? humanize(item.topFailureReason)
+                    : "—"}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </ActivityTable>
       ) : (
-        <ul className="grid gap-2">
+        <ActivityList>
           {breakdown.map((item) => (
-            <li
-              key={item.key || item.label}
-              className="grid gap-1.5 rounded-xl border border-border p-3 text-sm"
-            >
+            <li key={item.key || item.label} className="grid gap-1.5 text-sm">
               <div className="flex items-center justify-between gap-2">
                 {/* Labels come from the server already readable — a screen or
                     location name must not be re-cased into "Lobby North". */}
@@ -371,8 +376,8 @@ export function CompliancePanel({ range }: { range: ResolvedTimeRange }) {
               ) : null}
             </li>
           ))}
-        </ul>
+        </ActivityList>
       )}
-    </section>
+    </ActivitySection>
   );
 }

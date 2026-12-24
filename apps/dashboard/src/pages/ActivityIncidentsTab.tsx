@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { activityQueries } from "../data/activity";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 import {
@@ -32,6 +32,7 @@ import {
   SheetTitle,
 } from "../components/ui/sheet";
 import { usePhoneLayout } from "../hooks/use-phone-layout";
+import { ActivityList, ActivitySection } from "./ActivitySection";
 import {
   activityParams,
   ErrorNotice,
@@ -107,6 +108,7 @@ export function IncidentsTab({
     ...activityQueries.incidents(
       Object.fromEntries(params.entries()) as IncidentFilters,
     ),
+    placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
 
@@ -116,18 +118,18 @@ export function IncidentsTab({
 
   return (
     <>
-      <section className="grid gap-3 rounded-xl border border-border p-4">
-        <header className="grid gap-1">
-          <h3 className="text-base font-semibold">{t("incidents.tabTitle")}</h3>
-          <p className="text-sm text-muted-foreground">
-            {filters["dateBasis"]
-              ? t("incidents.tabDescriptionRanged", {
-                  basis: filters["dateBasis"],
-                  range: range.label,
-                })
-              : t("incidents.tabDescriptionCurrent")}
-          </p>
-        </header>
+      <ActivitySection
+        title={t("incidents.tabTitle")}
+        description={
+          filters["dateBasis"]
+            ? t("incidents.tabDescriptionRanged", {
+                basis: filters["dateBasis"],
+                range: range.label,
+              })
+            : t("incidents.tabDescriptionCurrent")
+        }
+        flush
+      >
         {items.length === 0 ? (
           <Empty className="min-h-40 p-6">
             <EmptyHeader>
@@ -140,7 +142,7 @@ export function IncidentsTab({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="grid list-none gap-2 p-0">
+          <ActivityList>
             {items.map((incident) => (
               <IncidentRow
                 key={incident.id}
@@ -150,16 +152,16 @@ export function IncidentsTab({
                 }}
               />
             ))}
-          </ul>
+          </ActivityList>
         )}
         {hasActiveFilters && items.length === 0 && (
-          <div>
+          <div className="flex justify-center pb-6">
             <Button type="button" variant="secondary" onClick={onClearFilters}>
               {t("shared.clearFilters")}
             </Button>
           </div>
         )}
-      </section>
+      </ActivitySection>
 
       {selected && (
         <IncidentDrawer

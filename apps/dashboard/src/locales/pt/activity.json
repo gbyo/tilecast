@@ -28,11 +28,6 @@
       "audit": "Registro de auditoria"
     },
     "filtersForTab": "Filtros {{tab}}",
-    "moreFilters": "Mais filtros",
-    "advancedFilters": "Filtros avançados",
-    "advancedFiltersActive": "Filtros avançados, {{active}} ativo",
-    "advancedHint": "Filtre por um ID de recurso exato.",
-    "clear": "Limpar",
     "resourceId": "ID {{label}}",
     "filters": {
       "searchActivity": "Atividade de pesquisa",
@@ -187,6 +182,7 @@
         "hint": "Ainda não há evidências suficientes para classificar"
       }
     },
+    "uptimeTitle": "Disponibilidade da frota",
     "uptimeDescription": "Conexão Player e tempo de reprodução em uma janela fixa.",
     "metrics": {
       "confirmedPlayback": "Reprodução de tela confirmada",
@@ -445,11 +441,6 @@
       "endedUnexpectedly_many": "{{value}} terminou inesperadamente"
     },
     "viewBreakdown": "Veja o detalhamento do {{dimension}}",
-    "confirmedRecords_one": "{{count}} registro confirmado",
-    "confirmedRecords_other": "{{count}} registros confirmados",
-    "percentCompleted": "{{value}}% concluído",
-    "failures_one": "Falha {{count}}",
-    "failures_other": "Falhas {{count}}",
     "tableTitle": "Registros de reprodução",
     "headers": {
       "started": "Iniciado",
@@ -494,9 +485,7 @@
         "scheduleId": "ID do agendamento",
         "takeoverId": "ID de aquisição"
       }
-    },
-    "confirmedRecords_many": "{{count}} registros confirmados",
-    "failures_many": "Falhas {{count}}"
+    }
   },
   "visitors": {
     "emptyTitle": "Nenhuma sessão de visitante",

@@ -307,11 +307,14 @@ describe("Incidents tab filters", () => {
   });
 
   it("offers every documented incident filter", async () => {
+    const user = userEvent.setup();
     renderTab();
 
     // Every filter the Incidents report is specified to support, each one
     // URL-backed so the view can be shared.
     await screen.findByRole("combobox", { name: "Status" });
+    await user.click(screen.getByRole("button", { name: "More filters" }));
+    await screen.findByRole("dialog", { name: "More filters" });
     for (const label of [
       "Search incidents",
       "Status",

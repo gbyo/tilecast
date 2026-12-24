@@ -28,11 +28,6 @@
       "audit": "Audit Log"
     },
     "filtersForTab": "{{tab}} filters",
-    "moreFilters": "More filters",
-    "advancedFilters": "Advanced filters",
-    "advancedFiltersActive": "Advanced filters, {{active}} active",
-    "advancedHint": "Filter by an exact resource ID.",
-    "clear": "Clear",
     "resourceId": "{{label}} ID",
     "filters": {
       "searchActivity": "Search activity",
@@ -187,6 +182,7 @@
         "hint": "Not enough evidence to classify yet"
       }
     },
+    "uptimeTitle": "Fleet uptime",
     "uptimeDescription": "Player connection and playback time over a fixed window.",
     "metrics": {
       "confirmedPlayback": "Confirmed screen playback",
@@ -430,11 +426,6 @@
       "endedUnexpectedly_other": "{{value}} ended unexpectedly"
     },
     "viewBreakdown": "View {{dimension}} breakdown",
-    "confirmedRecords_one": "{{count}} confirmed record",
-    "confirmedRecords_other": "{{count}} confirmed records",
-    "percentCompleted": "{{value}}% completed",
-    "failures_one": "{{count}} failure",
-    "failures_other": "{{count}} failures",
     "tableTitle": "Playback records",
     "headers": {
       "started": "Started",

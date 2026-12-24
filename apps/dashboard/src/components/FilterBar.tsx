@@ -10,8 +10,10 @@ import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { SlidersHorizontal, X } from "lucide-react";
 import { DashboardSearch } from "./DashboardListToolbar";
+import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import {
   Select,
   SelectContent,
@@ -33,23 +35,22 @@ export type FilterOption = { value: string; label: string };
 type FilterBase = { key: string; label: string };
 
 /**
- * Keeps the control out of the bar while still chipping the value. Use for
- * filters presented elsewhere, such as inside an advanced disclosure, so an
+ * Puts the control behind "More filters" while still chipping the value, so an
  * active filter is never invisible just because its control is put away. Not
  * offered for search, which is never chipped and so would vanish entirely.
  */
-type Hideable = { hidden?: boolean };
+type Advanced = { advanced?: boolean };
 
 export type FilterDefinition =
   | (FilterBase & { kind: "search"; placeholder: string })
   | (FilterBase &
-      Hideable & {
+      Advanced & {
         kind: "select";
         options: readonly FilterOption[];
         /** Text for the empty value, such as "All screens". */
         allLabel: string;
       })
-  | (FilterBase & Hideable & { kind: "text"; placeholder: string });
+  | (FilterBase & Advanced & { kind: "text"; placeholder: string });
 
 export type FilterValues = Record<string, string>;
 
@@ -116,19 +117,23 @@ export function FilterBar({
   values: FilterValues;
   onChange: (key: string, value: string) => void;
   onClear: () => void;
-  /** Extra controls, such as sort/view actions or an advanced disclosure. */
+  /** Extra controls, such as sort or view actions. */
   children?: ReactNode;
   label?: string;
   className?: string;
 }) {
   const { t } = useTranslation("common");
-  const visible = definitions.filter(
-    (definition) => definition.kind === "search" || !definition.hidden,
+  const searches = definitions.filter(
+    (definition) => definition.kind === "search",
   );
-  const searches = visible.filter((definition) => definition.kind === "search");
-  const secondary = visible.filter(
+  const secondary = definitions.filter(
     (definition) => definition.kind !== "search",
   );
+  const inline = secondary.filter((definition) => !definition.advanced);
+  const advanced = secondary.filter((definition) => definition.advanced);
+  const activeAdvancedCount = advanced.filter((definition) =>
+    Boolean(values[definition.key]),
+  ).length;
   const activeSecondaryCount = definitions.filter(
     (definition) =>
       definition.kind !== "search" && Boolean(values[definition.key]),
@@ -150,7 +155,7 @@ export function FilterBar({
           />
         ))}
         <div className="hidden sm:contents">
-          {secondary.map((definition) => (
+          {inline.map((definition) => (
             <FilterControl
               key={definition.key}
               definition={definition}
@@ -158,6 +163,35 @@ export function FilterBar({
               onChange={(value) => onChange(definition.key, value)}
             />
           ))}
+          {advanced.length > 0 && (
+            <Popover>
+              <PopoverTrigger
+                render={<Button type="button" variant="outline" />}
+                aria-label={
+                  activeAdvancedCount > 0
+                    ? t("filters.moreActive", { active: activeAdvancedCount })
+                    : t("filters.more")
+                }
+              >
+                <SlidersHorizontal aria-hidden="true" />
+                {t("filters.more")}
+                {activeAdvancedCount > 0 && (
+                  <Badge variant="secondary">{activeAdvancedCount}</Badge>
+                )}
+              </PopoverTrigger>
+              <PopoverContent
+                align="end"
+                className="w-[min(20rem,calc(100vw-2rem))] gap-3 p-3"
+                aria-label={t("filters.more")}
+              >
+                <LabelledControls
+                  definitions={advanced}
+                  values={values}
+                  onChange={onChange}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
         </div>
         {secondary.length > 0 && (
           <Sheet>
@@ -185,18 +219,11 @@ export function FilterBar({
                 </SheetDescription>
               </SheetHeader>
               <div className="grid gap-3 px-4 pb-4">
-                {secondary.map((definition) => (
-                  <div key={definition.key} className="grid gap-1.5">
-                    <span className="text-sm font-medium">
-                      {definition.label}
-                    </span>
-                    <FilterControl
-                      definition={definition}
-                      value={values[definition.key] ?? ""}
-                      onChange={(value) => onChange(definition.key, value)}
-                    />
-                  </div>
-                ))}
+                <LabelledControls
+                  definitions={secondary}
+                  values={values}
+                  onChange={onChange}
+                />
                 {activeSecondaryCount > 0 && (
                   <Button type="button" variant="outline" onClick={onClear}>
                     {t("actions.clearAll")}
@@ -216,6 +243,31 @@ export function FilterBar({
       />
     </div>
   );
+}
+
+/** Controls stacked under their labels, for the overlays a bar opens. */
+function LabelledControls({
+  definitions,
+  values,
+  onChange,
+}: {
+  definitions: readonly FilterDefinition[];
+  values: FilterValues;
+  onChange: (key: string, value: string) => void;
+}) {
+  return definitions.map((definition) => (
+    <div key={definition.key} className="grid gap-1.5">
+      <span className="text-sm font-medium" aria-hidden="true">
+        {definition.label}
+      </span>
+      <FilterControl
+        definition={definition}
+        value={values[definition.key] ?? ""}
+        onChange={(value) => onChange(definition.key, value)}
+        className="w-full"
+      />
+    </div>
+  ));
 }
 
 /** Milliseconds of stillness before a typed filter reaches the URL. */
@@ -269,10 +321,13 @@ function FilterControl({
   definition,
   value,
   onChange,
+  className,
 }: {
   definition: FilterDefinition;
   value: string;
   onChange: (value: string) => void;
+  /** Replaces the width a control takes in the bar. */
+  className?: string;
 }) {
   const typed = useTypedFilter(value, onChange);
   if (definition.kind === "search") {
@@ -283,6 +338,8 @@ function FilterControl({
           onValueChange={typed.onChange}
           label={definition.label}
           placeholder={definition.placeholder}
+          // A smaller basis lets the search shrink before a filter wraps.
+          className="sm:basis-48"
         />
       </div>
     );
@@ -295,7 +352,7 @@ function FilterControl({
         placeholder={definition.placeholder}
         onChange={(event) => typed.onChange(event.target.value)}
         onBlur={typed.onBlur}
-        className="w-full sm:w-44"
+        className={className ?? "w-full sm:w-44"}
       />
     );
   }
@@ -314,7 +371,10 @@ function FilterControl({
         onChange(!next || next === "__all__" ? "" : next)
       }
     >
-      <SelectTrigger className="w-full sm:w-48" aria-label={definition.label}>
+      <SelectTrigger
+        className={className ?? "w-full sm:w-48"}
+        aria-label={definition.label}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -383,7 +443,7 @@ export function FilterChips({
             })}
             onClick={() => onChange(definition.key, "")}
           >
-            <strong className="max-w-1/2 min-w-0 truncate font-medium">
+            <strong className="shrink-0 font-medium">
               {definition.label}:
             </strong>
             <span className="min-w-0 truncate">{shown}</span>

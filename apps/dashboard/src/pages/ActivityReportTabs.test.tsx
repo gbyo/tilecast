@@ -335,6 +335,31 @@ describe("ProofTab summary", () => {
     expect(screen.queryByText(/View screen breakdown/)).toBeNull();
   });
 
+  it("lists every breakdown figure under a column heading", async () => {
+    mockDesktop();
+    renderProofTab();
+
+    fireEvent.click(await screen.findByText("View Screen breakdown"));
+    const table = await screen.findByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Screen",
+      "Confirmed plays",
+      "Confirmed screen playback",
+      "Content exposure",
+      "Session completion rate",
+      "Failed sessions",
+    ]);
+    expect(
+      within(table)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["Lobby", "1,234", "1h 0m", "30m 0s", "67%", "120"]);
+  });
+
   it("formats summary numbers in the Studio language, not the browser locale", async () => {
     await i18n.changeLanguage("ru");
     renderProofTab();
