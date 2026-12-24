@@ -34,6 +34,21 @@ it("writes the text phone cameras read", () => {
   ).toBe("WIFI:T:nopass;S:Open;H:true;;");
 });
 
+it("keeps the spaces of a name and a password", async () => {
+  const exact = { network: "Guest ", password: " two  words " };
+  const parsed = parseWifiConfig({ ...fixture.configuration, ...exact });
+  expect(parsed).toMatchObject({ ok: true, config: exact });
+  expect(wifiPayload({ ...exact, security: "wpa", hidden: false })).toBe(
+    "WIFI:T:WPA;S:Guest ;P: two  words ;;",
+  );
+  const { element } = await mount(exact);
+  const values = [...element!.shadowRoot!.querySelectorAll(".value span")];
+  expect(values.map((value) => value.textContent)).toEqual([
+    exact.network,
+    exact.password,
+  ]);
+});
+
 it("rejects a name or password no network can have", () => {
   const { configuration } = fixture;
   expect(

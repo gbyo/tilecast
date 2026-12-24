@@ -19,6 +19,7 @@
         "descriptionKey": "definitions:wifi.fields.network.description",
         "control": "text",
         "maxLength": 32,
+        "preserveWhitespace": true,
         "default": "",
         "ui": {
           "section": "content",
@@ -61,6 +62,7 @@
         "descriptionKey": "definitions:wifi.fields.password.description",
         "control": "text",
         "maxLength": 63,
+        "preserveWhitespace": true,
         "default": "",
         "ui": {
           "section": "content",

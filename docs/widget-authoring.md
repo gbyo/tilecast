@@ -94,6 +94,10 @@ The inspector renders each field from its `control`:
 | `string_list`       | List of short text entries                                                               |
 | `font`              | Organization font library choice with **Add fonts**, and the Widget's own face           |
 
+The Server trims a `text` value. Set `preserveWhitespace: true` on a `text` field
+to keep the spaces around the value. The Wi-Fi Widget uses it for the network
+name and the password.
+
 `string_list` stores an array of strings. It must declare `maximumItems` from 1
 to 100. `maxLength` and `minLength` apply to each entry. The Server trims each
 entry and removes empty entries. Website `allowedHosts` uses this control.

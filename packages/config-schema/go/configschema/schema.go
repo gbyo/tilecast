@@ -47,6 +47,9 @@ func validateLevel(fields []Field, profile Profile, depth int) error {
 				return fmt.Errorf("personal field %q must declare a retention between %d and %d days", field.Key, MinPersonalRetentionDays, MaxPersonalRetentionDays)
 			}
 		}
+		if field.PreserveWhitespace && (profile != ProfileWidget || field.Control != "text") {
+			return fmt.Errorf("field %q preserves whitespace but is not a Widget text field", field.Key)
+		}
 		if err := validateFieldBounds(field); err != nil {
 			return err
 		}

@@ -2353,6 +2353,8 @@ export type ContentDefinitionField = {
   maximum?: number;
   minLength?: number;
   maxLength?: number;
+  /** On a `text` control: the Server keeps the spaces around the value. */
+  preserveWhitespace?: boolean;
   options?: { value: string; label: string; labelKey?: string }[];
   acceptedDataSourceKinds?: string[];
   requiredFields?: Record<string, string>;

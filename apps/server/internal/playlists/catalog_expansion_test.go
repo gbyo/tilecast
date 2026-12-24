@@ -45,6 +45,47 @@ func TestV2OnlyWidgetsCompileAndNeedTheirCapability(t *testing.T) {
 	}
 }
 
+// A space is a legal part of a network name and of a password, so saving and publishing
+// must not remove it.
+func TestWifiCredentialsReachTheScreenUnchanged(t *testing.T) {
+	f := setupCapabilityFixture(t)
+	const network, password = "Guest ", " two  words "
+	configuration, _ := json.Marshal(map[string]any{"network": network, "password": password, "heading": " Visitors "})
+	widget, err := f.media.CreateWidget(f.ctx, f.user, media.WidgetInput{Provider: "wifi", Name: "Guest Wi-Fi", Configuration: configuration})
+	if err != nil {
+		t.Fatal(err)
+	}
+	playlist, err := f.service.Create(f.ctx, f.user, "Lobby", "", "static")
+	if err != nil {
+		t.Fatal(err)
+	}
+	duration := int64(30_000)
+	if _, err = f.service.AddItem(f.ctx, playlist.ID, f.user, ItemInput{AssetID: widget.ID, DurationMS: &duration, DeliveryPolicy: "stream"}); err != nil {
+		t.Fatal(err)
+	}
+	publishDraftForTest(t, f.ctx, f.service, playlist.ID, f.user)
+	f.reportCapabilities(t, "{1,2}", map[string]int{"widget.tilecast.wifi": 1})
+	if _, err = f.service.Assign(f.ctx, f.screen, playlist.ID, f.user); err != nil {
+		t.Fatal(err)
+	}
+	manifest, _, err := f.service.BuildManifest(f.ctx, f.screen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	component := onlyWidget(t, manifest).Presentation.Component
+	if component == nil {
+		t.Fatal("the manifest has no Wi-Fi component")
+	}
+	encoded, _ := json.Marshal(component.Config)
+	var config struct{ Network, Password, Heading string }
+	if err := json.Unmarshal(encoded, &config); err != nil {
+		t.Fatal(err)
+	}
+	if config.Network != network || config.Password != password || config.Heading != "Visitors" {
+		t.Fatalf("config = %+v", config)
+	}
+}
+
 // A feed picture is a private asset. A Widget gets it only from the Data Source that
 // stored it.
 func TestNewsPictureIsGrantedOnlyFromItsOwnSource(t *testing.T) {

@@ -139,7 +139,7 @@ function normalizeField(
     case "connection":
     case "playlist": {
       if (typeof value !== "string") return fail(`${field.label} must be text`);
-      let text = value.trim();
+      let text = field.preserveWhitespace ? value : value.trim();
       const length = byteLength(text);
       if (
         ((field.minLength ?? 0) > 0 && length < (field.minLength ?? 0)) ||

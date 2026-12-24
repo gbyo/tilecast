@@ -34,13 +34,17 @@ describe("schema fixtures", () => {
 describe("value fixtures", () => {
   for (const fixture of values as {
     name: string;
+    /** The plugin profile when a fixture names none. */
+    profile?: ConfigProfile;
     fields: ConfigField[];
     input: Record<string, unknown>;
     valid: boolean;
     output?: Record<string, unknown>;
   }[]) {
     it(fixture.name, () => {
-      expect(configSchemaProblems(fixture.fields, "plugin")).toEqual([]);
+      expect(
+        configSchemaProblems(fixture.fields, fixture.profile ?? "plugin"),
+      ).toEqual([]);
       const result = normalizeConfigValues(fixture.fields, fixture.input);
       expect(result.ok).toBe(fixture.valid);
       if (result.ok && fixture.output)

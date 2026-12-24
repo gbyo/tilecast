@@ -20810,6 +20810,9 @@ components:
         requiredFields:
           type: object
           additionalProperties: { type: string }
+        preserveWhitespace:
+          type: boolean
+          description: The Server keeps the spaces around a text value. It trims every other value.
         dataSourceFieldTypes: { type: array, items: { type: string } }
         mediaTypes: { type: array, items: { type: string } }
         maximumItems: { type: integer, minimum: 0 }

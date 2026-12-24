@@ -12279,6 +12279,8 @@ export interface components {
       requiredFields?: {
         [key: string]: string;
       };
+      /** @description The Server keeps the spaces around a text value. It trims every other value. */
+      preserveWhitespace?: boolean;
       dataSourceFieldTypes?: string[];
       mediaTypes?: string[];
       maximumItems?: number;
