@@ -103,8 +103,8 @@ function mockAuth(canPublish = false) {
 function renderLayoutEditor(
   assets: Asset[] = [],
   placements?: LayoutPlacement[],
+  layout = buildLayout(placements),
 ) {
-  const layout = buildLayout(placements);
   vi.spyOn(api, "layout").mockResolvedValue(layout);
   // Mirror the server's type filter: the unfiltered resolution page sees
   // every asset while each Recent-shelf pool sees only its own section.
@@ -914,6 +914,44 @@ describe("Layout editor layers and zoom controls", () => {
     // Flush any viewport updates caused by the edit.
     await act(() => vi.advanceTimersByTimeAsync(200));
     expect(presets).toHaveTextContent(/^62%$/);
+  });
+
+  it("fits a wide custom canvas below ten percent on a narrow desktop stage", async () => {
+    mockDesktop();
+    mockAuth();
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("layout-stage-scroll") ? 760 : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("layout-stage-scroll") ? 900 : 0;
+      },
+    );
+    const layout = buildLayout();
+    const wideCanvas = { ...canvas, width: 6400, height: 3600 };
+    layout.canvasWidth = wideCanvas.width;
+    layout.canvasHeight = wideCanvas.height;
+    layout.draft = { ...layout.draft, canvas: wideCanvas };
+    const { container } = renderLayoutEditor([], undefined, layout);
+    await screen.findByText("New text");
+    fireEvent.click(screen.getByRole("button", { name: "Fit canvas to view" }));
+    const world =
+      container.querySelector<HTMLElement>(".layout-canvas")!.parentElement!;
+    await waitFor(() => {
+      const scale = Number(world.style.getPropertyValue("--tc-zoom"));
+      expect(scale).toBeCloseTo(366 / 6400, 5);
+      expect(scale * 6400).toBeLessThan(760);
+      expect(world.style.transform).toContain("translate(74px,");
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Zoom out" }));
+    await waitFor(() =>
+      expect(Number(world.style.getPropertyValue("--tc-zoom"))).toBeCloseTo(
+        366 / 6400,
+        5,
+      ),
+    );
   });
 
   it("keeps related inspector sections independently expandable", async () => {

@@ -63,15 +63,17 @@ export function useUpdateDeployment({
   deploymentId,
   screens,
   manageable,
+  initialFilter = "all",
 }: {
   deploymentId: string;
   screens: Screen[];
   manageable: boolean;
+  initialFilter?: ScreenFilter;
 }) {
   const { t } = useTranslation(["settings", "common"]);
   const auth = useAuth();
   const client = useQueryClient();
-  const [filter, setFilter] = useState<ScreenFilter>("all");
+  const [filter, setFilter] = useState<ScreenFilter>(initialFilter);
   const [search, setSearch] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const detail = useQuery({
@@ -360,20 +362,24 @@ function DeploymentScreenRows({ state }: { state: UpdateDeploymentState }) {
                   </div>
                 )}
               </ItemContent>
-              {state.manageable && state.active && item.state === "failed" && (
-                <ItemActions>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={state.retryPending}
-                    onClick={() => state.retryScreen(item.screenId)}
-                  >
-                    {state.retryPending &&
-                      state.retryScreenId === item.screenId && <Spinner />}
-                    {t("common:actions.retry")}
-                  </Button>
-                </ItemActions>
-              )}
+              {state.manageable &&
+                item.state === "failed" &&
+                (deployment.status === "active" ||
+                  deployment.status === "completed" ||
+                  (deployment.status === "paused" && item.isCanary)) && (
+                  <ItemActions>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={state.retryPending}
+                      onClick={() => state.retryScreen(item.screenId)}
+                    >
+                      {state.retryPending &&
+                        state.retryScreenId === item.screenId && <Spinner />}
+                      {t("common:actions.retry")}
+                    </Button>
+                  </ItemActions>
+                )}
             </Item>
           );
         })}
@@ -459,12 +465,14 @@ export function UpdateDeploymentDetail({
   deploymentId,
   screens,
   manageable,
+  initialFilter = "all",
   open,
   onOpenChange,
 }: {
   deploymentId: string;
   screens: Screen[];
   manageable: boolean;
+  initialFilter?: ScreenFilter;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -473,6 +481,7 @@ export function UpdateDeploymentDetail({
     deploymentId,
     screens,
     manageable,
+    initialFilter,
   });
   return (
     <AdaptiveWorkflow

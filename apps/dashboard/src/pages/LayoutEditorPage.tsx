@@ -862,10 +862,32 @@ function LayoutEditor({ id }: { id: string }) {
       canvasRef.current?.closest<HTMLElement>(".layout-stage-scroll") ?? null,
     [],
   );
+  const minimumZoom = useCallback(() => {
+    const viewport = getViewport();
+    if (
+      !viewport?.clientWidth ||
+      !viewport.clientHeight ||
+      !canvasWidth ||
+      !canvasHeight
+    )
+      return MIN_ZOOM;
+    const rightPadding = desktop
+      ? DESKTOP_STAGE_PADDING_RIGHT
+      : STAGE_PADDING.right;
+    const availW = Math.max(
+      1,
+      viewport.clientWidth - STAGE_PADDING.left - rightPadding,
+    );
+    const availH = Math.max(
+      1,
+      viewport.clientHeight - STAGE_PADDING.top - STAGE_PADDING.bottom,
+    );
+    return Math.min(MIN_ZOOM, availW / canvasWidth, availH / canvasHeight);
+  }, [canvasWidth, canvasHeight, desktop, getViewport]);
   const clampView = useCallback(
     (next: Viewport): Viewport => {
       const viewport = getViewport();
-      const zoomValue = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, next.zoom));
+      const zoomValue = Math.min(MAX_ZOOM, Math.max(minimumZoom(), next.zoom));
       if (!viewport || !canvasWidth || !canvasHeight)
         return { ...next, zoom: zoomValue };
       const w = canvasWidth * zoomValue;
@@ -881,7 +903,7 @@ function LayoutEditor({ id }: { id: string }) {
         panY: clampAxis(next.panY, h, viewport.clientHeight),
       };
     },
-    [canvasWidth, canvasHeight, getViewport],
+    [canvasWidth, canvasHeight, getViewport, minimumZoom],
   );
   // Pan and zoom write the transform straight to the DOM so they never wait
   // on a React render of the whole editor; React state only follows, coalesced
@@ -940,7 +962,7 @@ function LayoutEditor({ id }: { id: string }) {
   const viewAt = useCallback(
     (zoomValue: number, px: number, py: number): Viewport => {
       const current = viewRef.current;
-      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomValue));
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(minimumZoom(), zoomValue));
       const wx = (px - current.panX) / current.zoom;
       const wy = (py - current.panY) / current.zoom;
       return {
@@ -949,7 +971,7 @@ function LayoutEditor({ id }: { id: string }) {
         panY: py - wy * nextZoom,
       };
     },
-    [],
+    [minimumZoom],
   );
   const viewCenter = useCallback(() => {
     const viewport = getViewport();
@@ -995,10 +1017,7 @@ function LayoutEditor({ id }: { id: string }) {
         1,
         viewport.clientHeight - padding.top - padding.bottom,
       );
-      const fitValue = Math.max(
-        MIN_ZOOM,
-        Math.min(1, availW / canvasWidth, availH / canvasHeight),
-      );
+      const fitValue = Math.min(1, availW / canvasWidth, availH / canvasHeight);
       const next = {
         zoom: fitValue,
         panX: padding.left + (availW - canvasWidth * fitValue) / 2,

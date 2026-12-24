@@ -912,6 +912,9 @@ func (s *Service) ArtifactPath(ctx context.Context, releaseID uuid.UUID) (string
 	return filepath.Join(s.root, ArtifactFileName(releaseID, family)), size, hash, family, nil
 }
 
+// ErrReleaseInUse reports that an active deployment still needs the artifact.
+var ErrReleaseInUse = errors.New("player release is in use")
+
 // Purge frees a release's cached artifacts from disk. The release record itself
 // is deleted only when no deployment references it; deployment history keeps a
 // foreign key on the release, so a deployed release instead drops back to an
@@ -930,6 +933,14 @@ func (s *Service) Purge(ctx context.Context, releaseID uuid.UUID) (bool, error) 
 	// check below sees the deployment and this purge keeps the artifact.
 	if _, err := tx.Exec(ctx, `SELECT 1 FROM player_releases WHERE id=$1 FOR UPDATE`, releaseID); err != nil {
 		return false, err
+	}
+	// Check again under the release lock, shared by creation and retry.
+	var active bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM update_deployments WHERE release_id=$1 AND status IN ('pending','active','paused'))`, releaseID).Scan(&active); err != nil {
+		return false, err
+	}
+	if active {
+		return false, ErrReleaseInUse
 	}
 	var referenced bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM update_deployments WHERE release_id=$1)`, releaseID).Scan(&referenced); err != nil {
