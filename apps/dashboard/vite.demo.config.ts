@@ -43,7 +43,7 @@ export default defineConfig({
               `<meta charset="UTF-8" />
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; worker-src 'self'; font-src 'self' data: blob:; img-src 'self' blob: data:; media-src 'self' blob:; frame-src 'none'">`,
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; worker-src 'self'; font-src 'self' data: blob: https://cdn.jsdelivr.net/fontsource/fonts/; img-src 'self' blob: data:; media-src 'self' blob:; frame-src 'none'">`,
             );
         },
       },

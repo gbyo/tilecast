@@ -20,6 +20,7 @@ export type State = {
   publishedLayouts: Schema["Layout"][];
   assets: Schema["Asset"][];
   sources: Schema["DataSource"][];
+  fonts: Schema["FontFamily"][];
   tags: Schema["ContentTag"][];
   collections: Schema["ContentCollection"][];
   folders: Schema["ContentFolder"][];

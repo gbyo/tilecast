@@ -79,6 +79,12 @@ The pinned worker at `/demo/mockServiceWorker.js` has scope `/demo/`.
 The worker handles API requests locally. Its network fallback permits static
 files from the build list. There is no Server proxy.
 The HTML policy blocks external resources, frames, and form submissions.
+There is one exception. A Layout template uses Google Fonts, and a Server copies
+them from `https://cdn.jsdelivr.net/fontsource/fonts/`. The demo has no Server.
+When you make a Layout from a template, the browser loads its fonts from that
+address. The HTML policy and the worker allow only font files from it. The
+request has no cookies and no referrer. If the address is not available, the
+text uses Inter.
 The demo accepts no uploaded HTML or third-party Widget frames.
 GitHub Pages sets the HTTP cache and framing headers. The demo checks for a
 top-level window and requests worker updates without the HTTP cache.

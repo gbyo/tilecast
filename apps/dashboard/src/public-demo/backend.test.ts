@@ -5,6 +5,10 @@ import { describe, it, expect } from "vitest";
 import { backend } from "./backend";
 import { initial, DemoError, type State, type Schema } from "./model";
 import { selected } from "./fleet";
+import { fontCdn } from "./fonts";
+import { templateFontsOf } from "../layout-templates/build";
+import { fontImport } from "../layout-templates/fonts";
+import { layoutTemplates } from "../layout-templates";
 import seed from "../../demo/seed.json";
 
 const now = "2026-06-15T15:00:00.000Z";
@@ -239,5 +243,41 @@ describe("public Studio", () => {
     expect((await call(s, "auth/login", "POST")).status).toBe(501);
     await call(s, "demo/reset", "POST");
     expect(s).toEqual(fresh());
+  });
+  it("adds the fonts of every template from the one allowed address", async () => {
+    const s = fresh();
+    const wanted = new Set(
+      layoutTemplates.flatMap((design) =>
+        (["landscape", "portrait"] as const)
+          .filter((o) => design[o])
+          .flatMap((o) => templateFontsOf(design, o)),
+      ),
+    );
+    for (const font of wanted) {
+      if (
+        s.fonts.some(
+          (f) => f.family.toLowerCase().replaceAll(" ", "-") === font,
+        )
+      )
+        continue;
+      const response = await call(s, "fonts/google", "POST", fontImport(font));
+      expect(response.status).toBe(201);
+      const { data } = (await response.json()) as {
+        data: Schema["FontFamily"];
+      };
+      contract("FontFamily", data);
+      for (const face of data.faces)
+        expect(face.fileUrl.startsWith(fontCdn)).toBe(true);
+      expect(
+        (await call(s, "fonts/google", "POST", fontImport(font))).status,
+      ).toBe(409);
+    }
+    expect(
+      (await call(s, "fonts/google", "POST", { sourceId: "roboto" })).status,
+    ).toBe(422);
+    const list = await call(s, "fonts");
+    contract("FontFamilyList", ((await list.json()) as { data: unknown }).data);
+    for (const file of ["vite.demo.config.ts", "demo/stage.mjs"])
+      expect(readFileSync(file, "utf8")).toContain(fontCdn);
   });
 });
