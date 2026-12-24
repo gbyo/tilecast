@@ -31,6 +31,7 @@
         "height": { "type": "integer", "minimum": 320, "maximum": 7680 },
         "orientation": { "enum": ["landscape", "portrait", "custom"] },
         "backgroundColor": { "$ref": "#/$defs/color" },
+        "backgroundGradient": { "$ref": "#/$defs/gradient" },
         "backgroundAssetId": { "type": "string", "format": "uuid" },
         "safeAreaPercent": { "type": "number", "minimum": 0, "maximum": 20 }
       }
@@ -75,6 +76,14 @@
           "const": "selected",
           "description": "The Widget shows only the record that a visitor selected. The Layout is a details page."
         },
+        "rotation": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180,
+          "description": "Degrees clockwise around the center. Only text, shapes and media."
+        },
+        "shadow": { "$ref": "#/$defs/shadow" },
+        "entrance": { "$ref": "#/$defs/entrance" },
         "interaction": { "$ref": "#/$defs/placementInteraction" },
         "widgetInput": { "$ref": "#/$defs/widgetInput" }
       }
@@ -176,10 +185,12 @@
         "fontId": { "type": "string", "format": "uuid" },
         "fontSize": { "type": "number", "minimum": 8, "maximum": 600 },
         "fontWeight": { "enum": [400, 500, 600, 700, 800] },
+        "italic": { "type": "boolean" },
         "textAlign": { "enum": ["left", "center", "right"] },
         "verticalAlign": { "enum": ["top", "center", "bottom"] },
         "color": { "$ref": "#/$defs/color" },
         "backgroundColor": { "$ref": "#/$defs/color" },
+        "backgroundGradient": { "$ref": "#/$defs/gradient" },
         "lineHeight": { "type": "number", "minimum": 0.8, "maximum": 3 },
         "letterSpacing": { "type": "number", "minimum": 0, "maximum": 40 },
         "padding": { "type": "number", "minimum": 0, "maximum": 300 },
@@ -191,6 +202,7 @@
         "autoFit": { "type": "boolean" },
         "minimumFontSize": { "type": "number", "minimum": 8, "maximum": 300 },
         "fillColor": { "$ref": "#/$defs/color" },
+        "fillGradient": { "$ref": "#/$defs/gradient" },
         "strokeColor": { "$ref": "#/$defs/color" },
         "strokeWidth": { "type": "number", "minimum": 0, "maximum": 100 },
         "binding": { "$ref": "#/$defs/binding" }
@@ -233,6 +245,51 @@
         "loop": { "type": "boolean" },
         "fallback": { "enum": ["hide", "background", "previous"] },
         "cornerRadius": { "type": "number", "minimum": 0, "maximum": 1000 }
+      }
+    },
+    "gradient": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Blends the color beside it into a second color. The angle of a linear gradient is in degrees clockwise from upward.",
+      "required": ["type", "color"],
+      "properties": {
+        "type": { "enum": ["linear", "radial"] },
+        "color": { "$ref": "#/$defs/color" },
+        "angle": { "type": "number", "minimum": 0, "maximum": 360 }
+      }
+    },
+    "shadow": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lengths are in canvas units. A group has no shadow.",
+      "required": ["color", "x", "y", "blur"],
+      "properties": {
+        "color": { "$ref": "#/$defs/color" },
+        "x": { "type": "number", "minimum": -200, "maximum": 200 },
+        "y": { "type": "number", "minimum": -200, "maximum": 200 },
+        "blur": { "type": "number", "minimum": 0, "maximum": 200 }
+      }
+    },
+    "entrance": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Plays when the Layout comes on screen. Groups and playlist zones have none. Only text can use words.",
+      "required": ["effect", "durationMs"],
+      "properties": {
+        "effect": {
+          "enum": [
+            "fade",
+            "slide-up",
+            "slide-down",
+            "slide-left",
+            "slide-right",
+            "zoom",
+            "wipe",
+            "words"
+          ]
+        },
+        "durationMs": { "type": "integer", "minimum": 100, "maximum": 5000 },
+        "delayMs": { "type": "integer", "minimum": 0, "maximum": 15000 }
       }
     },
     "color": {

@@ -63,3 +63,66 @@ func TestDependenciesAreTypedAndDeduplicated(t *testing.T) {
 		t.Fatalf("dependencies=%#v", dependencies)
 	}
 }
+
+func TestValidateDocumentEffects(t *testing.T) {
+	gradient := &Gradient{Type: "linear", Color: "#112233", Angle: 90}
+	asset, playlist, widget := uuid.New(), uuid.New(), uuid.New()
+	media := func(p *Placement) { p.Type, p.Primitive, p.AssetID = "asset", nil, &asset }
+	for name, test := range map[string]struct {
+		change func(*Document, *Placement)
+		valid  bool
+	}{
+		"styled text": {func(d *Document, p *Placement) {
+			d.Canvas.BackgroundGradient = &Gradient{Type: "radial", Color: "#11223344"}
+			p.Primitive.Italic, p.Primitive.BackgroundGradient, p.Rotation = true, gradient, -12.5
+			p.Shadow = &Shadow{Color: "#00000080", X: 4, Y: -8, Blur: 24}
+			p.Entrance = &Entrance{Effect: "words", DurationMS: 600, DelayMS: 200}
+		}, true},
+		"gradient shape": {func(_ *Document, p *Placement) {
+			p.Primitive = &Primitive{Kind: "rectangle", FillColor: "#FFFFFF", FillGradient: gradient}
+		}, true},
+		"rotated media": {func(_ *Document, p *Placement) { media(p); p.Rotation = 180 }, true},
+		"widget entrance": {func(_ *Document, p *Placement) {
+			p.Type, p.Primitive, p.WidgetID = "widget", nil, &widget
+			p.Entrance = &Entrance{Effect: "zoom", DurationMS: 600}
+		}, true},
+		"text up the side":      {func(_ *Document, p *Placement) { p.X, p.Rotation = -350, 90 }, true},
+		"turned off the canvas": {func(_ *Document, p *Placement) { p.X, p.Rotation = -451, 90 }, false},
+		"rotated widget": {func(_ *Document, p *Placement) {
+			p.Type, p.Primitive, p.WidgetID, p.Rotation = "widget", nil, &widget, 5
+		}, false},
+		"rotation too large": {func(_ *Document, p *Placement) { p.Rotation = 181 }, false},
+		"rotated group":      {func(_ *Document, p *Placement) { p.Primitive, p.Rotation = &Primitive{Kind: "group"}, 5 }, false},
+		"group shadow": {func(_ *Document, p *Placement) {
+			p.Primitive, p.Shadow = &Primitive{Kind: "group"}, &Shadow{Color: "#000000"}
+		}, false},
+		"shadow color":       {func(_ *Document, p *Placement) { p.Shadow = &Shadow{Color: "black"} }, false},
+		"shadow blur":        {func(_ *Document, p *Placement) { p.Shadow = &Shadow{Color: "#000000", Blur: 201} }, false},
+		"media word by word": {func(_ *Document, p *Placement) { media(p); p.Entrance = &Entrance{Effect: "words", DurationMS: 600} }, false},
+		"unknown effect":     {func(_ *Document, p *Placement) { p.Entrance = &Entrance{Effect: "spin", DurationMS: 600} }, false},
+		"no duration":        {func(_ *Document, p *Placement) { p.Entrance = &Entrance{Effect: "fade"} }, false},
+		"long delay": {func(_ *Document, p *Placement) {
+			p.Entrance = &Entrance{Effect: "fade", DurationMS: 600, DelayMS: 15001}
+		}, false},
+		"zone entrance": {func(_ *Document, p *Placement) {
+			p.Type, p.Primitive, p.PlaylistID = "playlistZone", nil, &playlist
+			p.Entrance = &Entrance{Effect: "fade", DurationMS: 600}
+		}, false},
+		"text fill gradient": {func(_ *Document, p *Placement) { p.Primitive.FillGradient = gradient }, false},
+		"italic shape":       {func(_ *Document, p *Placement) { p.Primitive = &Primitive{Kind: "circle", Italic: true} }, false},
+		"gradient type": {func(d *Document, _ *Placement) {
+			d.Canvas.BackgroundGradient = &Gradient{Type: "conic", Color: "#112233"}
+		}, false},
+		"gradient color": {func(_ *Document, p *Placement) {
+			p.Primitive.BackgroundGradient = &Gradient{Type: "linear", Color: "url(x)"}
+		}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			document := validTestDocument()
+			test.change(&document, &document.Placements[0])
+			if err := ValidateDocument(document); (err == nil) != test.valid {
+				t.Fatalf("valid=%v, err=%v", test.valid, err)
+			}
+		})
+	}
+}

@@ -22788,6 +22788,50 @@ components:
         restoredFrom: { type: integer, format: int64, minimum: 1 }
         newRevision: { type: integer, format: int64, minimum: 1 }
         skippedItems: { type: integer, minimum: 0 }
+    LayoutGradient:
+      type: object
+      additionalProperties: false
+      description: >-
+        Blends the color beside it into a second color. The angle of a linear
+        gradient is in degrees clockwise from upward.
+      required: [type, color]
+      properties:
+        type: { type: string, enum: [linear, radial] }
+        color: { type: string }
+        angle: { type: number, minimum: 0, maximum: 360 }
+    LayoutShadow:
+      type: object
+      additionalProperties: false
+      description: Lengths are in canvas units. A group has no shadow.
+      required: [color, x, y, blur]
+      properties:
+        color: { type: string }
+        x: { type: number, minimum: -200, maximum: 200 }
+        y: { type: number, minimum: -200, maximum: 200 }
+        blur: { type: number, minimum: 0, maximum: 200 }
+    LayoutEntrance:
+      type: object
+      additionalProperties: false
+      description: >-
+        Plays when the Layout comes on screen. Groups and playlist zones have
+        none. Only text can use words.
+      required: [effect, durationMs]
+      properties:
+        effect:
+          type: string
+          enum:
+            [
+              fade,
+              slide-up,
+              slide-down,
+              slide-left,
+              slide-right,
+              zoom,
+              wipe,
+              words,
+            ]
+        durationMs: { type: integer, minimum: 100, maximum: 5000 }
+        delayMs: { type: integer, minimum: 0, maximum: 15000 }
     LayoutPrimitiveBinding:
       type: object
       additionalProperties: false
@@ -22831,10 +22875,12 @@ components:
           }
         fontSize: { type: number, minimum: 8, maximum: 600 }
         fontWeight: { type: integer, enum: [400, 500, 600, 700, 800] }
+        italic: { type: boolean }
         textAlign: { type: string, enum: [left, center, right] }
         verticalAlign: { type: string, enum: [top, center, bottom] }
         color: { type: string }
         backgroundColor: { type: string }
+        backgroundGradient: { $ref: "#/components/schemas/LayoutGradient" }
         lineHeight: { type: number }
         letterSpacing: { type: number }
         padding: { type: number }
@@ -22846,6 +22892,7 @@ components:
         autoFit: { type: boolean }
         minimumFontSize: { type: number }
         fillColor: { type: string }
+        fillGradient: { $ref: "#/components/schemas/LayoutGradient" }
         strokeColor: { type: string }
         strokeWidth: { type: number }
         binding: { $ref: "#/components/schemas/LayoutPrimitiveBinding" }
@@ -22903,6 +22950,16 @@ components:
           description: >-
             Shows only the selected record in the Widget. The Layout must be a
             details page.
+        rotation:
+          type: number
+          minimum: -180
+          maximum: 180
+          description: >-
+            Degrees clockwise around the center. Only text, shapes and media
+            can turn. The x, y, width and height are the ones of the box before
+            it turns, and its center must be in the canvas.
+        shadow: { $ref: "#/components/schemas/LayoutShadow" }
+        entrance: { $ref: "#/components/schemas/LayoutEntrance" }
         interaction: { $ref: "#/components/schemas/LayoutPlacementInteraction" }
         widgetInput: { $ref: "#/components/schemas/LayoutWidgetInput" }
     LayoutPlacementInteraction:
@@ -23005,6 +23062,7 @@ components:
         height: { type: integer, minimum: 320, maximum: 7680 }
         orientation: { type: string, enum: [landscape, portrait, custom] }
         backgroundColor: { type: string }
+        backgroundGradient: { $ref: "#/components/schemas/LayoutGradient" }
         backgroundAssetId: { type: string, format: uuid }
         backgroundVariantId: { type: string, format: uuid }
         safeAreaPercent: { type: number, minimum: 0, maximum: 20 }
@@ -23224,6 +23282,9 @@ components:
         document: { $ref: "#/components/schemas/LayoutDocument" }
         documentSha256: { type: string }
         publishedBy: { type: string, format: uuid }
+        publishedByName:
+          type: string
+          description: Absent when the account no longer exists.
         publishedAt: { type: string, format: date-time }
     LayoutRevisionList:
       type: object
