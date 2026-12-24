@@ -1,0 +1,46 @@
+{
+  "actions": { "save": "Save", "cancel": "Cancel" },
+  "page": {
+    "new": "New queue",
+    "emptyTitle": "Add your first queue",
+    "emptyBody": "Match a queue to your ticket roll, then call numbers from any computer, tablet, or phone.",
+    "off": "Off",
+    "oneCounter": "One counter",
+    "now": "Now serving",
+    "next": "Next",
+    "before": "Earlier calls",
+    "noneBefore": "No earlier calls today.",
+    "noneToday": "No calls yet today.",
+    "openCounter": "Open counter page",
+    "addWidget": "Add to a screen",
+    "edit": "Edit",
+    "editNamed": "Edit {{name}}"
+  },
+  "next": {
+    "open": "Change next number",
+    "body": "{{name}} continues from this number.",
+    "number": "Next number",
+    "range": "From {{first}} to {{last}}, without the letters.",
+    "clear": "Remove earlier calls from screens",
+    "saved": "{{number}} is next."
+  },
+  "counter": {
+    "title": "Now Serving",
+    "queue": "Queue",
+    "counter": "Counter",
+    "choose": "Choose your counter",
+    "chooseFirst": "Choose your counter at the top to start.",
+    "studio": "Back to Studio",
+    "serving": "Now serving",
+    "servingAt": "Now serving at {{counter}}",
+    "callNext": "Call {{number}}",
+    "again": "Call again",
+    "againNamed": "Call {{number}} again",
+    "undo": "Undo call",
+    "other": "Call another number",
+    "call": "Call",
+    "recent": "Latest calls",
+    "noneTitle": "No queue is on",
+    "noneBody": "Ask someone who manages Tilecast to add a queue or turn one on."
+  }
+}

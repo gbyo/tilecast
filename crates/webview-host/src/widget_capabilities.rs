@@ -13,7 +13,9 @@ pub const COMPONENT_PRESENTATION_SCHEMAS: &[u32] = &[2, 3];
 
 /// `widget.<type>` capability and component version.
 pub const WIDGET_COMPONENTS: &[(&str, u32)] = &[
+    ("widget.bellschedule.bell-schedule", 1),
     ("widget.menuboard.menu", 1),
+    ("widget.nowserving.now-serving", 1),
     ("widget.roomsign.room-sign", 1),
     ("widget.tilecast.agenda", 1),
     ("widget.tilecast.alert-banner", 1),

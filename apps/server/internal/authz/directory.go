@@ -25,7 +25,17 @@ type Directory struct {
 // granted to it directly. It may not target the whole fleet, and an empty
 // target has no anchor.
 func (z *Authorizer) Directory(ctx context.Context, actor Actor, capability auth.Capability, target Directory) error {
-	access, err := z.authorize(ctx, actor, capability)
+	if err := Require(actor, capability); err != nil {
+		return err
+	}
+	return z.DirectoryReach(ctx, actor, target)
+}
+
+// DirectoryReach is the screen access half of Directory, for an action whose
+// permission another capability already decided. It does not allow storing
+// or changing a target.
+func (z *Authorizer) DirectoryReach(ctx context.Context, actor Actor, target Directory) error {
+	access, err := z.Access(ctx, actor)
 	if err != nil || access.All {
 		return err
 	}

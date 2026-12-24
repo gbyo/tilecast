@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "page": {
+    "new": "Nouvelle file",
+    "emptyTitle": "Ajoutez votre première file",
+    "emptyBody": "Faites correspondre la file à votre rouleau de tickets, puis appelez les numéros depuis un ordinateur, une tablette ou un téléphone.",
+    "off": "Désactivée",
+    "oneCounter": "Un seul guichet",
+    "now": "En cours",
+    "next": "Suivant",
+    "before": "Appels précédents",
+    "noneBefore": "Aucun appel précédent aujourd’hui.",
+    "noneToday": "Aucun appel aujourd’hui.",
+    "openCounter": "Ouvrir la page du guichet",
+    "addWidget": "Ajouter à un écran",
+    "edit": "Modifier",
+    "editNamed": "Modifier {{name}}"
+  },
+  "next": {
+    "open": "Changer le prochain numéro",
+    "body": "{{name}} reprend à ce numéro.",
+    "number": "Prochain numéro",
+    "range": "De {{first}} à {{last}}, sans les lettres.",
+    "clear": "Retirer les appels précédents des écrans",
+    "saved": "Le prochain numéro est {{number}}."
+  },
+  "counter": {
+    "title": "File d’attente",
+    "queue": "File",
+    "counter": "Guichet",
+    "choose": "Choisissez votre guichet",
+    "chooseFirst": "Choisissez votre guichet en haut pour commencer.",
+    "studio": "Retour à Studio",
+    "serving": "En cours",
+    "servingAt": "En cours à {{counter}}",
+    "callNext": "Appeler {{number}}",
+    "again": "Rappeler",
+    "againNamed": "Rappeler {{number}}",
+    "undo": "Annuler l’appel",
+    "other": "Appeler un autre numéro",
+    "call": "Appeler",
+    "recent": "Derniers appels",
+    "noneTitle": "Aucune file n’est activée",
+    "noneBody": "Demandez à la personne qui gère Tilecast d’ajouter ou d’activer une file."
+  }
+}

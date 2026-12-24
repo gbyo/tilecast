@@ -16,6 +16,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/extensions/catalog"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
+	bundled "github.com/tilecast/tilecast/plugins"
 )
 
 // marketplaceTestClient drives the plugin-store routes with owner and viewer
@@ -176,8 +177,8 @@ func TestPluginStoreMarketplaceMerge(t *testing.T) {
 			t.Fatalf("viewer store status = %d", status)
 		}
 		items := marketplaceStoreItems(t, body)
-		if len(items) != 7 {
-			t.Fatalf("store items = %d, want 5 included + 2 marketplace", len(items))
+		if included := len(bundled.Bundled()); len(items) != included+2 {
+			t.Fatalf("store items = %d, want %d included + 2 marketplace", len(items), included)
 		}
 
 		fresh := findStoreItem(t, items, "acme.countdown-pro")
@@ -261,8 +262,8 @@ func TestPluginStoreMarketplaceError(t *testing.T) {
 		if status != http.StatusOK {
 			t.Fatalf("viewer store status = %d", status)
 		}
-		if items := marketplaceStoreItems(t, body); len(items) != 5 {
-			t.Fatalf("store items = %d, want 5 included", len(items))
+		if items := marketplaceStoreItems(t, body); len(items) != len(bundled.Bundled()) {
+			t.Fatalf("store items = %d, want %d included", len(items), len(bundled.Bundled()))
 		}
 		marketplace := body["data"].(map[string]any)["marketplace"].(map[string]any)
 		if marketplace["stale"] != true {
@@ -355,8 +356,8 @@ func TestRefreshMarketplaceCatalog(t *testing.T) {
 			t.Fatalf("viewer store status = %d", status)
 		}
 		items := marketplaceStoreItems(t, body)
-		if len(items) != 6 {
-			t.Fatalf("store items = %d, want 5 included + 1 marketplace", len(items))
+		if included := len(bundled.Bundled()); len(items) != included+1 {
+			t.Fatalf("store items = %d, want %d included + 1 marketplace", len(items), included)
 		}
 		entry := findStoreItem(t, items, "acme.weather")
 		if entry["marketplace"].(map[string]any)["version"] != "1.0.0" {
@@ -375,7 +376,7 @@ func TestRefreshMarketplaceCatalog(t *testing.T) {
 			t.Fatalf("viewer store status after failed refresh = %d", status)
 		}
 		items = marketplaceStoreItems(t, body)
-		if len(items) != 6 {
+		if len(items) != len(bundled.Bundled())+1 {
 			t.Fatalf("store items after failed refresh = %d, want the cached listing kept", len(items))
 		}
 		cached := body["data"].(map[string]any)["marketplace"].(map[string]any)

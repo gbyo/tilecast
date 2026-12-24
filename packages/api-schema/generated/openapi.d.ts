@@ -7491,6 +7491,85 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/plugins/bell-schedule/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every bell schedule with its next seven days */
+    get: operations["getBellScheduleOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/bell-schedule/schools/{id}/days/{date}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description A local date of the school, from today to 60 days ahead. */
+        date: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Give one day another day type, or close school for it
+     * @description Needs the capability plugin.bell_schedule.change_day. The change comes before the calendar, the rotation, and the weekdays, and it is published at once.
+     */
+    put: operations["changeBellScheduleDay"];
+    post?: never;
+    /** Remove the change of one day */
+    delete: operations["restoreBellScheduleDay"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/bell-schedule/schools": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List schedules, strongest priority first. */
+    get: operations["listBellSchedules"];
+    put?: never;
+    /** @description Create a schedule. Requires plugins.manage and screen access to its targets. */
+    post: operations["createBellSchedule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/bell-schedule/schools/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one schedule with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getBellSchedule"];
+    /** @description Replace a schedule when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updateBellSchedule"];
+    post?: never;
+    /** @description Delete a schedule and remove it from its screens. */
+    delete: operations["deleteBellSchedule"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/plugins/countdown-bar/instances": {
     parameters: {
       query?: never;
@@ -8099,6 +8178,221 @@ export interface paths {
     post?: never;
     /** @description Delete a menu and remove it from its screens. */
     delete: operations["deleteMenuBoard"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every queue, its next number, and its latest calls */
+    get: operations["getNowServingOverview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues/{id}/calls": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Call the next number, or a number staff typed
+     * @description Needs the capability plugin.now_serving.call. The call is published at once. A typed number does not move the queue.
+     */
+    post: operations["callNowServingNumber"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues/{id}/calls/{call}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+        call: components["parameters"]["NowServingCallId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Take a call back
+     * @description Needs the capability plugin.now_serving.call. The number is called again next when no other counter has moved the queue on since.
+     */
+    delete: operations["undoNowServingCall"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues/{id}/calls/{call}/repeat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+        call: components["parameters"]["NowServingCallId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Call a number again at the same counter */
+    post: operations["repeatNowServingCall"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues/{id}/next": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the number a queue calls next
+     * @description Needs the capability plugin.now_serving.reset.
+     */
+    put: operations["setNowServingNext"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List queues, strongest priority first. */
+    get: operations["listNowServingQueues"];
+    put?: never;
+    /** @description Create a queue. Requires plugins.manage and screen access to its targets. */
+    post: operations["createNowServingQueue"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/now-serving/queues/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one queue with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getNowServingQueue"];
+    /** @description Replace a queue when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updateNowServingQueue"];
+    post?: never;
+    /** @description Delete a queue and remove it from its screens. */
+    delete: operations["deleteNowServingQueue"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/planning-center/calendars": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List event lists, strongest priority first. */
+    get: operations["listPlanningCenterCalendars"];
+    put?: never;
+    /** @description Create a event list. Requires plugins.manage and screen access to its targets. */
+    post: operations["createPlanningCenterCalendar"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/planning-center/calendars/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one event list with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getPlanningCenterCalendar"];
+    /** @description Replace a event list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updatePlanningCenterCalendar"];
+    post?: never;
+    /** @description Delete a event list and remove it from its screens. */
+    delete: operations["deletePlanningCenterCalendar"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/planning-center/services": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description List service lists, strongest priority first. */
+    get: operations["listPlanningCenterServiceLists"];
+    put?: never;
+    /** @description Create a service list. Requires plugins.manage and screen access to its targets. */
+    post: operations["createPlanningCenterServiceList"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/plugins/planning-center/services/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description Get one service list with its current revision, to send back as expectedRevision when updating it. */
+    get: operations["getPlanningCenterServiceList"];
+    /** @description Replace a service list when expectedRevision is current. Requires plugins.manage and screen access to its current and new targets. */
+    put: operations["updatePlanningCenterServiceList"];
+    post?: never;
+    /** @description Delete a service list and remove it from its screens. */
+    delete: operations["deletePlanningCenterServiceList"];
     options?: never;
     head?: never;
     patch?: never;
@@ -16722,6 +17016,424 @@ export interface components {
       /** @description For incidents: opened, acknowledged, or recovered. Otherwise the record's state. */
       state?: string;
     };
+    BellScheduleOverview: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      enabled: boolean;
+      timezone: string;
+      dayTypes: string[];
+      days: components["schemas"]["BellScheduleDay"][];
+    };
+    BellScheduleDay: {
+      /** Format: date */
+      date: string;
+      dayType: string;
+      label: string;
+      closed: boolean;
+      /**
+       * @description What decided the day.
+       * @enum {string}
+       */
+      source: "change" | "calendar" | "rotation" | "weekday" | "none";
+      periods: {
+        name: string;
+        /** @enum {string} */
+        kind: "class" | "lunch" | "break" | "activity";
+        /** Format: date-time */
+        start: string;
+        /** Format: date-time */
+        end: string;
+      }[];
+    };
+    BellScheduleInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description Bell times are local times in this zone. */
+      timezone: string;
+      /**
+       * @description Shown on a day without classes when the calendar gives no other name.
+       * @default No school
+       */
+      closedLabel: string;
+      /** @description The kinds of school day, for example Regular, Early release, and 2-hour delay. */
+      dayTypes?: {
+        /** @description Name */
+        name?: string;
+        /** @description The days that normally use this day type. */
+        weekdays?: number[];
+      }[];
+      /** @description Periods */
+      periods?: {
+        /** @description Day type */
+        dayType?: string;
+        /** @description Name */
+        name?: string;
+        /**
+         * @description Kind
+         * @default class
+         * @enum {unknown}
+         */
+        kind: "class" | "lunch" | "break" | "activity";
+        /** @description Start */
+        start?: string;
+        /** @description End */
+        end?: string;
+      }[];
+      /** @description Day types that take turns on school days, in order, for example A day and B day. */
+      rotation?: string[];
+      /**
+       * Format: date
+       * @description A school day that uses the first rotating day type.
+       */
+      rotationStart?: string;
+      /**
+       * @description Rotation weekdays
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      rotationDays: number[];
+      /** @description Holidays and days that use another day type. */
+      calendar?: {
+        /**
+         * Format: date
+         * @description First day
+         */
+        start?: string;
+        /**
+         * Format: date
+         * @description Empty for one day.
+         */
+        end?: string;
+        /** @description Empty for no school. */
+        dayType?: string;
+        /** @description For example Winter break. */
+        label?: string;
+      }[];
+      /**
+       * @description Show a countdown bar on the selected screens
+       * @default false
+       */
+      barEnabled: boolean;
+      /**
+       * @description When to show the bar
+       * @default always
+       * @enum {unknown}
+       */
+      barWhen: "always" | "ending";
+      /**
+       * @description Minutes before a bell
+       * @default 10
+       */
+      barMinutes: number;
+      /**
+       * @description 0 keeps one color.
+       * @default 2
+       */
+      barWarnMinutes: number;
+      /**
+       * @description Show the next period
+       * @default true
+       */
+      barNext: boolean;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
+      barMode: "overlay" | "push";
+      /**
+       * @description Bar height (px)
+       * @default 72
+       */
+      barHeight: number;
+      /**
+       * @description Words before the time left
+       * @default ends in
+       */
+      barEndsText: string;
+      /**
+       * @description Words before the time to the next period
+       * @default starts in
+       */
+      barStartsText: string;
+      /**
+       * @description Word before the next period
+       * @default Next
+       */
+      barNextText: string;
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+    };
+    BellScheduleUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /** @description Bell times are local times in this zone. */
+      timezone: string;
+      /**
+       * @description Shown on a day without classes when the calendar gives no other name.
+       * @default No school
+       */
+      closedLabel: string;
+      /** @description The kinds of school day, for example Regular, Early release, and 2-hour delay. */
+      dayTypes?: {
+        /** @description Name */
+        name?: string;
+        /** @description The days that normally use this day type. */
+        weekdays?: number[];
+      }[];
+      /** @description Periods */
+      periods?: {
+        /** @description Day type */
+        dayType?: string;
+        /** @description Name */
+        name?: string;
+        /**
+         * @description Kind
+         * @default class
+         * @enum {unknown}
+         */
+        kind: "class" | "lunch" | "break" | "activity";
+        /** @description Start */
+        start?: string;
+        /** @description End */
+        end?: string;
+      }[];
+      /** @description Day types that take turns on school days, in order, for example A day and B day. */
+      rotation?: string[];
+      /**
+       * Format: date
+       * @description A school day that uses the first rotating day type.
+       */
+      rotationStart?: string;
+      /**
+       * @description Rotation weekdays
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      rotationDays: number[];
+      /** @description Holidays and days that use another day type. */
+      calendar?: {
+        /**
+         * Format: date
+         * @description First day
+         */
+        start?: string;
+        /**
+         * Format: date
+         * @description Empty for one day.
+         */
+        end?: string;
+        /** @description Empty for no school. */
+        dayType?: string;
+        /** @description For example Winter break. */
+        label?: string;
+      }[];
+      /**
+       * @description Show a countdown bar on the selected screens
+       * @default false
+       */
+      barEnabled: boolean;
+      /**
+       * @description When to show the bar
+       * @default always
+       * @enum {unknown}
+       */
+      barWhen: "always" | "ending";
+      /**
+       * @description Minutes before a bell
+       * @default 10
+       */
+      barMinutes: number;
+      /**
+       * @description 0 keeps one color.
+       * @default 2
+       */
+      barWarnMinutes: number;
+      /**
+       * @description Show the next period
+       * @default true
+       */
+      barNext: boolean;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
+      barMode: "overlay" | "push";
+      /**
+       * @description Bar height (px)
+       * @default 72
+       */
+      barHeight: number;
+      /**
+       * @description Words before the time left
+       * @default ends in
+       */
+      barEndsText: string;
+      /**
+       * @description Words before the time to the next period
+       * @default starts in
+       */
+      barStartsText: string;
+      /**
+       * @description Word before the next period
+       * @default Next
+       */
+      barNextText: string;
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    BellSchedule: {
+      name: string;
+      enabled: boolean;
+      /** @description Bell times are local times in this zone. */
+      timezone: string;
+      /**
+       * @description Shown on a day without classes when the calendar gives no other name.
+       * @default No school
+       */
+      closedLabel: string;
+      /** @description The kinds of school day, for example Regular, Early release, and 2-hour delay. */
+      dayTypes?: {
+        /** @description Name */
+        name?: string;
+        /** @description The days that normally use this day type. */
+        weekdays?: number[];
+      }[];
+      /** @description Periods */
+      periods?: {
+        /** @description Day type */
+        dayType?: string;
+        /** @description Name */
+        name?: string;
+        /**
+         * @description Kind
+         * @default class
+         * @enum {unknown}
+         */
+        kind: "class" | "lunch" | "break" | "activity";
+        /** @description Start */
+        start?: string;
+        /** @description End */
+        end?: string;
+      }[];
+      /** @description Day types that take turns on school days, in order, for example A day and B day. */
+      rotation?: string[];
+      /**
+       * Format: date
+       * @description A school day that uses the first rotating day type.
+       */
+      rotationStart?: string;
+      /**
+       * @description Rotation weekdays
+       * @default [
+       *       1,
+       *       2,
+       *       3,
+       *       4,
+       *       5
+       *     ]
+       */
+      rotationDays: number[];
+      /** @description Holidays and days that use another day type. */
+      calendar?: {
+        /**
+         * Format: date
+         * @description First day
+         */
+        start?: string;
+        /**
+         * Format: date
+         * @description Empty for one day.
+         */
+        end?: string;
+        /** @description Empty for no school. */
+        dayType?: string;
+        /** @description For example Winter break. */
+        label?: string;
+      }[];
+      /**
+       * @description Show a countdown bar on the selected screens
+       * @default false
+       */
+      barEnabled: boolean;
+      /**
+       * @description When to show the bar
+       * @default always
+       * @enum {unknown}
+       */
+      barWhen: "always" | "ending";
+      /**
+       * @description Minutes before a bell
+       * @default 10
+       */
+      barMinutes: number;
+      /**
+       * @description 0 keeps one color.
+       * @default 2
+       */
+      barWarnMinutes: number;
+      /**
+       * @description Show the next period
+       * @default true
+       */
+      barNext: boolean;
+      /**
+       * @description Mode
+       * @default overlay
+       * @enum {unknown}
+       */
+      barMode: "overlay" | "push";
+      /**
+       * @description Bar height (px)
+       * @default 72
+       */
+      barHeight: number;
+      /**
+       * @description Words before the time left
+       * @default ends in
+       */
+      barEndsText: string;
+      /**
+       * @description Words before the time to the next period
+       * @default starts in
+       */
+      barStartsText: string;
+      /**
+       * @description Word before the next period
+       * @default Next
+       */
+      barNextText: string;
+      /** @enum {unknown} */
+      targetScope: "all" | "screens" | "sync_groups" | "locations";
+      targetIds: string[];
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "school";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
     CountdownBarInstanceInput: {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
@@ -17337,17 +18049,333 @@ export interface components {
       /** Format: date-time */
       updatedAt: string;
     };
-    RoomSignInput: {
+    NowServingOverview: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      enabled: boolean;
+      counters: string[];
+      /** @description The next number as people see it, for example A048. */
+      next: string;
+      nextNumber: number;
+      firstNumber: number;
+      lastNumber: number;
+      /** @description The newest call first. */
+      calls: components["schemas"]["NowServingCall"][];
+    };
+    NowServingCall: {
+      /** Format: uuid */
+      id: string;
+      ticket: string;
+      counter: string;
+      /** Format: date-time */
+      calledAt: string;
+      /** @description The place in the queue. Absent for a typed number. */
+      number?: number;
+    };
+    NowServingQueueInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * @description For example A, for tickets like A047. Leave empty for plain numbers.
+       * @default
+       */
+      prefix: string;
+      /**
+       * @description Short numbers get zeros in front, so 7 shows as 007 with three digits.
+       * @default 2
+       */
+      digits: number;
+      /**
+       * @description First number
+       * @default 1
+       */
+      firstNumber: number;
+      /**
+       * @description After this number the queue starts again at the first one. Match your ticket roll.
+       * @default 99
+       */
+      lastNumber: number;
+      /** @description Where people go when their number is called, for example Window 1. Leave empty for one counter. */
+      counters?: string[];
+      /**
+       * @description At midnight the queue goes back to its first number and screens clear.
+       * @default true
+       */
+      resetDaily: boolean;
+      /** @description Decides when the day ends. */
+      timezone: string;
+    };
+    NowServingQueueUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * @description For example A, for tickets like A047. Leave empty for plain numbers.
+       * @default
+       */
+      prefix: string;
+      /**
+       * @description Short numbers get zeros in front, so 7 shows as 007 with three digits.
+       * @default 2
+       */
+      digits: number;
+      /**
+       * @description First number
+       * @default 1
+       */
+      firstNumber: number;
+      /**
+       * @description After this number the queue starts again at the first one. Match your ticket roll.
+       * @default 99
+       */
+      lastNumber: number;
+      /** @description Where people go when their number is called, for example Window 1. Leave empty for one counter. */
+      counters?: string[];
+      /**
+       * @description At midnight the queue goes back to its first number and screens clear.
+       * @default true
+       */
+      resetDaily: boolean;
+      /** @description Decides when the day ends. */
+      timezone: string;
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    NowServingQueue: {
+      name: string;
+      enabled: boolean;
+      /**
+       * @description For example A, for tickets like A047. Leave empty for plain numbers.
+       * @default
+       */
+      prefix: string;
+      /**
+       * @description Short numbers get zeros in front, so 7 shows as 007 with three digits.
+       * @default 2
+       */
+      digits: number;
+      /**
+       * @description First number
+       * @default 1
+       */
+      firstNumber: number;
+      /**
+       * @description After this number the queue starts again at the first one. Match your ticket roll.
+       * @default 99
+       */
+      lastNumber: number;
+      /** @description Where people go when their number is called, for example Window 1. Leave empty for one counter. */
+      counters?: string[];
+      /**
+       * @description At midnight the queue goes back to its first number and screens clear.
+       * @default true
+       */
+      resetDaily: boolean;
+      /** @description Decides when the day ends. */
+      timezone: string;
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "queue";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    PlanningCenterCalendarInput: {
       name: string;
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
       /**
        * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Tag names from Planning Center Calendar, for example Youth. Leave empty for every event. */
+      tags?: string[];
+      /**
+       * @description How many days of events to publish.
+       * @default 30
+       */
+      daysAhead: number;
+      /**
+       * @description Keeps staff meetings and other internal events off your screens.
+       * @default true
+       */
+      publicOnly: boolean;
+      /**
+       * @description Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+    };
+    PlanningCenterCalendarUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Tag names from Planning Center Calendar, for example Youth. Leave empty for every event. */
+      tags?: string[];
+      /**
+       * @description How many days of events to publish.
+       * @default 30
+       */
+      daysAhead: number;
+      /**
+       * @description Keeps staff meetings and other internal events off your screens.
+       * @default true
+       */
+      publicOnly: boolean;
+      /**
+       * @description Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    PlanningCenterCalendar: {
+      name: string;
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Tag names from Planning Center Calendar, for example Youth. Leave empty for every event. */
+      tags?: string[];
+      /**
+       * @description How many days of events to publish.
+       * @default 30
+       */
+      daysAhead: number;
+      /**
+       * @description Keeps staff meetings and other internal events off your screens.
+       * @default true
+       */
+      publicOnly: boolean;
+      /**
+       * @description Publish fixed sample events instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "calendar";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    PlanningCenterServiceListInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type. */
+      serviceTypes?: string[];
+      /**
+       * @description How many days of services to publish.
+       * @default 14
+       */
+      daysAhead: number;
+      /**
+       * @description Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+    };
+    PlanningCenterServiceListUpdate: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type. */
+      serviceTypes?: string[];
+      /**
+       * @description How many days of services to publish.
+       * @default 14
+       */
+      daysAhead: number;
+      /**
+       * @description Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+      /** @description The revision this change is based on, from the last read. A stale revision answers 409 and changes nothing; a missing one answers 428. */
+      expectedRevision: number;
+    };
+    PlanningCenterServiceList: {
+      name: string;
+      enabled: boolean;
+      /**
+       * Format: uuid
+       * @description The Planning Center account that can see these events and plans. The ID of a connection of this plugin (planning_center).
+       */
+      connection?: string;
+      /** @description Service type names from Planning Center Services, for example Sunday Morning. Leave empty for every service type. */
+      serviceTypes?: string[];
+      /**
+       * @description How many days of services to publish.
+       * @default 14
+       */
+      daysAhead: number;
+      /**
+       * @description Publish fixed sample services instead of reading Planning Center. Use it to try your screens before you connect.
+       * @default false
+       */
+      sample: boolean;
+      /** Format: uuid */
+      id: string;
+      /** @constant */
+      kind: "services";
+      revision: number;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    RoomSignInput: {
+      name: string;
+      /** @description Defaults to true on create and keeps its value on update. */
+      enabled?: boolean;
+      /**
+       * @description Calendar service
+       * @default google
+       * @enum {unknown}
+       */
+      provider: "google" | "microsoft";
+      /**
+       * Format: uuid
        * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
        */
       connection?: string;
-      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      /**
+       * Format: uuid
+       * @description The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+       */
+      microsoftConnection?: string;
+      /** @description The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar. */
       calendarId?: string;
+      /** @description The room's time zone. It decides when an all-day meeting starts and ends. */
+      timezone?: string;
       /**
        * @description How many days of meetings to publish.
        * @default 2
@@ -17359,7 +18387,7 @@ export interface components {
        */
       showTitles: boolean;
       /**
-       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @description Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
        * @default false
        */
       sample: boolean;
@@ -17369,12 +18397,25 @@ export interface components {
       /** @description Defaults to true on create and keeps its value on update. */
       enabled?: boolean;
       /**
+       * @description Calendar service
+       * @default google
+       * @enum {unknown}
+       */
+      provider: "google" | "microsoft";
+      /**
        * Format: uuid
        * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
        */
       connection?: string;
-      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      /**
+       * Format: uuid
+       * @description The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+       */
+      microsoftConnection?: string;
+      /** @description The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar. */
       calendarId?: string;
+      /** @description The room's time zone. It decides when an all-day meeting starts and ends. */
+      timezone?: string;
       /**
        * @description How many days of meetings to publish.
        * @default 2
@@ -17386,7 +18427,7 @@ export interface components {
        */
       showTitles: boolean;
       /**
-       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @description Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
        * @default false
        */
       sample: boolean;
@@ -17397,12 +18438,25 @@ export interface components {
       name: string;
       enabled: boolean;
       /**
+       * @description Calendar service
+       * @default google
+       * @enum {unknown}
+       */
+      provider: "google" | "microsoft";
+      /**
        * Format: uuid
        * @description The Google account that can read this room's calendar. The ID of a connection of this plugin (google).
        */
       connection?: string;
-      /** @description The room's calendar address, for example the room resource email. Use primary for the connected account's own calendar. */
+      /**
+       * Format: uuid
+       * @description The Microsoft account that can open this room's calendar. The ID of a connection of this plugin (microsoft).
+       */
+      microsoftConnection?: string;
+      /** @description The room's calendar address, for example its resource email. With Google, primary is the connected account's own calendar. */
       calendarId?: string;
+      /** @description The room's time zone. It decides when an all-day meeting starts and ends. */
+      timezone?: string;
       /**
        * @description How many days of meetings to publish.
        * @default 2
@@ -17414,7 +18468,7 @@ export interface components {
        */
       showTitles: boolean;
       /**
-       * @description Publish a fixed set of sample meetings instead of reading Google. Use it to try a sign before you connect a calendar.
+       * @description Publish a fixed set of sample meetings instead of reading a calendar. Use it to try a sign before you connect one.
        * @default false
        */
       sample: boolean;
@@ -17429,7 +18483,30 @@ export interface components {
       updatedAt: string;
     };
   };
-  responses: never;
+  responses: {
+    /** @description The schedule with its next seven days */
+    BellScheduleDayChanged: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["BellScheduleOverview"];
+        };
+      };
+    };
+    /** @description Where the queue stands now */
+    NowServingChanged: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/json": {
+          data: components["schemas"]["NowServingOverview"];
+        };
+      };
+    };
+  };
   parameters: {
     /** @description Registry identifier such as countdown_bar. */
     PluginID: string;
@@ -17452,6 +18529,8 @@ export interface components {
       | "validate-media";
     /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
     CSRFToken: string;
+    NowServingQueueId: string;
+    NowServingCallId: string;
   };
   requestBodies: never;
   headers: never;
@@ -39429,6 +40508,366 @@ export interface operations {
       };
     };
   };
+  getBellScheduleOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bell schedules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["BellScheduleOverview"][];
+              total: number;
+            };
+          };
+        };
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  changeBellScheduleDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description A local date of the school, from today to 60 days ahead. */
+        date: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description True for no school. Then dayType stays empty. */
+          closed?: boolean;
+          dayType?: string;
+          /** @description The name of the day on screens, for example Snow day. */
+          label?: string;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["BellScheduleDayChanged"];
+      /** @description The day or the change is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Schedule not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another change won the race. Try again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  restoreBellScheduleDay: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        /** @description A local date of the school, from today to 60 days ahead. */
+        date: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["BellScheduleDayChanged"];
+      /** @description The day or the change is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this, or the schedule has screens outside the account's screen access (out_of_scope) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Schedule not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Another change won the race. Try again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listBellSchedules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description schedules */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["BellSchedule"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createBellSchedule: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BellScheduleInput"];
+      };
+    };
+    responses: {
+      /** @description schedule created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BellSchedule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getBellSchedule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description schedule */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BellSchedule"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateBellSchedule: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BellScheduleUpdate"];
+      };
+    };
+    responses: {
+      /** @description schedule replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["BellSchedule"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteBellSchedule: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description schedule deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   listCountdownBarInstances: {
     parameters: {
       query?: never;
@@ -41340,6 +42779,873 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description menu deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNowServingOverview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Queues */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items: components["schemas"]["NowServingOverview"][];
+              total: number;
+            };
+          };
+        };
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  callNowServingNumber: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @description One of the counters of the queue. Empty for a queue without counters. */
+          counter?: string;
+          /** @description A number to call in place of the next one. */
+          ticket?: string;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["NowServingChanged"];
+      /** @description The counter or the number is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Queue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The queue is off or too busy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  undoNowServingCall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+        call: components["parameters"]["NowServingCallId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["NowServingChanged"];
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Queue or call not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The queue is off or too busy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  repeatNowServingCall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+        call: components["parameters"]["NowServingCallId"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: components["responses"]["NowServingChanged"];
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Queue or call not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The queue is off or too busy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  setNowServingNext: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["NowServingQueueId"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          number: number;
+          /** @description True to remove the earlier calls from screens. */
+          clear?: boolean;
+        };
+      };
+    };
+    responses: {
+      200: components["responses"]["NowServingChanged"];
+      /** @description The number is outside the queue's range */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role does not allow this */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Queue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The queue is off or too busy */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listNowServingQueues: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description queues */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["NowServingQueue"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createNowServingQueue: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NowServingQueueInput"];
+      };
+    };
+    responses: {
+      /** @description queue created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NowServingQueue"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNowServingQueue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description queue */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NowServingQueue"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateNowServingQueue: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NowServingQueueUpdate"];
+      };
+    };
+    responses: {
+      /** @description queue replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["NowServingQueue"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteNowServingQueue: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description queue deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPlanningCenterCalendars: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description event lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["PlanningCenterCalendar"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createPlanningCenterCalendar: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanningCenterCalendarInput"];
+      };
+    };
+    responses: {
+      /** @description event list created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterCalendar"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPlanningCenterCalendar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description event list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterCalendar"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updatePlanningCenterCalendar: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanningCenterCalendarUpdate"];
+      };
+    };
+    responses: {
+      /** @description event list replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterCalendar"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deletePlanningCenterCalendar: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description event list deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listPlanningCenterServiceLists: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description service lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: {
+              items?: components["schemas"]["PlanningCenterServiceList"][];
+              total?: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  createPlanningCenterServiceList: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanningCenterServiceListInput"];
+      };
+    };
+    responses: {
+      /** @description service list created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterServiceList"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The plugin is not installed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getPlanningCenterServiceList: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description service list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterServiceList"];
+          };
+        };
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updatePlanningCenterServiceList: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PlanningCenterServiceListUpdate"];
+      };
+    };
+    responses: {
+      /** @description service list replaced */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            data: components["schemas"]["PlanningCenterServiceList"];
+          };
+        };
+      };
+      /** @description Configuration or targets are invalid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Capability or screen access missing */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Stale revision; nothing changed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description expectedRevision is missing */
+      428: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deletePlanningCenterServiceList: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description Cookie-backed browser requests only, and only on unsafe methods. Bearer grants never send it. */
+        "X-CSRF-Token"?: components["parameters"]["CSRFToken"];
+      };
+      path: {
+        id: components["parameters"]["ResourceID"];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description service list deleted */
       204: {
         headers: {
           [name: string]: unknown;

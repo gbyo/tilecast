@@ -1,0 +1,49 @@
+{
+  "actions": {
+    "save": "Salvar",
+    "cancel": "Cancelar"
+  },
+  "page": {
+    "new": "Nova fila",
+    "emptyTitle": "Adicione sua primeira fila",
+    "emptyBody": "Combine a fila com seu rolo de senhas e chame números de qualquer computador, tablet ou telefone.",
+    "off": "Desativada",
+    "oneCounter": "Um guichê",
+    "now": "Atendendo",
+    "next": "Próxima",
+    "before": "Chamadas anteriores",
+    "noneBefore": "Nenhuma chamada anterior hoje.",
+    "noneToday": "Nenhuma chamada hoje.",
+    "openCounter": "Abrir página do guichê",
+    "addWidget": "Adicionar a uma tela",
+    "edit": "Editar",
+    "editNamed": "Editar {{name}}"
+  },
+  "next": {
+    "open": "Mudar a próxima senha",
+    "body": "{{name}} continua a partir desta senha.",
+    "number": "Próxima senha",
+    "range": "De {{first}} a {{last}}, sem as letras.",
+    "clear": "Remover chamadas anteriores das telas",
+    "saved": "A próxima é {{number}}."
+  },
+  "counter": {
+    "title": "Senhas",
+    "queue": "Fila",
+    "counter": "Guichê",
+    "choose": "Escolha seu guichê",
+    "chooseFirst": "Escolha seu guichê acima para começar.",
+    "studio": "Voltar ao Studio",
+    "serving": "Atendendo",
+    "servingAt": "Atendendo em {{counter}}",
+    "callNext": "Chamar {{number}}",
+    "again": "Chamar de novo",
+    "againNamed": "Chamar {{number}} de novo",
+    "undo": "Desfazer chamada",
+    "other": "Chamar outra senha",
+    "call": "Chamar",
+    "recent": "Últimas chamadas",
+    "noneTitle": "Nenhuma fila está ativada",
+    "noneBody": "Peça a quem administra o Tilecast para adicionar ou ativar uma fila."
+  }
+}

@@ -8,7 +8,7 @@
  * Square's. A dataset past its staleAt shows a quiet notice, so a screen
  * that lost its connection does not present old prices as current.
  */
-import { css, html, nothing, type TemplateResult } from "lit";
+import { html, type TemplateResult } from "lit";
 import {
   empty,
   failure,
@@ -24,6 +24,14 @@ import {
 import {
   boundText,
   ClockController,
+  FitController,
+  GeometryController,
+  MAX_PRICE_LIST_PHOTOS,
+  priceList,
+  priceListAccent,
+  priceListStyles,
+  PriceListVisit,
+  type PriceListPhoto,
   TilecastWidgetElement,
   emptyState,
 } from "@tilecast/widget-kit";
@@ -132,7 +140,7 @@ function item(
       textOf(values[config.labelField]) || textOf(values[config.nameField]),
       80,
     ),
-    description: boundText(textOf(values[config.descriptionField]), 160),
+    description: boundText(textOf(values[config.descriptionField]), 600),
     price: numberOf(values[config.priceField]),
     currency: textOf(values[config.currencyField]).toUpperCase(),
     available: values[config.availableField]?.boolean !== false,
@@ -203,78 +211,49 @@ export function formatPrice(
   }
 }
 
+/**
+ * The pictures beside the list: the first of each section, then the rest in
+ * menu order. A sold-out item is not advertised.
+ */
+export function menuPhotos(sections: readonly MenuSection[]): PriceListPhoto[] {
+  const pictured = sections.map((section) =>
+    section.items.filter((item) => item.available && item.image !== null),
+  );
+  return [
+    ...pictured.flatMap((items) => items.slice(0, 1)),
+    ...pictured.flatMap((items) => items.slice(1)),
+  ]
+    .slice(0, MAX_PRICE_LIST_PHOTOS)
+    .map((item) => ({ url: item.image!, caption: item.name }));
+}
+
 export class TilecastMenuWidget extends TilecastWidgetElement<
   MenuConfig,
   MenuData
 > {
   static override styles = [
     ...(TilecastWidgetElement.styles as never[]),
-    css`
-      .menu {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        grid-template-rows: auto 1fr auto;
-        gap: var(--tc-gap);
-        padding: var(--tc-gutter);
-        overflow: hidden;
-      }
-      .sections {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
-        column-gap: 2.5em;
-        row-gap: 1em;
-        align-content: start;
-        overflow: hidden;
-      }
-      .section h3 {
-        margin: 0.3em 0 0.4em;
-        border-bottom: 0.08em solid var(--tc-accent, currentColor);
-      }
-      ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: grid;
-        gap: 0.35em;
-      }
-      li {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-items: center;
-        gap: 0.5em;
-      }
-      ul.pictures li {
-        grid-template-columns: auto 1fr auto;
-      }
-      li.unavailable .label,
-      li.unavailable .price {
-        opacity: 0.45;
-        text-decoration: line-through;
-      }
-      img {
-        width: 2.2em;
-        height: 2.2em;
-        object-fit: cover;
-        border-radius: 0.3em;
-      }
-      .description {
-        grid-column: -3 / -1;
-        opacity: 0.7;
-        font-size: 0.8em;
-      }
-      .tag {
-        font-size: 0.7em;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: var(--tc-accent, currentColor);
-      }
-      .stale {
-        font-size: 0.75em;
-        opacity: 0.75;
-      }
-    `,
+    priceListStyles,
   ];
+
+  private readonly visit = new PriceListVisit(this);
+
+  protected override visitorView(): Record<string, unknown> {
+    return this.visit.view();
+  }
+
+  protected override resumeView(view: Record<string, unknown>): void {
+    this.visit.resume(view);
+  }
+
+  private readonly geometry = new GeometryController(this);
+  private readonly fitting = new FitController(this, {
+    target: () =>
+      this.renderRoot.querySelector<HTMLElement>(
+        ".price-list:not([data-scrolls])",
+      ),
+    minimum: 0.15,
+  });
 
   // Wake exactly when the data turns stale, so a menu mounted while fresh
   // says its prices may be out of date even when no new data arrives.
@@ -293,7 +272,11 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
   }
 
   protected override themeOverrides(config: MenuConfig) {
-    return { background: null, foreground: null, accent: config.accent };
+    return {
+      background: null,
+      foreground: null,
+      accent: config.accent ?? priceListAccent(this.context.theme, null),
+    };
   }
 
   protected override renderEmpty(reason: string): TemplateResult {
@@ -302,40 +285,42 @@ export class TilecastMenuWidget extends TilecastWidgetElement<
     return super.renderEmpty(reason);
   }
 
-  private renderItem(item: MenuItem, pictures: boolean): TemplateResult {
-    return html`<li class=${item.available ? "" : "unavailable"}>
-      ${pictures ? (item.image ? html`<img src=${item.image} alt="" />` : html`<span></span>`) : nothing}
-      <span class="name tc-body">
-        <span class="label">${item.name}</span>
-        ${item.available ? nothing : html`<span class="tag">${this.config.unavailableLabel}</span>`}
-      </span>
-      <span class="price tc-body"
-        >${item.price === null ? "" : formatPrice(item.price, item.currency, this.context.locale)}</span
-      >
-      ${this.config.showDescriptions && item.description ? html`<span class="description">${item.description}</span>` : nothing}
-    </li>`;
-  }
-
   protected override renderContent(data: MenuData | null): TemplateResult {
     if (!data) return html``;
     void this.ticks;
-    const stale = this.isStale(this.context.clock.now());
-    return html`<div class="menu">
-      <div class="tc-title">${this.config.heading}</div>
-      <div class="sections">
-        ${data.sections.map((section) => {
-          const pictures = section.items.some((item) => item.image !== null);
-          return html`<section class="section">
-            ${section.title ? html`<h3 class="tc-title">${section.title}</h3>` : nothing}
-            <ul class=${pictures ? "pictures" : ""}>
-              ${section.items.map((item) => this.renderItem(item, pictures))}
-            </ul>
-          </section>`;
-        })}
-      </div>
-      <div>
-        ${stale ? html`<div class="stale" role="note">Prices may be out of date.</div>` : nothing}
-      </div>
-    </div>`;
+    void this.fitting;
+    const { config } = this;
+    return priceList(
+      {
+        heading: config.heading,
+        photos: menuPhotos(data.sections),
+        ...(this.interactive
+          ? {
+              browse: this.visit.browse(!this.offers("select"), () =>
+                this.resetPosition(),
+              ),
+            }
+          : {}),
+        note: this.isStale(this.context.clock.now())
+          ? "Prices may be out of date."
+          : "",
+        sections: data.sections.map((section) => ({
+          title: section.title,
+          items: section.items.map((item) => ({
+            id: item.id,
+            title: item.name,
+            about: item.description,
+            image: item.image,
+            description: config.showDescriptions ? item.description : "",
+            price:
+              item.price === null
+                ? ""
+                : formatPrice(item.price, item.currency, this.context.locale),
+            unavailable: item.available ? "" : config.unavailableLabel,
+          })),
+        })),
+      },
+      this.geometry.size,
+    );
   }
 }

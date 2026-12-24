@@ -455,6 +455,8 @@ export const widgetFixtureSchema = z
           .object({
             events: z.array(z.string()).max(8),
             textInput: z.boolean().optional(),
+            /** What the Widget kept for a visitor who comes back. */
+            view: z.record(z.string(), z.unknown()).optional(),
           })
           .strict()
           .optional(),

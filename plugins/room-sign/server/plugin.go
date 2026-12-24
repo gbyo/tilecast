@@ -1,7 +1,8 @@
 // Package server is Room Sign's server contribution on Plugin Manifest API
-// 3. The host stores the rooms, the Google connection and its tokens, the
-// timers, the stored sync state, and the feed. This package reads Google
-// Calendar through http.fetch@1 and publishes each room's meetings.
+// 3. The host stores the rooms, the calendar connections and their tokens,
+// the timers, the stored sync state, and the feed. This package reads Google
+// Calendar or Microsoft 365 through http.fetch@1 and publishes each room's
+// meetings.
 package server
 
 import (
@@ -23,7 +24,7 @@ const Kind = "room"
 const Feed = "events"
 
 // Timer keys. "tick" lists the rooms and schedules each room's sync; a
-// room's sync reads Google and publishes.
+// room's sync reads its calendar and publishes.
 const (
 	tickKey      = "tick"
 	tickInterval = 5 * time.Minute
@@ -37,11 +38,26 @@ const roomsKey = "rooms"
 
 // Config is a room's configuration.
 type Config struct {
-	Connection    uuid.UUID `json:"connection"`
-	CalendarID    string    `json:"calendarId"`
-	LookAheadDays int       `json:"lookAheadDays"`
-	ShowTitles    bool      `json:"showTitles"`
-	Sample        bool      `json:"sample"`
+	// Provider is "google" or "microsoft". A room from before Microsoft 365
+	// has none and reads Google.
+	Provider            string    `json:"provider"`
+	Connection          uuid.UUID `json:"connection"`
+	MicrosoftConnection uuid.UUID `json:"microsoftConnection"`
+	CalendarID          string    `json:"calendarId"`
+	Timezone            string    `json:"timezone"`
+	LookAheadDays       int       `json:"lookAheadDays"`
+	ShowTitles          bool      `json:"showTitles"`
+	Sample              bool      `json:"sample"`
+}
+
+func (config Config) microsoft() bool { return config.Provider == "microsoft" }
+
+// account is the connection the room reads its calendar through.
+func (config Config) account() uuid.UUID {
+	if config.microsoft() {
+		return config.MicrosoftConnection
+	}
+	return config.Connection
 }
 
 // Plugin is Room Sign.
@@ -94,8 +110,8 @@ func (p *Plugin) ValidateInstance(ctx context.Context, instance plugin.HostedIns
 	if err := instance.Decode(&config); err != nil {
 		return plugin.Invalidf("the configuration is not valid")
 	}
-	if !config.Sample && (config.Connection == uuid.Nil || strings.TrimSpace(config.CalendarID) == "") {
-		return plugin.Invalidf("choose a Google connection and a calendar ID, or turn on sample meetings")
+	if !config.Sample && (config.account() == uuid.Nil || strings.TrimSpace(config.CalendarID) == "") {
+		return plugin.Invalidf("choose a connection and the room's calendar, or turn on sample meetings")
 	}
 	// Best effort: without the early tick the item syncs at the next
 	// regular tick, and a save never fails because a timer could not be set.
@@ -106,7 +122,7 @@ func (p *Plugin) ValidateInstance(ctx context.Context, instance plugin.HostedIns
 }
 
 // DemoInstances adds one room with sample meetings. Demo Mode never signs
-// in to Google.
+// in to a calendar service.
 func (p *Plugin) DemoInstances(context.Context, plugin.Demo) ([]plugin.DemoInstance, error) {
 	return []plugin.DemoInstance{{Kind: Kind, Name: "Board Room", Enabled: true,
 		Configuration: map[string]any{"lookAheadDays": 2, "showTitles": true, "sample": true, "calendarId": ""}}}, nil
@@ -192,7 +208,7 @@ func forgetDeletedRooms(ctx context.Context, services *plugin.Services, current 
 }
 
 // syncRoom publishes one room. A room that no longer exists or is off
-// stops here. A Google or connection failure is not retried by the timer:
+// stops here. A calendar or connection failure is not retried by the timer:
 // the next tick tries again, and the feed's staleness is the signal in
 // Content Health and on the sign.
 func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room uuid.UUID) error {
@@ -210,7 +226,7 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 		return nil
 	}
 	if !instance.Enabled || config.Sample {
-		// Only a room that reads Google keeps meetings.
+		// Only a room that reads a calendar keeps meetings.
 		if _, err := services.KVDelete(ctx, key); err != nil || !instance.Enabled {
 			return err
 		}
@@ -227,12 +243,12 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 		return err
 	}
 	state, stored := decodeState(raw)
-	if err := syncGoogle(ctx, services, config, &state, now); err != nil {
+	if err := syncCalendar(ctx, services, config, &state, now); err != nil {
 		if !stored {
 			return nil
 		}
 		if state.Titles && !config.ShowTitles {
-			// The owner turned titles off and Google cannot be read: the
+			// The owner turned titles off and the calendar cannot be read: the
 			// stored titles go now, not at the next successful read.
 			return p.hideStoredTitles(ctx, services, room, key, raw, config, now)
 		}
@@ -255,7 +271,7 @@ func (p *Plugin) syncRoom(ctx context.Context, services *plugin.Services, room u
 
 // hideStoredTitles removes the titles of a room's stored meetings and
 // publishes them as Busy, for a room whose owner turned titles off while
-// Google cannot be read. The publication keeps its earlier end of validity,
+// its calendar cannot be read. The publication keeps its earlier end of validity,
 // so hiding titles never makes an old schedule look current; with none left
 // it publishes no meetings and ends at once.
 func (p *Plugin) hideStoredTitles(ctx context.Context, services *plugin.Services, room uuid.UUID, key string, raw []byte, config Config, now time.Time) error {
@@ -280,7 +296,7 @@ func (p *Plugin) hideStoredTitles(ctx context.Context, services *plugin.Services
 }
 
 // expireState keeps a room's stored meetings within their retention while
-// Google reads fail: ended meetings go, and the whole state goes once the
+// calendar reads fail: ended meetings go, and the whole state goes once the
 // last successful read is older than stateRetention.
 func expireState(ctx context.Context, services *plugin.Services, key string, raw []byte, now time.Time) error {
 	state, _ := decodeState(raw)

@@ -1,0 +1,20 @@
+{
+  "publisher": {
+    "name": "Tilecast",
+    "url": "https://tilecast.org"
+  },
+  "longDescription": "Bell Schedule puts the class period on your screens: which period it is, how long is left, and what comes next. Between classes it counts down to the next bell, and after the last bell it shows when school starts again.\n\nAdd your day types once, such as Regular, Early release, and 2-hour delay, and give each one its periods. Weekdays, rotating A and B days, and a calendar of holidays decide which day it is. Turn on the countdown bar to show the time left along the bottom of any screen, over whatever plays.\n\nWhen the weather changes the plan, the front office opens Bell Schedule, picks the delay, and every screen follows.\n\nScreens keep a week of bells, so they stay right when the network is down.",
+  "artwork": {
+    "icon": "./store/icon.webp",
+    "screenshots": [
+      {
+        "src": "./store/01-countdown-bar.webp",
+        "alt": "A Spirit Week poster on a school screen with the Bell Schedule bar along the bottom: \"1st Period ends in 29:30\", and next 2nd Period at 8:55 AM."
+      },
+      {
+        "src": "./store/02-current-period.webp",
+        "alt": "The Bell Schedule Widget at 10:36 AM: 3rd Period with 24:18 left, next Lunch at 11:01 AM, and the periods of the day with 3rd Period highlighted."
+      }
+    ]
+  }
+}
