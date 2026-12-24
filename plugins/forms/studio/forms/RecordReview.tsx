@@ -103,6 +103,8 @@ type ReviewProps = {
    * and takes the focus.
    */
   previousDecision?: string;
+  /** Runs when the caller starts to edit the response. */
+  onEdit?: () => void;
   /** Runs after a decision, before the lists show it. */
   onDecided?: OnDecided;
 };
@@ -175,6 +177,7 @@ function RecordReviewBody({
   detail,
   reload,
   previousDecision,
+  onEdit,
   onDecided,
 }: ReviewProps & {
   detail: FormRecordDetail;
@@ -248,6 +251,7 @@ function RecordReviewBody({
   };
 
   const edit = (part: Editing["part"]) => {
+    onEdit?.();
     setError("");
     setNotice("");
     setImageStatus({});
@@ -443,54 +447,56 @@ function RecordReviewBody({
               void save();
             }}
           >
-            <FormRenderer
-              schema={{ fields: schema.fields }}
-              values={answers.values}
-              onChange={(key, value) =>
-                setEditing({
-                  ...answers,
-                  values: { ...answers.values, [key]: value },
-                })
-              }
-              imageHandlers={{
-                state: (fieldKey) =>
-                  imageStatus[fieldKey] ??
-                  savedImage(form.id, detail, fieldKey),
-                onSelect: (fieldKey, file) =>
-                  void changeImage(
-                    fieldKey,
-                    { uploading: true },
-                    t("toasts.attachmentUploaded"),
-                    (version) =>
-                      formsApi.uploadFormRecordAttachment(
-                        form.id,
-                        detail.id,
-                        file,
-                        fieldKey,
-                        version,
-                        csrf,
-                      ),
-                  ),
-                onRemove: (fieldKey) => {
-                  const saved = savedImage(form.id, detail, fieldKey);
-                  const attachmentId = saved?.attachmentId;
-                  if (!attachmentId) return;
-                  void changeImage(
-                    fieldKey,
-                    { ...saved, uploading: true },
-                    t("toasts.attachmentRemoved"),
-                    (version) =>
-                      formsApi.removeFormRecordAttachment(
-                        form.id,
-                        detail.id,
-                        attachmentId,
-                        version,
-                        csrf,
-                      ),
-                  );
-                },
-              }}
-            />
+            <fieldset className="contents" disabled={busy}>
+              <FormRenderer
+                schema={{ fields: schema.fields }}
+                values={answers.values}
+                onChange={(key, value) =>
+                  setEditing({
+                    ...answers,
+                    values: { ...answers.values, [key]: value },
+                  })
+                }
+                imageHandlers={{
+                  state: (fieldKey) =>
+                    imageStatus[fieldKey] ??
+                    savedImage(form.id, detail, fieldKey),
+                  onSelect: (fieldKey, file) =>
+                    void changeImage(
+                      fieldKey,
+                      { uploading: true },
+                      t("toasts.attachmentUploaded"),
+                      (version) =>
+                        formsApi.uploadFormRecordAttachment(
+                          form.id,
+                          detail.id,
+                          file,
+                          fieldKey,
+                          version,
+                          csrf,
+                        ),
+                    ),
+                  onRemove: (fieldKey) => {
+                    const saved = savedImage(form.id, detail, fieldKey);
+                    const attachmentId = saved?.attachmentId;
+                    if (!attachmentId) return;
+                    void changeImage(
+                      fieldKey,
+                      { ...saved, uploading: true },
+                      t("toasts.attachmentRemoved"),
+                      (version) =>
+                        formsApi.removeFormRecordAttachment(
+                          form.id,
+                          detail.id,
+                          attachmentId,
+                          version,
+                          csrf,
+                        ),
+                    );
+                  },
+                }}
+              />
+            </fieldset>
           </form>
         ) : (
           <>
@@ -674,63 +680,65 @@ function RecordReviewBody({
                 void save();
               }}
             >
-              <FieldGroup>
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-display-title`}>
-                    {t("review.titleLabel")}
-                  </FieldLabel>
-                  <Input
-                    id={`${formId}-display-title`}
-                    value={display.values.title}
-                    onChange={(event) =>
-                      setDisplay({ title: event.target.value })
-                    }
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-from-date`}>
-                    {t("review.fromLabel")}
-                  </FieldLabel>
-                  <DateTimeInput
-                    id={`${formId}-from`}
-                    aria-label={t("review.fromLabel")}
-                    timeLabel={t("review.displayTime")}
-                    value={display.values.displayAt}
-                    onChange={(displayAt) => setDisplay({ displayAt })}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-until-date`}>
-                    {t("review.expiresLabel")}
-                  </FieldLabel>
-                  <DateTimeInput
-                    id={`${formId}-until`}
-                    aria-label={t("review.expiresLabel")}
-                    timeLabel={t("review.expiryTime")}
-                    value={display.values.expiresAt}
-                    min={display.values.displayAt}
-                    onChange={(expiresAt) => setDisplay({ expiresAt })}
-                  />
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-priority`}>
-                    {t("review.priorityLabel")}
-                  </FieldLabel>
-                  <Input
-                    id={`${formId}-priority`}
-                    type="number"
-                    className="w-28"
-                    value={display.values.priority}
-                    aria-describedby={`${formId}-priority-hint`}
-                    onChange={(event) =>
-                      setDisplay({ priority: event.target.value })
-                    }
-                  />
-                  <FieldDescription id={`${formId}-priority-hint`}>
-                    {t("review.priorityHint")}
-                  </FieldDescription>
-                </Field>
-              </FieldGroup>
+              <fieldset className="contents" disabled={busy}>
+                <FieldGroup>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-display-title`}>
+                      {t("review.titleLabel")}
+                    </FieldLabel>
+                    <Input
+                      id={`${formId}-display-title`}
+                      value={display.values.title}
+                      onChange={(event) =>
+                        setDisplay({ title: event.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-from-date`}>
+                      {t("review.fromLabel")}
+                    </FieldLabel>
+                    <DateTimeInput
+                      id={`${formId}-from`}
+                      aria-label={t("review.fromLabel")}
+                      timeLabel={t("review.displayTime")}
+                      value={display.values.displayAt}
+                      onChange={(displayAt) => setDisplay({ displayAt })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-until-date`}>
+                      {t("review.expiresLabel")}
+                    </FieldLabel>
+                    <DateTimeInput
+                      id={`${formId}-until`}
+                      aria-label={t("review.expiresLabel")}
+                      timeLabel={t("review.expiryTime")}
+                      value={display.values.expiresAt}
+                      min={display.values.displayAt}
+                      onChange={(expiresAt) => setDisplay({ expiresAt })}
+                    />
+                  </Field>
+                  <Field>
+                    <FieldLabel htmlFor={`${formId}-priority`}>
+                      {t("review.priorityLabel")}
+                    </FieldLabel>
+                    <Input
+                      id={`${formId}-priority`}
+                      type="number"
+                      className="w-28"
+                      value={display.values.priority}
+                      aria-describedby={`${formId}-priority-hint`}
+                      onChange={(event) =>
+                        setDisplay({ priority: event.target.value })
+                      }
+                    />
+                    <FieldDescription id={`${formId}-priority-hint`}>
+                      {t("review.priorityHint")}
+                    </FieldDescription>
+                  </Field>
+                </FieldGroup>
+              </fieldset>
             </form>
           )}
           <DialogFooter>

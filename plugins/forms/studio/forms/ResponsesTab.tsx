@@ -415,9 +415,10 @@ export function ResponsesTab({
             </Empty>
           )
         }
-        renderReview={(id) => (
+        renderReview={(id, keepOpen) => (
           <RecordReview
             key={id}
+            onEdit={keepOpen}
             form={form}
             recordId={id}
             csrf={csrf}

@@ -712,6 +712,37 @@ func TestEndDateHoldsWithoutTheExpiredState(t *testing.T) {
 	}
 }
 
+// An older release published a dated response at once, so the upgrade makes its form due.
+func TestUpgradePublishesDatedResponsesAgain(t *testing.T) {
+	dated, plain := uuid.New(), uuid.New()
+	h := pluginharness.New(t, newTestPlugin(t, formserver.NewService()), pluginharness.UpgradeFrom(175, func(ctx context.Context, pool *pgxpool.Pool) (uuid.UUID, uuid.UUID) {
+		org, owner := uuid.New(), uuid.New()
+		exec := func(query string, args ...any) {
+			t.Helper()
+			if _, err := pool.Exec(ctx, query, args...); err != nil {
+				t.Fatal(err)
+			}
+		}
+		exec(`INSERT INTO organization_settings(singleton,organization_name,id) VALUES(TRUE,'Upgrade',$1)`, org)
+		exec(`INSERT INTO users(id,name,username,password_hash,role,active) VALUES($1,'Owner','owner','unused','owner',TRUE)`, owner)
+		for id, starts := range map[uuid.UUID]string{dated: "now()+interval '1 day'", plain: "NULL"} {
+			revision := uuid.New()
+			exec(`INSERT INTO data_sources(id,organization_id,name,provider,configuration,created_by) VALUES($1,$2,'Form','form','{}',$3)`, id, org, owner)
+			exec(`INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at) VALUES($1,now()+interval '100 years')`, id)
+			exec(`INSERT INTO form_revisions(id,data_source_id,revision_number,schema) VALUES($1,$2,1,'{}')`, revision, id)
+			exec(`INSERT INTO form_workflow_states(id,data_source_id,state_key,label,eligible_for_output) VALUES($1,$2,'approved','Approved',TRUE)`, uuid.New(), id)
+			exec(`INSERT INTO form_records(id,data_source_id,revision_id,state_key,display_at) VALUES($1,$2,$3,'approved',`+starts+`)`, uuid.New(), id, revision)
+		}
+		return org, owner
+	}))
+	for id, want := range map[uuid.UUID]bool{dated: true, plain: false} {
+		var due bool
+		if err := h.Pool.QueryRow(h.Ctx, `SELECT next_refresh_at<=now() FROM data_source_refresh_states WHERE data_source_id=$1`, id).Scan(&due); err != nil || due != want {
+			t.Fatalf("due after the upgrade: %v, want %v (%v)", due, want, err)
+		}
+	}
+}
+
 func TestExpiredStateCanShowOnScreens(t *testing.T) {
 	e := setupForms(t)
 	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Past events", DraftSchema: announcementSchema()})

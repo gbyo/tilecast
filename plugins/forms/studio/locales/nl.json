@@ -749,6 +749,7 @@
       "useStandard": "Standaardstappen gebruiken",
       "problems": {
         "noName": "Voer een naam in.",
+        "noSubmit": "Voeg een knop voor de indiener toe, zodat die de reactie kan bewerken en verzenden.",
         "noButtonName": "Voer voor elke knop een naam in.",
         "sameTarget": "Twee knoppen leiden naar dezelfde status.",
         "noScreens": "Voeg minstens één status toe aan ‘Klaar voor gebruik’."
