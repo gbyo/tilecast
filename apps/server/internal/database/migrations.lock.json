@@ -1024,5 +1024,11 @@
     "file": "00175_open_submission.sql",
     "owner": "forms",
     "sha256": "a11314c091781951eeabdd9c36a280c5dcca126c993aa57841f63b07c8ac654f"
+  },
+  {
+    "version": 176,
+    "file": "00176_republish_dated_responses.sql",
+    "owner": "forms",
+    "sha256": "012ae3c788c11bcdc5fe2cd282953ce8aa914bdde7762082b93b46767ec988c9"
   }
 ]
