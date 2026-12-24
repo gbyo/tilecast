@@ -978,7 +978,9 @@
         "custom": "Custom",
         "chooseSourceFirst": "Choose data first",
         "noFieldMatch": "No matching fields.",
-        "shared": "The plugin publishes this data. Every Widget that uses it shows the same records; the other settings here apply to this Widget only."
+        "shared": "The plugin publishes this data. Every Widget that uses it shows the same records; the other settings here apply to this Widget only.",
+        "firstDataset": "First one ({{name}})",
+        "missingDataset": "{{name}} (no longer available)"
       },
       "media": {
         "none": "None selected",

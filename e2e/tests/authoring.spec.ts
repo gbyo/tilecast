@@ -521,7 +521,10 @@ test("Studio chrome stays visible and restores the page scroll on Back", async (
   ).toBeInViewport();
   await page.getByRole("link", { name: "Fleet", exact: true }).click();
   await expect(page).toHaveURL(/\/screens$/);
-  expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
+  // The address changes before the new page replaces the old one.
+  await expect
+    .poll(() => content.evaluate((element) => element.scrollTop))
+    .toBe(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/settings\/player\/power$/);
   await expect

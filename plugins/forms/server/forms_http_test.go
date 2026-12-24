@@ -15,7 +15,7 @@ import (
 // own tests.
 func TestUpdateMetadataHTTP(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Original", Description: "d", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Original", Description: "d", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatalf("create form: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestUpdateMetadataHTTP(t *testing.T) {
 // touching the Owner/Admin /users endpoint.
 func TestUserDirectoryHTTP(t *testing.T) {
 	e := setupForms(t)
-	form, err := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Form", DraftSchema: announcementSchema()})
+	form, err := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Form", DraftSchema: announcementSchema()})
 	if err != nil {
 		t.Fatalf("create form: %v", err)
 	}

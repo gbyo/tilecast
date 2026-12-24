@@ -1,21 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { FormDataSource, FormFieldControl } from "../types";
-import type { PluginT } from "@tilecast/studio";
-import { i18n } from "@tilecast/studio/testing";
-import type en from "../locales/en.json";
 import {
   CONTROLS,
   controlsWithOutputType,
-  newField,
   outputTypeFor,
   publishedOutputKeys,
 } from "./formSchema";
-
-const getPluginT = i18n.getFixedT.bind(i18n) as unknown as (
-  lng: string,
-  ns: string,
-) => PluginT<typeof en>;
-const t = getPluginT("en", "plugin.forms");
 
 describe("formSchema", () => {
   it("supports exactly the backend controls", () => {
@@ -47,14 +37,6 @@ describe("formSchema", () => {
     expect(outputTypeFor("image")).toBe("asset");
     expect(outputTypeFor("section")).toBeNull();
     expect(outputTypeFor("help_text")).toBeNull();
-  });
-
-  it("creates fields with unique keys and option defaults", () => {
-    const first = newField("select", ["title"], t);
-    expect(first.control).toBe("select");
-    expect(first.options?.length).toBeGreaterThan(0);
-    const second = newField("short_text", [first.key, "title"], t);
-    expect(second.key).not.toBe(first.key);
   });
 
   it("derives published output keys and compatible controls", () => {

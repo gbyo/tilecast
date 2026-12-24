@@ -1422,10 +1422,14 @@ func (s *Service) Delivery(ctx context.Context, assetID, variantID uuid.UUID) (D
 	d.VariantID = variantID
 	var key string
 	// A private plugin asset is deliverable to a Player only while a current
-	// feed record names it (docs/plugin-feeds.md#remote-images), or while a Data
-	// Source keeps it as a feed picture.
+	// record names it: a feed record (docs/plugin-feeds.md#remote-images), a
+	// record in the projection of a plugin Data Source
+	// (docs/plugin-api.md#private-plugin-assets), or a feed picture that a Data
+	// Source keeps.
 	err := s.db.QueryRow(ctx, `SELECT v.storage_key,v.mime_type,v.file_size,encode(v.sha256,'hex') FROM asset_variants v JOIN assets a ON a.id=v.asset_id WHERE a.id=$1 AND v.id=$2 AND a.deleted_at IS NULL AND a.processing_status='ready' AND v.deleted_at IS NULL AND v.player_compatible=TRUE
-		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id) OR EXISTS (SELECT 1 FROM data_source_images i WHERE i.asset_id=a.id))`, assetID, variantID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
+		AND (a.origin<>'form_attachment' OR EXISTS (SELECT 1 FROM plugin_feed_assets f WHERE f.asset_id=a.id)
+			OR EXISTS (SELECT 1 FROM data_source_private_assets p JOIN data_sources ds ON ds.id=p.data_source_id AND ds.deleted_at IS NULL WHERE p.asset_id=a.id)
+			OR EXISTS (SELECT 1 FROM data_source_images i WHERE i.asset_id=a.id))`, assetID, variantID).Scan(&key, &d.MIMEType, &d.Size, &d.HashHex)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrVariantUnavailable
 	}

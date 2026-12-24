@@ -19,9 +19,13 @@ const (
 	maxWorkflowTransitions = 48
 )
 
+// expiredStateKey is the state the worker moves a response to when its end date passes. A workflow
+// without it still takes the response off screens.
+const expiredStateKey = "expired"
+
 var stateKeyPattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 
-// defaultWorkflow is seeded when a form is created.
+// defaultWorkflow is the workflow of a new form.
 func defaultWorkflow() Workflow {
 	return Workflow{
 		States: []WorkflowState{
@@ -30,7 +34,7 @@ func defaultWorkflow() Workflow {
 			{Key: "changes_requested", Label: "Changes requested", Position: 2},
 			{Key: "approved", Label: "Approved", Position: 3, EligibleForOutput: true},
 			{Key: "rejected", Label: "Rejected", Position: 4, Terminal: true},
-			{Key: "expired", Label: "Expired", Position: 5, Terminal: true},
+			{Key: expiredStateKey, Label: "Expired", Position: 5, Terminal: true},
 		},
 		Transitions: []WorkflowTransition{
 			{From: "draft", To: "submitted", Label: "Submit", RequiredCapability: CapSubmit, Position: 0},
@@ -38,14 +42,20 @@ func defaultWorkflow() Workflow {
 			{From: "submitted", To: "rejected", Label: "Reject", RequiredCapability: CapApprove, Position: 2},
 			{From: "submitted", To: "changes_requested", Label: "Request changes", RequiredCapability: CapReview, Position: 3},
 			{From: "changes_requested", To: "submitted", Label: "Resubmit", RequiredCapability: CapSubmit, Position: 4},
-			{From: "approved", To: "expired", Label: "Expire", RequiredCapability: CapManage, Position: 5},
+			{From: "approved", To: expiredStateKey, Label: "Expire", RequiredCapability: CapManage, Position: 5},
 		},
 	}
 }
 
-// seedWorkflow writes the default workflow for a newly created form inside tx.
-func seedWorkflow(ctx context.Context, tx pgx.Tx, formID uuid.UUID) error {
-	return writeWorkflow(ctx, tx, formID, defaultWorkflow())
+// unreviewedWorkflow is the default workflow with a response ready to use as soon as it is sent.
+func unreviewedWorkflow() Workflow {
+	workflow := defaultWorkflow()
+	for i, transition := range workflow.Transitions {
+		if transition.RequiredCapability == CapSubmit {
+			workflow.Transitions[i].To = "approved"
+		}
+	}
+	return workflow
 }
 
 // writeWorkflow replaces the stored states and transitions with the given workflow. Callers

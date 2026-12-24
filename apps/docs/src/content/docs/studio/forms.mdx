@@ -11,15 +11,90 @@ Form data does not appear in the normal external **Data Sources** library.
 
 ## Create a form
 
-A form has fields and a review workflow.
+1. In **Plugins** > **Forms**, select **New form**.
+2. Pick **Blank form**, or a template for an announcement, event, shout-out, photo, or poll.
+3. Select a question to edit it in place, or select **Add question** to choose a type and add one.
+4. Select **Preview** to try the form as a submitter sees it.
+5. Select **Publish**, then choose who can submit. Studio shows the link and QR code to share.
 
-The default workflow includes draft, submitted, changes requested, approved, rejected, and expired states.
+Studio saves your edits as you make them. A new form is saved when you make the first change, or when you publish it. Submitters see nothing until you publish, and later edits stay private until you publish again.
+
+To reorder questions, drag a question by its handle or use **Move** in its **…** menu. You can also press **Alt** (**Option** on a Mac) with the up or down arrow key while a question has focus.
+
+**More settings** on a question holds its help text, default answer, limits, and **Field key**. Views and Widgets use the key to find the answer. Studio fills it in from the question text, and it cannot change after you publish.
+
+To copy or remove a form, open the **…** menu next to it and select **Duplicate** or **Delete form**. A copy has the same questions, review steps, and Views, but no responses. You cannot delete a form that a Widget or Layout uses.
+
+## Choose who can submit
+
+You choose this when you first publish a form. To change it later, open the form's **Settings** tab.
+
+- **Everyone with an account**: anyone who can sign in to Tilecast can submit.
+- **Only people you add**: add each person under **People**.
+
+Turn on **One response per person** to stop someone from responding twice. A person who has a response, or a saved draft, can open it but cannot start another one. If a manager deletes the response, that person can respond again. Responses that people already sent stay.
+
+After you publish, **Copy link** and **QR code** give people the address of the form. They sign in to Tilecast there before they submit.
+
+## Add people
+
+Under **People** on the **Settings** tab, select **Add person**, then choose the person and their role:
+
+| Role          | What they can do                                   |
+| ------------- | -------------------------------------------------- |
+| **Submitter** | Submit responses and follow their own.             |
+| **Reader**    | Read every response.                               |
+| **Reviewer**  | Submit and review responses, but not approve them. |
+| **Approver**  | Submit, review, and approve responses.             |
+| **Manager**   | Do everything, including change the form.          |
+
+The person who created the form and every Owner are always managers. To take away access, open the **…** menu next to a person and select **Remove access**. If everyone with an account can submit, that person still can.
+
+**Custom access** means a person has a combination that matches no role. It stays as it is until you pick a role.
+
+## Choose how responses are reviewed
+
+The **Settings** tab also decides what happens after someone submits it:
+
+- **Someone approves each response**: a response is ready to use after a reviewer approves it. **Reviewers can request changes** lets a reviewer send a response back to its submitter with a note.
+- **No review needed**: a response is ready to use as soon as it is submitted. Responses that already wait for review still need a decision.
+
+A response that is ready to use shows only where you add the form's View or results to a Widget or Layout.
+
+A change applies at once.
+
+:::caution
+If everyone with an account can submit to the form, **No review needed** lets any of them add content to the Widgets and Layouts that use it.
+:::
+
+### Customize the steps
+
+Select **Customize steps** to rename a status or to add steps, such as a second approval. A response has one status at a time, and each status is in one of four groups:
+
+| Group                  | What it means                                                |
+| ---------------------- | ------------------------------------------------------------ |
+| **With the submitter** | The submitter can edit the response.                         |
+| **Waiting for review** | The response is in **Approvals** until someone decides.      |
+| **Ready to use**       | Widgets and Layouts can show the response between its dates. |
+| **Closed**             | Widgets and Layouts cannot show the response.                |
+
+1. Select a status to change its name, its group, or its buttons. A button moves a response to another status. For each one, choose its name, where it leads, and who can use it.
+2. Select **Add status** next to a group to add a status there. For a new status in **Ready to use**, keep **Show in the … View** on, or no View shows its responses.
+3. Select **Save steps**. If responses would start or stop being ready to use, Studio says how many and asks you to confirm.
+
+You cannot delete a status that responses have or that a View uses. A form with its own steps shows **Use the standard steps** in the step editor when it can go back to them.
+
+## Form versions
 
 Publishing a new form version does not rewrite older submissions. Existing records keep the form version they were created with.
+
+You can remove a published field unless a Widget, a Layout, or a Form View uses it. Studio names what uses the field when you publish. Remove the field there first, then publish again. To bring back a removed field under the same key, use the same type of field.
 
 ## Submit a form
 
 People use **My Forms** to see forms they can access and their own submissions.
+
+Each submission takes its title from the first short text answer, or from a long text answer or a choice if there is no short text. A reviewer can change the title.
 
 A submitter can edit a record while its current state allows editing, then submit or resubmit it.
 
@@ -29,6 +104,28 @@ If a reviewer requests changes, the reviewer note appears with the submission so
 
 A Form View chooses which records and fields can be used by Tilecast content.
 
+A View with no fields selected includes every field, up to 16, and picks up new fields when you publish the form. The **Approved** View starts this way.
+
+A View includes a response from its **Display from** date until its **Expires at** time. A response with the **Expired** status stays in a View that includes that status, if the status is in the **Ready to use** group.
+
+A Widget uses the first View in the list unless its settings name another one. A new View goes to the end of the list, so your existing Widgets keep what they show.
+
+A photo that someone submits is private. Screens can get it only while a View includes its response. To show photos in a Cards Widget, choose the photo question as the image field.
+
 Approved records can then feed Widgets and Layouts like other structured data in Tilecast.
+
+## Show the results of a poll
+
+Tilecast counts the answers to every single choice, multiple choice, and yes/no question. The **Outputs** tab shows how many responses picked each choice, and the percentage.
+
+1. Create a form from the **Poll** template, change its question and choices, and publish it. The template has no review and takes one response per person.
+2. Create a [Chart](../widgets/#chart-values-and-axes) Widget and choose the form as its data.
+3. If the form also has Views, pick **Results** with the name of the question under **Dataset**.
+
+Only responses that are ready to use count, inside their **Display from** and **Expires at** dates. A choice that nobody picked shows 0. The percentage is the share of the people who answered the question, so a multiple choice question can total more than 100%.
+
+The Poll template has no Views, so screens get only the totals. They never get names or individual answers. Add a View if you also want to show the responses.
+
+A form can give Widgets up to 16 Views and results together. Views come first.
 
 See [Form approvals](../forms-approvals/) for the review workflow.

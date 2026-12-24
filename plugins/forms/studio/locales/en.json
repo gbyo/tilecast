@@ -7,22 +7,23 @@
       "contributor": "Contributor",
       "viewer": "Viewer"
     },
+    "loading": "Loading access…",
+    "loadError": "Could not load access",
+    "changeFailed": "Access change failed",
+    "managerCreator": "Manager (creator)",
+    "managerOwner": "Manager (Owner)",
     "capabilities": {
       "manage": {
-        "label": "Manage",
-        "implies": "Full control — includes every ability below."
+        "label": "Manage"
       },
       "approve": {
-        "label": "Approve",
-        "implies": "Approve or reject — includes Review and View all."
+        "label": "Approve"
       },
       "review": {
-        "label": "Review",
-        "implies": "Request changes — includes View all."
+        "label": "Review"
       },
       "viewAll": {
-        "label": "View all responses",
-        "implies": "Includes View own."
+        "label": "View all responses"
       },
       "viewOwn": {
         "label": "View own responses"
@@ -31,137 +32,142 @@
         "label": "Submit responses"
       }
     },
-    "loading": "Loading access…",
-    "loadError": "Could not load access",
-    "loadRetry": "Please try again.",
-    "updateError": "Could not update access.",
-    "changeFailed": "Access change failed",
-    "table": {
-      "user": "User",
-      "globalRole": "Global role",
-      "access": "Access",
-      "actions": "Actions"
-    },
-    "managerCreator": "Manager (creator)",
-    "managerOwner": "Manager (Owner)",
-    "alwaysManager": "Always a manager",
-    "editAccess": "Edit access",
     "grant": {
-      "title": "Grant access",
-      "findUser": "Find a user",
-      "searchPlaceholder": "Search users",
-      "searchHint": "Search by name or username.",
-      "grantingTo": "Granting access to",
       "searching": "Searching…",
       "noMatch": "No matching users",
-      "noMatchHint": "Try a different search.",
       "searchError": "User search failed"
-    },
-    "includedByBroader": "Included by a broader capability.",
-    "saveAccess": "Save access"
+    }
   },
   "builder": {
     "actions": {
+      "move": "Move",
       "moveUp": "Move up",
       "moveDown": "Move down",
       "moveTop": "Move to top",
       "moveBottom": "Move to bottom",
-      "deleteField": "Delete field",
-      "move": "Move"
+      "duplicate": "Duplicate",
+      "deleteQuestion": "Delete question"
     },
     "row": {
-      "editField": "Edit {{name}}",
-      "actionsFor": "Actions for {{name}}"
+      "edit": "Edit {{name}}, {{type}}",
+      "editRequired": "Edit {{name}}, {{type}}, required",
+      "actionsFor": "Actions for {{name}}",
+      "reorder": "Reorder {{name}}",
+      "reorderHint": "Drag to reorder",
+      "duplicate": "Duplicate {{name}}",
+      "delete": "Delete {{name}}"
     },
-    "fieldsPanel": "Form fields",
-    "emptyFields": "No fields yet. Add the first one below.",
-    "previewPanel": "Form preview",
-    "formTitle": "Form title",
-    "formDescription": "Form description",
-    "inspectorPanel": "Field settings",
-    "inspectorEyebrow": "Inspector",
-    "inspectorEmpty": "Select a field to edit its settings.",
+    "question": {
+      "label": "Question",
+      "heading": "Heading",
+      "text": "Text",
+      "textPlaceholder": "Write your instructions",
+      "untitled": "Untitled question",
+      "type": "Type: {{type}}",
+      "moreSettings": "More settings"
+    },
+    "types": {
+      "title": "Question types",
+      "search": "Search question types",
+      "none": "No matching types.",
+      "questions": "Questions",
+      "layout": "Layout"
+    },
+    "problems": {
+      "summary": "Fix the highlighted question first.",
+      "sameOption": "Two options are the same.",
+      "range": "The minimum is higher than the maximum.",
+      "length": "The minimum length is higher than the maximum length."
+    },
+    "preview": {
+      "open": "Preview",
+      "title": "Preview",
+      "body": "This is what submitters see. Answers you enter here are not saved."
+    },
+    "state": {
+      "published": "Published",
+      "changed": "Unpublished changes"
+    },
     "status": {
       "saving": "Saving…",
-      "saveFailed": "Save failed",
-      "unsaved": "Unsaved changes",
+      "saveFailed": "Not saved",
       "saved": "Saved"
     },
-    "saveDraft": "Save draft",
-    "publish": "Publish",
+    "questionList": "Questions",
+    "addQuestion": "Add question",
+    "empty": "No questions yet",
+    "emptyHint": "Add a question to start your form.",
+    "limit": "A form can have up to {{max}} questions.",
+    "deleted": "{{name}} deleted.",
+    "undo": "Undo",
+    "formTitle": "Form title",
+    "formDescription": "Form description",
+    "descriptionPlaceholder": "Description (optional)",
     "leave": {
       "title": "Leave without saving?",
-      "body": "You have unsaved changes to this form. Leaving now will discard them."
+      "body": "Some changes to this form could not be saved. Leaving now will discard them."
     },
     "draftError": "Draft not saved",
     "draftFallback": "Could not save the draft.",
-    "publishTitle": "Publish a new revision?",
-    "publishBody": "Publishing creates a new immutable revision. Existing submissions stay tied to the revision they were created against.",
-    "publishConfirm": "Publish revision",
-    "publishConflict": "The form changed elsewhere. Reload and try again.",
-    "publishFallback": "Could not publish.",
-    "layout": {
-      "group": "Form fields, preview, and inspector",
-      "fields": "Form fields",
-      "resizeFieldsPreview": "Resize fields and preview panes",
-      "preview": "Form preview",
-      "resizePreviewInspector": "Resize preview and inspector panes",
-      "inspector": "Field settings"
-    }
+    "retrySave": "Try again",
+    "publish": "Publish",
+    "publishTitle": "Publish this form?",
+    "publishAgainTitle": "Publish your changes?",
+    "publishAgainBody": "Submitters see the new version. Responses you already have do not change.",
+    "publishFallback": "Could not publish the form",
+    "publishedTitle": "Form published",
+    "publishedEveryone": "Share this link. Anyone with a Tilecast account can sign in and submit.",
+    "publishedChosen": "Share this link with the people you add in Settings.",
+    "addPeople": "Add people"
   },
   "fieldEditor": {
-    "publishedTitle": "Published field",
-    "publishedWithType": "This field is part of the published form, so its key and output type are locked to keep Widgets and saved views working. You can still edit its label, help text, validation, and order.",
-    "publishedBase": "This field is part of the published form, so its key are locked to keep Widgets and saved views working. You can still edit its label, help text, validation, and order.",
-    "label": "Label",
+    "options": "Options",
+    "addOption": "Add option",
+    "removeOption": "Remove {{name}}",
+    "optionLabel": "Option {{n}}",
+    "optionValue": "Stored value for option {{n}}",
+    "storedValues": "Stored values",
+    "storedValuesHint": "Views and Widgets use these values. They normally match the options.",
     "key": "Field key",
-    "keyHint": "Stable identifier used by Widgets and views.",
-    "type": "Field type",
+    "keyHint": "Views and Widgets use this name to find the answer.",
+    "keyLocked": "The published form or a view uses this key, so it cannot change.",
     "help": "Help text",
-    "helpHint": "Shown under the field.",
     "required": "Required",
-    "defaultValue": "Default value",
+    "defaultValue": "Default answer",
+    "noDefault": "None",
+    "startsChecked": "Checked by default",
     "minimum": "Minimum",
     "maximum": "Maximum",
     "minLength": "Minimum length",
-    "maxLength": "Maximum length",
-    "options": "Options",
-    "remove": "Remove",
-    "addOption": "Add option",
-    "optionLabel": "Option {{n}} label",
-    "optionValue": "Option {{n}} value",
-    "newOptionLabel": "Option {{index}}"
-  },
-  "palette": {
-    "title": "Add a field"
+    "maxLength": "Maximum length"
   },
   "controls": {
     "shortText": {
-      "label": "Short text",
+      "label": "Short answer",
       "description": "A single line of text."
     },
     "longText": {
-      "label": "Long text",
-      "description": "A multi-line paragraph."
+      "label": "Paragraph",
+      "description": "Several lines of text."
     },
     "number": {
       "label": "Number",
-      "description": "A decimal number."
+      "description": "A number, with or without decimals."
     },
     "integer": {
-      "label": "Integer",
-      "description": "A whole number."
+      "label": "Whole number",
+      "description": "A number without decimals."
     },
     "boolean": {
-      "label": "Yes / no",
-      "description": "A checkbox toggle."
+      "label": "Checkbox",
+      "description": "Yes or no."
     },
     "select": {
-      "label": "Select",
+      "label": "Pick one",
       "description": "Choose one option."
     },
     "multiSelect": {
-      "label": "Multi-select",
+      "label": "Pick several",
       "description": "Choose one or more options."
     },
     "date": {
@@ -169,31 +175,28 @@
       "description": "A calendar date."
     },
     "datetime": {
-      "label": "Date & time",
+      "label": "Date and time",
       "description": "A date with a time."
     },
     "url": {
-      "label": "URL",
+      "label": "Link",
       "description": "A web link."
     },
     "image": {
-      "label": "Image upload",
+      "label": "Photo",
       "description": "An uploaded image."
     },
     "section": {
-      "label": "Section heading",
-      "description": "A heading to group fields."
+      "label": "Heading",
+      "description": "A title for a group of questions."
     },
     "helpText": {
-      "label": "Help text",
-      "description": "Guidance shown to submitters."
+      "label": "Text",
+      "description": "Instructions for the person filling in the form."
     }
   },
   "defaults": {
-    "sectionLabel": "Section",
-    "helpTextLabel": "Help text",
-    "optionLabel": "Option {{n}}",
-    "titleLabel": "Title"
+    "optionLabel": "Option {{n}}"
   },
   "renderer": {
     "empty": "This form has no fields yet.",
@@ -235,35 +238,35 @@
     "usedByWidgets_one": "Used by {{count}} widget",
     "usedByWidgets_other": "Used by {{count}} widgets",
     "referencedBy": "Referenced by: {{names}}",
-    "noRecords": "No records match this view yet."
+    "noRecords": "No records match this view yet.",
+    "resultsTitle": "Results",
+    "resultsHint": "To show these totals, choose them in a Chart Widget.",
+    "resultsOf": "Results of {{question}}",
+    "choice": "Choice",
+    "responses": "Responses",
+    "percent": "Percent"
   },
   "review": {
     "loading": "Loading submission…",
     "unavailable": "Submission unavailable",
     "unavailableBody": "This submission could not be loaded or you no longer have access to it.",
-    "decisionRecorded": "Decision recorded.",
     "untitled": "Untitled submission",
-    "submittedBy": "Submitted by {{name}}",
     "unknownSubmitter": "Unknown",
-    "revision": "· Revision {{number}}",
     "actionFailed": "Action failed",
-    "displaySection": "Display metadata",
-    "displayTitle": "Display settings",
-    "titleLabel": "Display title",
+    "displayTitle": "On screens",
+    "titleLabel": "Title",
     "priorityLabel": "Priority",
-    "fromLabel": "Display from",
-    "expiresLabel": "Expires at",
-    "displayTime": "Display time",
-    "expiryTime": "Expiry time",
+    "fromLabel": "Show from",
+    "expiresLabel": "Show until",
+    "displayTime": "Start time",
+    "expiryTime": "End time",
     "decisionSection": "Decision",
-    "decisionTitle": "{{label}} this submission",
-    "decisionFallback": "Record a decision",
+    "decisionTitle": "{{label}} this response",
     "noteRequired": "A note is required to {{label}}.",
     "noteLabel": "Note",
     "notePlaceholder": "What changed or what must the author fix?",
     "noteHint": "Recorded with the decision and shown in history.",
     "commentsSection": "Comments",
-    "noComments": "No comments yet.",
     "addComment": "Add a comment",
     "commentButton": "Comment",
     "historySection": "History",
@@ -287,7 +290,23 @@
       "byActor": " by {{name}}"
     },
     "leaveTitle": "Leave without saving?",
-    "leaveBody": "This review has unsaved changes."
+    "leaveBody": "This review has unsaved changes.",
+    "yes": "Yes",
+    "no": "No",
+    "noAnswer": "No answer",
+    "decided": "{{title}}: {{state}}",
+    "noteOptional": "The note is optional. The person who sent the response can read it.",
+    "displayBody": "Choose the title, and when this response can show.",
+    "changeDisplay": "Change",
+    "editAnswers": "Edit answers",
+    "priorityHint": "Responses with a higher number show first.",
+    "display": {
+      "always": "No screen dates set",
+      "from": "On screens from {{start}}",
+      "until": "On screens until {{end}}",
+      "range": "On screens from {{start}} to {{end}}",
+      "ended": "Screen dates ended {{end}}"
+    }
   },
   "editor": {
     "leaveTitle": "Leave without saving?",
@@ -309,7 +328,7 @@
     "viewInUse": "View in use",
     "deleteFallback": "Could not delete the view.",
     "noViews": "No saved views",
-    "noViewsHint": "Create a view to publish a named dataset for Widgets.",
+    "noViewsHint": "Create a view to give Widgets the responses. Without one, they get only the results of choice questions.",
     "tableName": "Name",
     "tableKey": "Dataset key",
     "tableStates": "States",
@@ -361,85 +380,6 @@
     "removeLabel": "Remove {{label}}",
     "copyName": "{{name}} (copy)"
   },
-  "workflow": {
-    "capabilities": {
-      "submit": {
-        "label": "Submit"
-      },
-      "review": {
-        "label": "Review"
-      },
-      "approve": {
-        "label": "Approve"
-      },
-      "manage": {
-        "label": "Manage"
-      },
-      "viewAll": {
-        "label": "View all"
-      },
-      "viewOwn": {
-        "label": "View own"
-      }
-    },
-    "leaveTitle": "Leave without saving?",
-    "leaveBody": "The workflow has unsaved changes.",
-    "notSaved": "Workflow not saved",
-    "saveFallback": "Could not save the workflow.",
-    "fixBefore": "Fix these before saving",
-    "statesSection": "States",
-    "statesTitle": "States",
-    "addState": "Add state",
-    "stateLabel": "Label",
-    "stateKey": "Key",
-    "lockedHint": "In use — locked",
-    "keyHint": "Lowercase, stable",
-    "stateRecords_one": "{{count}} record",
-    "stateRecords_other": "{{count}} records",
-    "initialOption": "Initial",
-    "eligibleOption": "Output-eligible",
-    "terminalOption": "Terminal",
-    "moveUp": "Move {{label}} up",
-    "moveDown": "Move {{label}} down",
-    "deleteState": "Delete {{label}}",
-    "deleteLockedTitle": "Referenced by records",
-    "deleteTitle": "Delete state",
-    "newStateLabel": "New state",
-    "transitionsSection": "Transitions",
-    "transitionsTitle": "Transitions",
-    "addTransition": "Add transition",
-    "colFrom": "From",
-    "colTo": "To",
-    "colLabel": "Label",
-    "colCapability": "Required capability",
-    "fromStateLabel": "From state",
-    "toStateLabel": "To state",
-    "capabilityLabel": "Required capability",
-    "moveTransitionUp": "Move transition up",
-    "moveTransitionDown": "Move transition down",
-    "removeTransition": "Remove transition {{label}}",
-    "newTransitionLabel": "New transition",
-    "impactTitle": "This change affects output or submission paths",
-    "reviewAgain": "Review again",
-    "saveAnyway": "Save anyway",
-    "saveWorkflow": "Save workflow",
-    "validation": {
-      "noStates": "Add at least one state.",
-      "invalidStateKey": "State key \"{{key}}\" is invalid (lowercase letters, digits, underscores).",
-      "emptyKey": "(empty)",
-      "duplicateStateKey": "Duplicate state key \"{{key}}\".",
-      "stateNeedsLabel": "Every state needs a label.",
-      "exactlyOneInitial": "Exactly one state must be the initial state.",
-      "needEligible": "At least one state must be output-eligible.",
-      "badReference": "Every transition must reference existing states.",
-      "duplicateTransition": "Duplicate transition {{from}} → {{to}}."
-    },
-    "warnings": {
-      "lostEligible": "State \"{{key}}\" is no longer output-eligible; its records will leave signage.",
-      "gainedEligible": "State \"{{key}}\" is now output-eligible; its records may appear on signage.",
-      "submissionPaths": "Submission paths changed; this affects how submitters move records."
-    }
-  },
   "validation": {
     "imageRequired": "{{label}} requires an image.",
     "required": "{{label}} is required.",
@@ -454,7 +394,7 @@
     "dateInvalid": "{{label}} must be a date.",
     "keyPattern": "Keys must start with a letter and use only letters, numbers, and underscores.",
     "keyReserved": "\"{{key}}\" is a reserved key.",
-    "keyTaken": "Another field already uses this key."
+    "keyTaken": "Another question already uses this key."
   },
   "outputFields": {
     "synthetic": {
@@ -479,35 +419,29 @@
     "breadcrumb": "Plugins",
     "title": "Forms",
     "subtitle": "Build forms, manage responses, and make approved records available to signage.",
-    "create": "Create form",
+    "create": "New form",
     "loadError": "Could not load forms",
     "loadFallback": "Forms could not be loaded.",
     "empty": "No forms yet",
     "emptyCreate": "Create a form to start collecting submissions.",
     "emptyDenied": "You do not have access to any forms.",
-    "publishedRevision": "Published revision {{number}}",
     "draft": "Draft",
     "noDescription": "No description",
-    "manage": "Manage form"
+    "published": "Published"
   },
   "detail": {
     "tabs": {
       "responses": "Responses",
-      "form": "Form",
-      "workflow": "Workflow",
+      "form": "Questions",
       "views": "Views",
       "outputs": "Outputs",
-      "access": "Access"
+      "settings": "Settings"
     },
     "loading": "Loading form…",
     "unavailable": "Form unavailable",
     "unavailableBody": "This form could not be loaded.",
-    "pluginEyebrow": "Forms plugin",
     "sectionsLabel": "Form sections",
     "filters": {
-      "needsReview": "Needs review",
-      "allStates": "All states",
-      "state": "State",
       "search": "Search",
       "searchPlaceholder": "Title or submitter",
       "sort": "Sort"
@@ -524,29 +458,9 @@
     "noResponses": "No responses",
     "emptyNeedsReview": "Nothing is waiting for review right now.",
     "emptyFiltered": "No submissions match these filters yet.",
-    "table": {
-      "submission": "Submission",
-      "submitter": "Submitter",
-      "state": "State",
-      "priority": "Priority",
-      "updated": "Updated",
-      "window": "Display window",
-      "reviewAction": "Review"
-    },
     "untitled": "Untitled submission",
     "unknown": "Unknown",
-    "reviewLink": "Review {{title}}",
-    "untitledLink": "untitled submission",
-    "pagination": "Page {{page}} of {{totalPages}} · {{total}} total",
     "pagesLabel": "Responses pages",
-    "sheetLabel": "Response detail",
-    "sheetEyebrow": "Response",
-    "sheetTitle": "Review submission",
-    "sheetBody": "The list stays in place behind this panel; closing returns to it.",
-    "backToResponses": "← Back to responses",
-    "displayWindowRange": "{{start}} → {{end}}",
-    "displayWindowEmpty": "—",
-    "displayWindowNow": "now",
     "editDetails": "Edit details",
     "detailsError": "Details not saved",
     "detailsFallback": "Could not update details.",
@@ -555,60 +469,15 @@
     "saveDetails": "Save details",
     "readOnlyTitle": "Read-only",
     "readOnlyBody": "You can view this form but do not have permission to edit it.",
-    "publishedMeta": "Published revision {{revision}} · {{date}}"
+    "publishedMeta": "Published revision {{revision}} · {{date}}",
+    "editDetailsHint": "The name and description shown in Studio. Submitters see the form title instead."
   },
   "create": {
-    "questions": {
-      "name": {
-        "title": "What is this form for?",
-        "description": "The name shown in the Forms plugin and when selecting form output in Widgets.",
-        "label": "Form name"
-      },
-      "description": {
-        "title": "Describe the purpose",
-        "description": "Optional. A short note for other Studio authors about what this form collects.",
-        "label": "Form description"
-      },
-      "formTitle": {
-        "title": "What do submitters see first?",
-        "description": "Optional. The title shown above the form to the person filling it in.",
-        "label": "Submitter-facing title"
-      },
-      "formDescription": {
-        "title": "Add guidance for submitters",
-        "description": "Optional. Short instructions shown under the title on the form itself.",
-        "label": "Submitter-facing description"
-      }
-    },
-    "phasePurpose": "Purpose",
-    "phaseDisplay": "Display",
-    "phaseReview": "Review",
-    "starterFieldLabel": "Title",
-    "createFallback": "Could not create the form.",
-    "nameRequired": "A name is required.",
+    "title": "New form",
+    "subtitle": "Pick a starting point. You can change every question.",
+    "untitled": "Untitled form",
     "deniedTitle": "Insufficient access",
-    "deniedBody": "You do not have permission to create forms.",
-    "reviewEyebrow": "Forms plugin · Step 3 of 3 · Review",
-    "reviewTitle": "Review and create",
-    "reviewBody": "Check the details before creating this form.",
-    "createErrorTitle": "Could not create form",
-    "summaryName": "Form name",
-    "summaryPurpose": "Purpose",
-    "summarySubmitterTitle": "Submitter title",
-    "summaryGuidance": "Submitter guidance",
-    "starterTitle": "A starter field is included",
-    "starterBody": "Your form starts with a required “{{starterLabel}}” field and is published immediately. You can add fields and publish new revisions from the builder. Who may submit and the review rules are configured in the builder’s Access and Workflow tabs after creation.",
-    "createButton": "Create form",
-    "backToQuestions": "Back to questions",
-    "backHint": "Returns to guided creation without losing your answers.",
-    "stepHeader": "Forms plugin · Step {{step}} of 3 · {{phase}}",
-    "createTitle": "Create a Form",
-    "createSubtitle": "Collect submissions, approve them, and publish records to Widgets.",
-    "progress": "Question {{index}} of {{total}}",
-    "navPrevious": "Previous",
-    "navSkip": "Skip",
-    "navNext": "Next",
-    "navReview": "Review"
+    "deniedBody": "You do not have permission to create forms."
   },
   "portal": {
     "loadingIcon": "Loading",
@@ -655,7 +524,8 @@
       "submissionsPages": "Your submissions pages",
       "pagination": "Page {{page}} of {{totalPages}} · {{total}} total",
       "updatedAt": "Updated {{date}}",
-      "untitled": "Untitled submission"
+      "untitled": "Untitled submission",
+      "sentLiveBody": "Your submission was accepted. You can follow its status below."
     },
     "submission": {
       "loading": "Loading…",
@@ -674,45 +544,290 @@
     "approvals": "Approvals"
   },
   "approvals": {
-    "eyebrow": "Forms",
     "title": "Approvals",
     "description": "Submissions awaiting a review decision across your forms.",
-    "table": {
-      "form": "Form",
-      "submission": "Submission",
-      "submitter": "Submitter",
-      "state": "State",
-      "submitted": "Submitted",
-      "displayWindow": "Display window",
-      "reviewAction": "Review"
-    },
-    "untitledSubmission": "Untitled submission",
-    "untitledSubmissionInline": "untitled submission",
-    "unknownSubmitter": "Unknown",
-    "reviewActionLabel": "Review {{title}} from {{formName}}",
     "loadErrorTitle": "Could not load approvals",
     "loadErrorFallback": "Please try again.",
-    "loading": "Loading approvals",
     "emptyTitle": "Nothing to review",
     "emptyDescription": "There are no submissions awaiting your decision right now.",
-    "paginationLabel": "Approvals pages",
-    "paginationStatus": "Page {{page}} of {{totalPages}} · {{total}} pending",
-    "displayWindow": {
-      "now": "now",
-      "range": "{{start}} → {{end}}"
-    }
+    "paginationLabel": "Approvals pages"
   },
   "toasts": {
-    "formCreated": "Form created.",
     "accessUpdated": "Form access updated.",
-    "draftSaved": "Form draft saved.",
     "published": "Form published.",
     "outputsRebuilt": "Form outputs rebuilt.",
     "submissionUpdated": "Submission updated.",
-    "commentAdded": "Comment added.",
     "attachmentUploaded": "Attachment uploaded.",
     "attachmentRemoved": "Attachment removed.",
-    "viewSaved": "Form view saved.",
-    "workflowSaved": "Form workflow saved."
+    "viewSaved": "Form view saved."
+  },
+  "templates": {
+    "blank": {
+      "name": "Blank form",
+      "description": "Start with no questions."
+    },
+    "announcement": {
+      "name": "Announcement",
+      "headline": "Headline",
+      "message": "Message"
+    },
+    "event": {
+      "name": "Event",
+      "eventName": "Event name",
+      "startsAt": "Date and time",
+      "location": "Location",
+      "details": "Details"
+    },
+    "shoutout": {
+      "name": "Shout-out",
+      "recipient": "Who is it for?",
+      "message": "What did they do?",
+      "from": "From"
+    },
+    "photo": {
+      "name": "Photo",
+      "caption": "Caption",
+      "takenBy": "Taken by"
+    },
+    "fields": {
+      "photo": "Photo"
+    },
+    "poll": {
+      "name": "Poll",
+      "description": "One question, no review, one response per person.",
+      "question": "Do you agree?",
+      "yes": "Yes",
+      "no": "No"
+    }
+  },
+  "actions": {
+    "menu": "Actions for {{name}}",
+    "open": "Edit",
+    "duplicate": "Duplicate",
+    "delete": "Delete form",
+    "copyName": "{{name}} (copy)",
+    "duplicateTitle": "Duplicate {{name}}?",
+    "duplicateBody": "The copy has the same questions, review steps, and views. It has no responses and stays a draft until you publish it.",
+    "duplicateError": "Could not duplicate the form",
+    "duplicated": "{{name}} created.",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteBody": "This permanently deletes the form, its responses, and their photos. A form that a Widget uses cannot be deleted.",
+    "deleteError": "Could not delete the form",
+    "deleted": "{{name}} deleted."
+  },
+  "responses": {
+    "statusLabel": "Response status",
+    "toReview": "To review",
+    "toReviewCount_one": "{{count}} response to review",
+    "toReviewCount_other": "{{count}} responses to review",
+    "all": "All",
+    "viewLabel": "Response view",
+    "viewList": "List",
+    "viewTable": "Table",
+    "emptyAll": "Responses appear here after people send them.",
+    "pick": "Select a response to read it.",
+    "back": "Back to responses",
+    "sheetLabel": "Response",
+    "position": "{{position}} of {{total}}",
+    "previous": "Previous response",
+    "next": "Next response",
+    "page": "Page {{page}} of {{pages}}",
+    "priority": "Priority {{priority}}",
+    "select": "Select {{title}}",
+    "selectAll": "Select all",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "clearSelection": "Clear",
+    "approve": "Approve",
+    "approveTitle_one": "Approve {{count}} response?",
+    "approveTitle_other": "Approve {{count}} responses?",
+    "approveBody": "Approved responses can show on screens right away.",
+    "approved_one": "{{count}} response approved.",
+    "approved_other": "{{count}} responses approved.",
+    "approveFailed_one": "{{count}} response could not be approved. Open it to see why.",
+    "approveFailed_other": "{{count}} responses could not be approved. Open them to see why.",
+    "table": {
+      "response": "Response",
+      "from": "From",
+      "status": "Status",
+      "received": "Received"
+    }
+  },
+  "settings": {
+    "submit": {
+      "title": "Who can submit",
+      "description": "People sign in to Tilecast to submit this form.",
+      "everyone": "Everyone with an account",
+      "everyoneHint": "Anyone who can sign in can submit.",
+      "chosen": "Only people you add",
+      "chosenHint": "Add them under People in Settings.",
+      "saved": "Submission settings saved.",
+      "error": "Submission settings not saved",
+      "confirmTitle": "Let everyone submit?",
+      "confirmAction": "Let everyone submit",
+      "noReview": "This form has no review, so new responses are ready to use at once.",
+      "link": "Link to the form",
+      "copy": "Copy link",
+      "qr": "QR code",
+      "qrTitle": "Scan to open the form",
+      "qrFailed": "The QR code could not be made. Use the link instead.",
+      "unpublished": "Publish the form to get its link.",
+      "once": "One response per person",
+      "onceHint": "A person who has a response can open it, but cannot start another one. Delete it to let them respond again."
+    },
+    "review": {
+      "title": "Review",
+      "description": "What happens after someone submits this form.",
+      "approval": "Someone approves each response",
+      "approvalHint": "A response is ready to use after a reviewer approves it.",
+      "direct": "No review needed",
+      "directHint": "A response is ready to use as soon as it is submitted.",
+      "requestChanges": "Reviewers can request changes",
+      "requestChangesHint": "Sends a response back to its submitter with a note.",
+      "requestChangesLabel": "Request changes",
+      "approvers_one": "{{count}} person can approve",
+      "approvers_other": "{{count}} people can approve",
+      "others_one": "{{count}} other",
+      "others_other": "{{count}} others",
+      "waiting_one": "{{count}} response still waits for a decision.",
+      "waiting_other": "{{count}} responses still wait for a decision.",
+      "openWaiting": "Open responses",
+      "custom": "This form has its own steps",
+      "path": "Steps until a response is ready to use",
+      "customize": "Customize steps",
+      "saved": "Review settings saved.",
+      "error": "Review settings not saved",
+      "directTitle": "Turn off review?",
+      "directBody": "New responses are ready to use without a review.",
+      "directEveryone": "Everyone with an account can submit to this form.",
+      "directWaiting_one": "{{count}} response that waits now still needs a decision.",
+      "directWaiting_other": "{{count}} responses that wait now still need a decision.",
+      "directAction": "Turn off review"
+    },
+    "people": {
+      "title": "People",
+      "description": "Who can submit, review, and manage this form.",
+      "add": "Add person",
+      "addTitle": "Add a person",
+      "addBody": "They need a Tilecast account.",
+      "addAction": "Add",
+      "addError": "Person not added",
+      "person": "Person",
+      "search": "Search by name or username",
+      "role": "Role",
+      "roleFor": "Role for {{name}}",
+      "custom": "Custom access",
+      "remove": "Remove access",
+      "added": "{{name}} added.",
+      "removed": "{{name}} removed.",
+      "roles": {
+        "manager": "Manager",
+        "managerHint": "Can do everything, including change the form.",
+        "approver": "Approver",
+        "approverHint": "Can submit, review, and approve responses.",
+        "reviewer": "Reviewer",
+        "reviewerHint": "Can submit and review responses, but not approve them.",
+        "reader": "Reader",
+        "readerHint": "Can read every response.",
+        "submitter": "Submitter",
+        "submitterHint": "Can submit responses and follow their own."
+      }
+    },
+    "steps": {
+      "title": "Customize steps",
+      "description": "A response has one status at a time. Buttons move it to the next one.",
+      "groups": {
+        "submitter": "With the submitter",
+        "submitterHint": "The submitter can edit the response.",
+        "review": "Waiting for review",
+        "reviewHint": "The response is in Approvals until someone decides.",
+        "screens": "Ready to use",
+        "screensHint": "Widgets and Layouts can show the response between its dates.",
+        "closed": "Closed",
+        "closedHint": "Widgets and Layouts cannot show the response."
+      },
+      "who": {
+        "submit": "Submitter",
+        "review": "Any reviewer",
+        "approve": "Approvers",
+        "manage": "Managers",
+        "viewAll": "People who can view all responses",
+        "viewOwn": "People who can view their own responses"
+      },
+      "addStatus": "Add status",
+      "addStatusTo": "Add status to {{group}}",
+      "edit": "Edit {{name}}",
+      "newStatus": "New status",
+      "name": "Status name",
+      "group": "Where the response is",
+      "startsHere": "Starts here",
+      "responses_one": "{{count}} response",
+      "responses_other": "{{count}} responses",
+      "actionsFor": "Actions for {{name}}",
+      "startHere": "Start here",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "delete": "Delete status",
+      "done": "Done",
+      "buttons": "Buttons",
+      "noButtons": "No buttons",
+      "buttonGoes": "{{button}} → {{status}}",
+      "addButton": "Add button",
+      "buttonName": "Button name",
+      "buttonTo": "Moves to",
+      "buttonWho": "Who can use it",
+      "removeButton": "Remove button",
+      "newButton": "Next",
+      "newSubmit": "Submit",
+      "newApprove": "Approve",
+      "expiredHint": "A response moves here when its end date passes.",
+      "showInView": "Show in the {{view}} View",
+      "keepInitial": "New responses start here, so this status cannot be deleted.",
+      "keepRecords_one": "{{count}} response has this status, so it cannot be deleted.",
+      "keepRecords_other": "{{count}} responses have this status, so it cannot be deleted.",
+      "keepView": "A View uses this status ({{views}}), so it cannot be deleted.",
+      "useStandard": "Use the standard steps",
+      "problems": {
+        "noName": "Enter a name.",
+        "noSubmit": "Add a button for the submitter, so they can edit and send the response.",
+        "noButtonName": "Enter a name for each button.",
+        "sameTarget": "Two buttons lead to the same status.",
+        "noScreens": "Add at least one status to Ready to use."
+      },
+      "warnings": {
+        "stuck": "Responses stop here. Add a button to move them on.",
+        "unreachable": "No button leads here.",
+        "noView": "No View shows this status."
+      },
+      "unsaved": "Unsaved changes",
+      "save": "Save steps",
+      "saved": "Steps saved.",
+      "error": "Steps not saved",
+      "viewError": "Steps saved, but not the View",
+      "viewErrorBody": "Add the new status to the View on the Views tab.",
+      "leaveTitle": "Leave without saving?",
+      "leaveBody": "Your changes to the steps are not saved.",
+      "confirmTitle": "Save these steps?",
+      "confirmAction": "Save steps",
+      "effects": {
+        "leaves_one": "{{count}} “{{status}}” response is no longer ready to use.",
+        "leaves_other": "{{count}} “{{status}}” responses are no longer ready to use.",
+        "enters_one": "{{count}} “{{status}}” response becomes ready to use.",
+        "enters_other": "{{count}} “{{status}}” responses become ready to use."
+      },
+      "standard": {
+        "draft": "Draft",
+        "submitted": "Submitted",
+        "changesRequested": "Changes requested",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired",
+        "submit": "Submit",
+        "resubmit": "Resubmit",
+        "approve": "Approve",
+        "reject": "Reject",
+        "expire": "Expire"
+      }
+    }
   }
 }

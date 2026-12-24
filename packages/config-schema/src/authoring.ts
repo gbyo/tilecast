@@ -62,6 +62,8 @@ export interface AuthoringUi {
    * The stored value and its bounds stay in seconds.
    */
   readonly inputUnit?: "minutes";
+  /** The `data_source` control whose datasets a `text` control names. */
+  readonly datasetOf?: string;
 }
 
 /** A configuration-schema field with optional authoring hints. */
@@ -87,6 +89,7 @@ export function authoringUiOf(field: AuthoringField): AuthoringUi {
     typeFallback?: boolean;
     hidden?: boolean;
     inputUnit?: "minutes";
+    datasetOf?: string;
   } = {};
   if (
     record["section"] === "data" ||
@@ -120,6 +123,9 @@ export function authoringUiOf(field: AuthoringField): AuthoringUi {
   if (record["hidden"] === true) out.hidden = true;
   if (record["typeFallback"] === false) out.typeFallback = false;
   if (record["inputUnit"] === "minutes") out.inputUnit = "minutes";
+  if (typeof record["datasetOf"] === "string" && record["datasetOf"]) {
+    out.datasetOf = record["datasetOf"];
+  }
   if (typeof record["semanticRole"] === "string") {
     out.semanticRole = record["semanticRole"];
   }

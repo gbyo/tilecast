@@ -40,9 +40,12 @@ describe("Forms approvals", () => {
       role: "owner",
     });
 
-    const expected = new Date(submittedAt).toLocaleString("es");
-    await screen.findAllByText("Website feedback");
-    expect(document.body.textContent).toContain(expected);
+    const row = await screen.findByRole("link", { name: /Website feedback/ });
+    const time = row.querySelector("time");
+    expect(time).toHaveAttribute("datetime", submittedAt);
+    // The exact time is in the title, next to the age that the list shows.
+    expect(time?.title).toMatch(/2026/);
+    expect(time?.title).not.toMatch(/AM|PM/);
   });
 
   it("renders only the error when the approvals query fails", async () => {
@@ -57,7 +60,6 @@ describe("Forms approvals", () => {
     expect(
       await screen.findByText("Could not load approvals"),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("Nothing to review")).not.toBeInTheDocument();
   });
 });

@@ -13,8 +13,8 @@ import (
 // only their forms, and own-submission counts bucket by workflow meaning (draft / changes / submitted).
 func TestListAccessibleFormsScopingAndCounts(t *testing.T) {
 	e := setupForms(t)
-	formA, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Alpha", DraftSchema: announcementSchema()})
-	formB, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Beta", DraftSchema: announcementSchema()})
+	formA, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Alpha", DraftSchema: announcementSchema()})
+	formB, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Beta", DraftSchema: announcementSchema()})
 
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 	if _, err := e.service.SetGrant(e.ctx, formA.ID, e.owner, formserver.GrantInput{UserID: alice, Capability: formserver.CapSubmit}); err != nil {
@@ -89,7 +89,7 @@ func TestListAccessibleFormsScopingAndCounts(t *testing.T) {
 // revision schema, the can* flags, and the available transitions per viewer role.
 func TestRecordDetailRevisionAndActions(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Actions", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Actions", DraftSchema: announcementSchema()})
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 	approver := e.insertUser(t, "Ada", "ada", "viewer")
 	if _, err := e.service.SetGrant(e.ctx, form.ID, e.owner, formserver.GrantInput{UserID: alice, Capability: formserver.CapSubmit}); err != nil {
@@ -168,7 +168,7 @@ func TestRecordDetailRevisionAndActions(t *testing.T) {
 // empty note through the workflow-derived requiresNote contract mirrored server-side.
 func TestChangesRequestedTransition(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Notes", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Notes", DraftSchema: announcementSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "T"}})
 	rec, err := e.service.Transition(e.ctx, form.ID, rec.ID, e.owner, "submitted", "", rec.Version)
 	if err != nil {
@@ -192,7 +192,7 @@ func TestChangesRequestedTransition(t *testing.T) {
 // authorized preview, cross-user denial, replacement, and removal.
 func TestAttachmentPreviewReplacementAndRemoval(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Photos", DraftSchema: imageSchema()})
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 	bob := e.insertUser(t, "Bob", "bob", "viewer")
 	if _, err := e.service.SetGrant(e.ctx, form.ID, e.owner, formserver.GrantInput{UserID: alice, Capability: formserver.CapSubmit}); err != nil {
@@ -268,7 +268,7 @@ func TestAttachmentPreviewReplacementAndRemoval(t *testing.T) {
 // TestApprovalsPagination verifies the central inbox paginates rather than silently capping.
 func TestApprovalsPagination(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Inbox", DraftSchema: announcementSchema()})
 	// Five pending (submitted) records.
 	for i := 0; i < 5; i++ {
 		rec, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "R"}})

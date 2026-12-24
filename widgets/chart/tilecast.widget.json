@@ -24,11 +24,11 @@
       {
         "key": "dataset",
         "label": "Dataset",
-        "description": "The dataset within the source. Blank uses the first usable one.",
+        "description": "What to plot, when the source has more than one dataset.",
         "control": "text",
         "maxLength": 80,
         "default": "",
-        "ui": { "section": "data", "order": 2 }
+        "ui": { "section": "data", "order": 2, "datasetOf": "dataSourceId" }
       },
       {
         "key": "series",
@@ -50,7 +50,8 @@
               "percent",
               "currency"
             ],
-            "default": ""
+            "default": "",
+            "ui": { "semanticRole": "value" }
           },
           {
             "key": "label",
@@ -77,7 +78,7 @@
         "control": "data_source_field",
         "dataSourceKey": "dataSourceId",
         "default": "",
-        "ui": { "section": "data", "order": 4 }
+        "ui": { "section": "data", "order": 4, "semanticRole": "label" }
       },
       {
         "key": "timeField",
@@ -189,7 +190,7 @@
     "series": [],
     "categoryField": "",
     "timeField": "",
-    "style": "line",
+    "style": "bar",
     "showLegend": true,
     "showAxes": true,
     "emptyText": "",

@@ -33,7 +33,7 @@ func (e formTestEnv) insertChartWidget(t *testing.T, name string, formID uuid.UU
 // references, and ConfigureWorkflow refuses to remove/rename either kind of referenced state.
 func TestWorkflowStateUsageMetadata(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "WF", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "WF", DraftSchema: announcementSchema()})
 	if _, err := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "A"}}); err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestWorkflowStateUsageMetadata(t *testing.T) {
 // reconciliation (label/eligibility change on an unused state) succeeds.
 func TestWorkflowValidationAndReconciliation(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "WF", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "WF", DraftSchema: announcementSchema()})
 
 	// No output-eligible state is invalid.
 	wf := testWorkflow()
@@ -136,7 +136,7 @@ func TestWorkflowValidationAndReconciliation(t *testing.T) {
 // or altering the cached projection.
 func TestViewPreviewDoesNotPersist(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
 	// One approved (eligible) record and one draft (ineligible).
 	approvedRec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "Live"}})
 	approvedRec, _ = e.service.Transition(e.ctx, form.ID, approvedRec.ID, e.owner, "submitted", "", approvedRec.Version)
@@ -186,7 +186,7 @@ func TestViewPreviewDoesNotPersist(t *testing.T) {
 // TestViewLifecycleAndSafeDeletion covers create, duplicate, and deletion blocked by downstream use.
 func TestViewLifecycleAndSafeDeletion(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Views", DraftSchema: announcementSchema()})
 
 	original, err := e.service.UpsertView(e.ctx, form.ID, e.owner, formserver.ViewInput{
 		Key: "highlights", Name: "Highlights", IncludedStates: []string{"approved"}, OutputFields: []string{"title"}, RecordLimit: 50,
@@ -238,7 +238,7 @@ func TestViewLifecycleAndSafeDeletion(t *testing.T) {
 // a manual rebuild refreshes status and invalidates manifests.
 func TestOutputsEligibleOnlyAndRebuild(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Out", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Out", DraftSchema: announcementSchema()})
 	rec, _ := e.service.CreateRecord(e.ctx, form.ID, e.owner, formserver.RecordInput{Values: map[string]any{"title": "Approved one"}})
 	rec, _ = e.service.Transition(e.ctx, form.ID, rec.ID, e.owner, "submitted", "", rec.Version)
 	if _, err := e.service.Transition(e.ctx, form.ID, rec.ID, e.owner, "approved", "", rec.Version); err != nil {
@@ -302,7 +302,7 @@ func TestOutputsEligibleOnlyAndRebuild(t *testing.T) {
 // event cannot be persisted. A nonexistent actor triggers the audit_logs user foreign key.
 func TestRebuildOutputsReturnsAuditFailure(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Out", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Out", DraftSchema: announcementSchema()})
 	if _, err := e.service.RebuildOutputs(e.ctx, form.ID, uuid.New()); err == nil {
 		t.Fatal("rebuild should return the audit insert failure")
 	}
@@ -312,7 +312,7 @@ func TestRebuildOutputsReturnsAuditFailure(t *testing.T) {
 // the always-manager creator, and the self-management guard.
 func TestGrantReplacementCollapseAndCreatorLock(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Access", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Access", DraftSchema: announcementSchema()})
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 
 	// Redundant implied capabilities collapse to the minimal generating set.
@@ -380,7 +380,7 @@ func TestGrantReplacementCollapseAndCreatorLock(t *testing.T) {
 // TestGrantReplacementRejectsInvalidWithoutChange verifies an invalid capability leaves grants intact.
 func TestGrantReplacementRejectsInvalidWithoutChange(t *testing.T) {
 	e := setupForms(t)
-	form, _ := e.service.CreateForm(e.ctx, e.owner, formserver.FormInput{Name: "Access", DraftSchema: announcementSchema()})
+	form, _ := e.createPublishedForm(e.owner, formserver.FormInput{Name: "Access", DraftSchema: announcementSchema()})
 	alice := e.insertUser(t, "Alice", "alice", "viewer")
 	if _, err := e.service.ReplaceGrants(e.ctx, form.ID, e.owner, alice, []formserver.Capability{formserver.CapReview}); err != nil {
 		t.Fatal(err)

@@ -24,16 +24,21 @@ const maxAttachmentRequestBytes = 40 << 20
 // the form's own grant lattice.
 const createFormCapability = "datasource.manage"
 
+var errCannotCreate = &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role", Message: "Your role does not allow creating forms."}
+
 // Routes declares every Forms route. All routes take AccessSession: any
 // enrolled dashboard session may reach them, mutations carry the host CSRF
 // check, and per-form capabilities are enforced inside each handler (grants
-// depend on the {id} path param). Creating a form additionally requires the
-// Data Source management capability, checked explicitly in the handler.
+// depend on the {id} path param). Creating or duplicating a form additionally
+// requires the Data Source management capability, checked in the handler.
 func (s *Service) Routes(router plugin.Router) {
 	router.Handle(http.MethodPost, "/forms", plugin.AccessSession, s.createForm)
 	router.Handle(http.MethodGet, "/forms", plugin.AccessSession, s.listForms)
 	router.Handle(http.MethodGet, "/data-sources/{id}/form", plugin.AccessSession, s.getForm)
 	router.Handle(http.MethodPatch, "/data-sources/{id}/form", plugin.AccessSession, s.updateFormMetadata)
+	router.Handle(http.MethodDelete, "/data-sources/{id}/form", plugin.AccessSession, s.deleteForm)
+	router.Handle(http.MethodPost, "/data-sources/{id}/form/duplicate", plugin.AccessSession, s.duplicateForm)
+	router.Handle(http.MethodPut, "/data-sources/{id}/form/audience", plugin.AccessSession, s.updateFormAudience)
 	router.Handle(http.MethodPatch, "/data-sources/{id}/form/draft", plugin.AccessSession, s.updateFormDraft)
 	router.Handle(http.MethodPost, "/data-sources/{id}/form/publish", plugin.AccessSession, s.publishForm)
 	router.Handle(http.MethodPut, "/data-sources/{id}/form/workflow", plugin.AccessSession, s.configureFormWorkflow)
@@ -73,6 +78,8 @@ func (s *Service) formError(err error) error {
 		return &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_access", Message: "You do not have access to this form."}
 	case errors.Is(err, ErrConflict):
 		return &plugin.APIError{Status: http.StatusConflict, Code: "conflict", Message: "The record was modified by someone else. Reload and try again."}
+	case errors.Is(err, ErrAlreadyResponded):
+		return &plugin.APIError{Status: http.StatusConflict, Code: "already_responded", Message: "You already responded to this form."}
 	case errors.Is(err, ErrInUse):
 		return &plugin.APIError{Status: http.StatusConflict, Code: "resource_in_use", Message: strings.TrimPrefix(err.Error(), "form resource is in use: ")}
 	case errors.Is(err, ErrValidation):
@@ -111,17 +118,18 @@ type createFormRequest struct {
 	Name        string     `json:"name"`
 	Description string     `json:"description"`
 	DraftSchema FormSchema `json:"draftSchema"`
+	Preset      string     `json:"preset"`
 }
 
 func (s *Service) createForm(w http.ResponseWriter, r *http.Request) error {
 	if !principal(r).Can(createFormCapability) {
-		return &plugin.APIError{Status: http.StatusForbidden, Code: "insufficient_role", Message: "Your role does not allow creating forms."}
+		return errCannotCreate
 	}
 	var body createFormRequest
 	if err := plugin.DecodeJSON(w, r, &body); err != nil {
 		return err
 	}
-	form, err := s.CreateForm(r.Context(), principal(r).UserID, FormInput{Name: body.Name, Description: body.Description, DraftSchema: body.DraftSchema})
+	form, err := s.CreateForm(r.Context(), principal(r).UserID, FormInput{Name: body.Name, Description: body.Description, DraftSchema: body.DraftSchema, Preset: body.Preset})
 	if err != nil {
 		return s.formError(err)
 	}
@@ -177,6 +185,65 @@ func (s *Service) updateFormMetadata(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 	form, err := s.UpdateMetadata(r.Context(), id, userID, MetadataInput{Name: body.Name, Description: body.Description})
+	if err != nil {
+		return s.formError(err)
+	}
+	plugin.WriteData(w, http.StatusOK, form)
+	return nil
+}
+
+func (s *Service) deleteForm(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	if err := s.DeleteForm(r.Context(), id, userID); err != nil {
+		return s.formError(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+type duplicateRequest struct {
+	Name string `json:"name"`
+}
+
+func (s *Service) duplicateForm(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	if !principal(r).Can(createFormCapability) {
+		return errCannotCreate
+	}
+	var body duplicateRequest
+	if err := plugin.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	form, err := s.DuplicateForm(r.Context(), id, userID, body.Name)
+	if err != nil {
+		return s.formError(err)
+	}
+	plugin.WriteData(w, http.StatusCreated, form)
+	return nil
+}
+
+type audienceRequest struct {
+	// Pointers, so a setting that the body leaves out does not change.
+	EveryoneCanSubmit    *bool `json:"everyoneCanSubmit"`
+	OneResponsePerPerson *bool `json:"oneResponsePerPerson"`
+}
+
+func (s *Service) updateFormAudience(w http.ResponseWriter, r *http.Request) error {
+	id, userID, err := s.authorize(r, CapManage)
+	if err != nil {
+		return err
+	}
+	var body audienceRequest
+	if err := plugin.DecodeJSON(w, r, &body); err != nil {
+		return err
+	}
+	form, err := s.UpdateAudience(r.Context(), id, userID, AudienceInput(body))
 	if err != nil {
 		return s.formError(err)
 	}

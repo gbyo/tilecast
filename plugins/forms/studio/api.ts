@@ -8,6 +8,7 @@ import type {
   CreateFormInput,
   FormAccessEntry,
   FormApprovalPage,
+  FormAudienceInput,
   FormDataSource,
   FormSummary,
   FormDirectoryUser,
@@ -106,6 +107,17 @@ export const formsApi = {
     studioRequest<FormRevision>(`/data-sources/${id}/form/publish`, {
       method: "POST",
       headers: { "X-CSRF-Token": csrfToken },
+    }),
+  deleteForm: (id: string, csrfToken: string) =>
+    studioRequest<void>(`/data-sources/${id}/form`, {
+      method: "DELETE",
+      headers: { "X-CSRF-Token": csrfToken },
+    }),
+  duplicateForm: (id: string, name: string, csrfToken: string) =>
+    studioRequest<FormDataSource>(`/data-sources/${id}/form/duplicate`, {
+      method: "POST",
+      headers: { "X-CSRF-Token": csrfToken },
+      body: JSON.stringify({ name }),
     }),
   // Accessible forms for the Forms portal and navigation.
   listForms: () =>
@@ -214,6 +226,17 @@ export const formsApi = {
     attachmentId: string,
   ) =>
     `/api/v1/data-sources/${id}/records/${recordId}/attachments/${attachmentId}/content`,
+  // Who can respond to the published form, and how often.
+  updateFormAudience: (
+    id: string,
+    input: FormAudienceInput,
+    csrfToken: string,
+  ) =>
+    studioRequest<FormDataSource>(`/data-sources/${id}/form/audience`, {
+      method: "PUT",
+      headers: { "X-CSRF-Token": csrfToken },
+      body: JSON.stringify(input),
+    }),
   // Workflow, views, outputs, and access (Studio 2C).
   configureFormWorkflow: (
     id: string,

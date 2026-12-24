@@ -117,6 +117,7 @@ A field may declare a `ui` object. The vocabulary is closed:
 | `slider`       | A bounded `number` or `integer` renders a slider beside its input.                                                                                             |
 | `advanced`     | The field shows in the section's **Advanced** group.                                                                                                           |
 | `semanticRole` | The source field role that automatic mapping prefers.                                                                                                          |
+| `datasetOf`    | On a `text` control that names a dataset: the key of the `data_source` control. See [Sources with several datasets](#sources-with-several-datasets).           |
 | `legacyKeys`   | Source field keys that automatic mapping tries after the role.                                                                                                 |
 | `typeFallback` | `false` stops automatic mapping from guessing the field by compatible type.                                                                                    |
 | `needs`        | On a `data_source` control: the slots or field roles the source must provide. See [Choosing a Widget for a Data Source](#choosing-a-widget-for-a-data-source). |
@@ -262,6 +263,28 @@ preview. The Explorer does not render a Widget from a package. It also keeps
 the sample image for a Widget with a required slot that the source does not
 fill.
 
+### Sources with several datasets
+
+A Data Source can store several named datasets. A form stores one for each
+view and one for the results of each choice question. A Widget reads one
+dataset. When its configuration names none, or names one that the source does
+not have, the Player reads the first records dataset.
+
+A Widget that lets the author choose has a `text` control for the dataset ID.
+Set `ui.datasetOf` on that control to the key of the `data_source` control.
+Studio then does these steps:
+
+1. The control shows the datasets of the connected source by `label`. It stays
+   a text input for a source that has no stored data.
+2. The mapping controls offer the fields of the selected dataset. They do not
+   offer a field that only another dataset has.
+3. When the author connects a source that labels its datasets, the control
+   takes the ID of the first records dataset.
+4. When the author selects another dataset, the automatic mapping runs again.
+
+`ui.datasetOf` is valid only on a `text` control at the root of the
+configuration.
+
 ### Semantic field roles
 
 A Data Source output field may declare a semantic `role`. Roles let a
@@ -279,6 +302,7 @@ Shared vocabulary:
   `category`.
 - Status: `status`, `message`, `severity`, `updated_at`,
   `effective_at`, `expires_at`.
+- Totals: `label` (the text that names a value), `value` (the number to plot).
 
 Add a shared role only when a shipped domain Widget consumes the concept.
 Generic List, Table, and Cards Widgets use ordinary type-compatible field
@@ -292,6 +316,8 @@ editing session. For each `data_source_field` that reads the source:
    the declared role, then `legacyKeys`, then a compatible type. A field with
    `typeFallback: false` skips the compatible-type step and stays empty.
 3. A stale value without a suggestion is cleared.
+4. An empty `repeating_group` gets one item when a source field declares the
+   role of a slot in the group. A compatible type alone adds no item.
 
 Studio maps each slot independently, so two slots can select the same source
 field. The author may override every automatic mapping.

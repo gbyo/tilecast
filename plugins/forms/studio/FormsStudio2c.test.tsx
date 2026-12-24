@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryRouter } from "react-router";
@@ -172,12 +179,11 @@ describe("Form tabs — capability visibility and normalization", () => {
     renderPage("/plugins/forms/f1");
 
     for (const label of [
+      "Questions",
       "Responses",
-      "Form",
-      "Workflow",
       "Views",
       "Outputs",
-      "Access",
+      "Settings",
     ]) {
       expect(
         await screen.findByRole("tab", { name: label }),
@@ -196,17 +202,14 @@ describe("Form tabs — capability visibility and normalization", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Outputs" })).toBeInTheDocument();
     expect(
-      screen.queryByRole("tab", { name: "Workflow" }),
-    ).not.toBeInTheDocument();
-    expect(
       screen.queryByRole("tab", { name: "Views" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("tab", { name: "Access" }),
+      screen.queryByRole("tab", { name: "Settings" }),
     ).not.toBeInTheDocument();
-    // The Workflow editor never renders for an unauthorized deep link.
+    // Settings never render for an unauthorized deep link.
     expect(
-      screen.queryByRole("button", { name: "Add state" }),
+      screen.queryByRole("link", { name: "Customize steps" }),
     ).not.toBeInTheDocument();
     await waitFor(() => expect(router.state.location.search).toBe("?tab=form"));
   });
@@ -224,40 +227,34 @@ describe("Form tabs — capability visibility and normalization", () => {
   });
 });
 
-describe("Workflow tab", () => {
-  it("locks the key and deletion for states referenced by records", async () => {
+describe("Settings tab", () => {
+  it.each(["workflow", "access"])("opens for an old %s link", async (tab) => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
-    renderPage("/plugins/forms/f1?tab=workflow");
-
-    // The used "draft" state (recordCount 2, removable false) has a locked key and delete control.
-    // Hidden select inputs mirror option values, so name the visible key field
-    // rather than matching on its value alone.
-    const keyInputs = await screen.findAllByRole("textbox", { name: "Key" });
-    const draftKey = keyInputs.find(
-      (input) => (input as HTMLInputElement).value === "draft",
-    );
-    expect(draftKey).toBeDefined();
-    expect(draftKey).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Delete Draft" })).toBeDisabled();
-    // An unused state remains editable/removable.
+    vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([]);
+    const router = renderPage(`/plugins/forms/f1?tab=${tab}`);
     expect(
-      screen.getByRole("button", { name: "Delete Submitted" }),
-    ).toBeEnabled();
+      await screen.findByRole("tab", { name: "Settings", selected: true }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(router.state.location.search).toBe("?tab=settings"),
+    );
   });
 
   it.each([
     ["pathname", "/somewhere-else"],
     ["query string", "/plugins/forms/f1?tab=views"],
-    ["hash", "/plugins/forms/f1?tab=workflow#transitions"],
+    ["hash", "/plugins/forms/f1?tab=settings&steps=edit#buttons"],
   ])(
-    "blocks %s navigation and keeps beforeunload while dirty",
+    "blocks %s navigation and keeps beforeunload while steps are unsaved",
     async (_kind, target) => {
       vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
       const user = userEvent.setup();
-      const router = renderPage("/plugins/forms/f1?tab=workflow");
+      const router = renderPage("/plugins/forms/f1?tab=settings&steps=edit");
 
-      const labels = await screen.findAllByLabelText("Label");
-      await user.type(labels[0]!, " changed");
+      await user.click(
+        await screen.findByRole("button", { name: "Edit Draft" }),
+      );
+      await user.type(screen.getByLabelText("Status name"), " changed");
       const unload = new Event("beforeunload", { cancelable: true });
       window.dispatchEvent(unload);
       expect(unload.defaultPrevented).toBe(true);
@@ -317,7 +314,7 @@ describe("Views tab", () => {
 
   it.each([
     ["pathname", "/somewhere-else"],
-    ["query string", "/plugins/forms/f1?tab=workflow"],
+    ["query string", "/plugins/forms/f1?tab=settings"],
     ["hash", "/plugins/forms/f1?tab=views#preview"],
   ])(
     "blocks %s navigation and keeps beforeunload while dirty",
@@ -346,6 +343,26 @@ describe("Outputs tab", () => {
   it("shows eligible record counts and rebuilds on demand", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
     vi.spyOn(formsApi, "getFormOutputs").mockResolvedValue({
+      results: [
+        {
+          key: "going",
+          name: "Going?",
+          fields: [],
+          recordCount: 2,
+          previewRecords: [
+            ["Yes", "12", "0.7059"],
+            ["No", "5", "0.2941"],
+          ].map(([choice, responses, percent]) => ({
+            id: choice!,
+            values: {
+              "result-choice": choice!,
+              "result-responses": responses!,
+              "result-percent": percent!,
+            },
+          })),
+          usage: { widgets: 1, layouts: 0, names: ["Lobby chart"] },
+        },
+      ],
       views: [
         {
           key: "approved",
@@ -364,6 +381,7 @@ describe("Outputs tab", () => {
     });
     const rebuild = vi.spyOn(formsApi, "rebuildFormOutputs").mockResolvedValue({
       views: [],
+      results: [],
       usingCachedData: false,
       stale: false,
     });
@@ -372,13 +390,21 @@ describe("Outputs tab", () => {
 
     expect(await screen.findByText("Approved one")).toBeInTheDocument();
     expect(screen.getByText("1 record")).toBeInTheDocument();
+    const results = within(
+      screen.getByRole("region", { name: "Results of Going?" }),
+    );
+    expect(results.getByText("Used by 1 widget")).toBeInTheDocument();
+    expect(
+      results.getByRole("row", { name: "Yes 12 71%" }),
+    ).toBeInTheDocument();
+    expect(results.getByRole("row", { name: "No 5 29%" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Rebuild outputs" }));
     await waitFor(() => expect(rebuild).toHaveBeenCalled());
   });
 });
 
-describe("Access tab", () => {
-  it("locks the creator and replaces a user's grants", async () => {
+describe("People", () => {
+  it("locks the creator and gives a person one role", async () => {
     vi.spyOn(formsApi, "getForm").mockResolvedValue(form(["manage"]));
     vi.spyOn(formsApi, "listFormAccess").mockResolvedValue([
       {
@@ -413,19 +439,22 @@ describe("Access tab", () => {
       .spyOn(formsApi, "replaceFormGrants")
       .mockResolvedValue([]);
     const user = userEvent.setup();
-    renderPage("/plugins/forms/f1?tab=access");
+    renderPage("/plugins/forms/f1?tab=settings");
 
-    // The creator is an unremovable manager (no Edit control).
+    // The creator and Owners are always managers, so they have no role to pick.
     expect(await screen.findByText("Manager (creator)")).toBeInTheDocument();
     expect(screen.getByText("Manager (Owner)")).toBeInTheDocument();
-    // Edit Alice's access and save. The checkbox query uses the checkbox
-    // role so Base UI's hidden mirror input is not matched as well.
-    await user.click(screen.getByRole("button", { name: "Edit access" }));
-    await user.click(await screen.findByRole("checkbox", { name: "Review" }));
-    await user.click(screen.getByRole("button", { name: "Save access" }));
+    expect(screen.queryByLabelText("Role for Mia")).not.toBeInTheDocument();
+
+    // Access that matches no role is named, not guessed.
+    const role = screen.getByRole("combobox", { name: "Role for Alice" });
+    expect(role).toHaveTextContent("Custom access");
+    expect(screen.getByText("View own responses")).toBeInTheDocument();
+    await user.click(role);
+    await user.click(await screen.findByRole("option", { name: "Reviewer" }));
 
     await waitFor(() => expect(replace).toHaveBeenCalled());
     expect(replace.mock.calls[0]![1]).toBe("u2");
-    expect(replace.mock.calls[0]![2]).toContain("review");
+    expect(replace.mock.calls[0]![2]).toEqual(["review", "submit"]);
   });
 });
