@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -516,7 +517,7 @@ func (s *Service) DeleteRecord(ctx context.Context, formID, recordID, actor uuid
 // event commit together or not at all.
 func (s *Service) AddComment(ctx context.Context, formID, recordID, actor uuid.UUID, body string) (RecordComment, error) {
 	body = strings.TrimSpace(body)
-	if body == "" || len(body) > 4000 {
+	if body == "" || utf8.RuneCountInString(body) > 4000 {
 		return RecordComment{}, fmt.Errorf("%w: comment must be between 1 and 4000 characters", ErrValidation)
 	}
 	meta, err := s.loadRecordScoped(ctx, s.db, formID, recordID)

@@ -4,6 +4,7 @@ import type { WidgetDataDocument } from "@tilecast/widget-sdk";
 import widget from "./index.ts";
 import {
   parseProgressConfig,
+  progressDisplay,
   resolveProgressData,
   type ProgressConfig,
 } from "./progress.ts";
@@ -343,5 +344,50 @@ describe("Progress rendering", () => {
     );
     expect(text(".progress-main")).toBe("$48,250");
     expect(text(".progress-wrap")).not.toContain("%");
+  });
+});
+
+describe("Progress percent values", () => {
+  it("reads a percent field as a ratio against a goal in whole percent", () => {
+    const documents: Record<string, WidgetDataDocument> = {
+      [SOURCE]: {
+        schemaVersion: 1,
+        datasets: [
+          {
+            id: "records",
+            kind: "records",
+            cache: { usingCachedData: false, unavailable: false },
+            fields: [{ key: "done", label: "Done", type: "percent" }],
+            records: [
+              { id: "a", values: { done: { kind: "percent", number: 0.6 } } },
+            ],
+          },
+        ],
+      },
+    };
+    for (const staticTarget of [80, 0.8]) {
+      const config: ProgressConfig = {
+        ...base,
+        valueField: "done",
+        targetField: "",
+        staticTarget,
+        format: "percent",
+      };
+      const resolution = resolveProgressData(
+        config,
+        fixtureResources({ documents }),
+      );
+      expect(resolution.state).toBe("ready");
+      if (resolution.state !== "ready") return;
+      expect(resolution.data.percent).toBeCloseTo(75);
+      expect(
+        progressDisplay(
+          config,
+          resolution.data,
+          { ...resolution.data },
+          "en-US",
+        ).valueText,
+      ).toBe("60%");
+    }
   });
 });

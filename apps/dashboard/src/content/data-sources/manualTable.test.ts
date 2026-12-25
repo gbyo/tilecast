@@ -8,9 +8,12 @@ import {
   isUsableKey,
   newColumn,
   pasteCells,
+  percentRatio,
   readCopiedCells,
   removeColumn,
   renameKey,
+  setColumnType,
+  wholePercent,
 } from "./manualTable";
 
 const column = (
@@ -161,5 +164,45 @@ describe("pasting", () => {
     expect(cut).toBe(true);
     expect(next.rows).toHaveLength(MAX_ROWS);
     expect(next.columns).toHaveLength(MAX_COLUMNS);
+  });
+});
+
+describe("percent cells", () => {
+  it("stores whole percent as the ratio Widgets read", () => {
+    for (const [typed, ratio, whole] of [
+      ["75", "0.75", "75"],
+      ["75%", "0.75", "75"],
+      ["7 %", "0.07", "7"],
+      ["12.5%", "0.125", "12.5"],
+      ["-3", "-0.03", "-3"],
+      ["", "", ""],
+      ["soon", "soon", "soon"],
+    ] as const) {
+      expect(percentRatio(typed)).toBe(ratio);
+      expect(wholePercent(ratio)).toBe(whole);
+    }
+  });
+
+  it("pastes percentages from a spreadsheet as ratios", () => {
+    const pasted = pasteCells(
+      table([column("done", "percent")], []),
+      0,
+      0,
+      [["75%"], ["40"]],
+      "en-US",
+    );
+    expect(pasted.table.rows.map((row) => row.values.done)).toEqual([
+      "0.75",
+      "0.4",
+    ]);
+  });
+
+  it("keeps the number a cell shows when its column becomes a percent", () => {
+    const text = table([column("done")], [{ done: "75%" }, { done: "40" }]);
+    const percent = setColumnType(text, 0, "percent");
+    expect(percent.columns[0]?.type).toBe("percent");
+    expect(percent.rows.map((row) => row.values.done)).toEqual(["0.75", "0.4"]);
+    const number = setColumnType(percent, 0, "number");
+    expect(number.rows.map((row) => row.values.done)).toEqual(["75", "40"]);
   });
 });

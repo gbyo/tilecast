@@ -86,15 +86,15 @@ func TestNormalizeCAPDocumentsAppliesCancellationAndAreaFilters(t *testing.T) {
 		encoded, _ := xml.Marshal(value)
 		return encoded
 	}
-	documents := [][]byte{
-		makeAlert("active", "Alert", "", "Downtown"),
-		makeAlert("removed", "Alert", "", "Downtown"),
-		makeAlert("cancel", "Cancel", "sender,removed,2026-01-01T00:00:00Z", "Downtown"),
-		makeAlert("outside", "Alert", "", "Uptown"),
+	documents := []capDocument{
+		{body: makeAlert("active", "Alert", "", "Downtown")},
+		{body: makeAlert("removed", "Alert", "", "Downtown")},
+		{body: makeAlert("cancel", "Cancel", "sender,removed,2026-01-01T00:00:00Z", "Downtown")},
+		{body: makeAlert("outside", "Alert", "", "Uptown")},
 	}
-	records, err := normalizeCAPDocuments(documents, CAPAlertsSourceConfig{PreferredLanguage: "en-US", MinimumSeverity: "moderate", IncludeAreaKeywords: []string{"Downtown"}, MaximumAlerts: 20}, time.Now())
-	if err != nil || len(records) != 1 || records[0].ID != "active" {
-		t.Fatalf("records=%+v err=%v", records, err)
+	records, _ := normalizeCAPDocuments(documents, nil, CAPAlertsSourceConfig{PreferredLanguage: "en-US", MinimumSeverity: "moderate", IncludeAreaKeywords: []string{"Downtown"}, MaximumAlerts: 20}, time.Now())
+	if len(records) != 1 || records[0].ID != "active" {
+		t.Fatalf("records=%+v", records)
 	}
 }
 
@@ -109,14 +109,14 @@ func TestCAPPreviewUsesTheSelectedDateForAlertExpiry(t *testing.T) {
 	}
 	config := CAPAlertsSourceConfig{PreferredLanguage: "en-US", MinimumSeverity: "moderate", MaximumAlerts: 20}
 	previewAt := previewTimeOrNow("2026-09-24", "UTC", time.Now())
-	active, err := normalizeCAPDocuments([][]byte{document}, config, previewAt)
-	if err != nil || len(active) != 1 {
-		t.Fatalf("alert should be active on preview date: records=%+v err=%v", active, err)
+	active, _ := normalizeCAPDocuments([]capDocument{{body: document}}, nil, config, previewAt)
+	if len(active) != 1 {
+		t.Fatalf("alert should be active on preview date: records=%+v", active)
 	}
 	expiredAt := previewTimeOrNow("2026-09-25", "UTC", time.Now())
-	expired, err := normalizeCAPDocuments([][]byte{document}, config, expiredAt)
-	if err != nil || len(expired) != 0 {
-		t.Fatalf("alert should be expired on preview date: records=%+v err=%v", expired, err)
+	expired, _ := normalizeCAPDocuments([]capDocument{{body: document}}, nil, config, expiredAt)
+	if len(expired) != 0 {
+		t.Fatalf("alert should be expired on preview date: records=%+v", expired)
 	}
 }
 

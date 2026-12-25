@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -178,10 +179,10 @@ func normalizeSourceType(sourceType string) (string, error) {
 }
 
 func validateDetails(name, description string) error {
-	if len(name) < 1 || len(name) > 180 {
+	if name == "" || utf8.RuneCountInString(name) > 180 {
 		return errors.New("playlist name must be between 1 and 180 characters")
 	}
-	if len(description) > 2000 {
+	if utf8.RuneCountInString(description) > 2000 {
 		return errors.New("playlist description must be at most 2000 characters")
 	}
 	return nil

@@ -173,7 +173,7 @@ func (worker *DataSourceRefreshWorker) runOne(ctx context.Context) (bool, error)
 		var config CAPAlertsSourceConfig
 		if err = json.Unmarshal(raw, &config); err == nil {
 			refreshSeconds = config.RefreshIntervalSeconds
-			prepared, diagnostics, refreshErr = worker.service.refreshCAPAlerts(ctx, config)
+			prepared, diagnostics, refreshErr = worker.service.refreshCAPAlerts(ctx, dataSourceID, config)
 		}
 	} else if provider == "air_quality" {
 		var config AirQualitySourceConfig

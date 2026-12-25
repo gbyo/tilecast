@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -489,7 +490,7 @@ func (s *server) readManagedUser(r *http.Request, id uuid.UUID) (auth.User, erro
 }
 
 func validateManagedUser(input managedUserInput, requirePassword bool) error {
-	if len(input.Name) < 2 || len(input.Name) > 120 {
+	if length := utf8.RuneCountInString(input.Name); length < 2 || length > 120 {
 		return errors.New("name must be between 2 and 120 characters")
 	}
 	if !managedUsernamePattern.MatchString(input.Username) {

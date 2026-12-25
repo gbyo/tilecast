@@ -58,6 +58,8 @@ Tilecast reads the locations from the NWS. If the location list cannot load, che
 
 Only enabled rules and enabled monitoring act on alerts. A fullscreen alert is an Emergency Takeover, so a routine Takeover that someone starts in Studio waits behind it instead of hiding the warning. Tilecast ends the response when the alert is no longer active or the maximum duration is reached. Fullscreen playback then returns to the schedule or fallback that applies at that time; a ticker is removed while normal playback continues. If monitoring is turned off while an alert is showing, the alert stays until it expires.
 
+The NWS often updates a warning while it is in effect, for example to extend it or change its area. The response follows the update: the text and end time change, and the maximum duration still counts from the first alert. If you ended the Takeover yourself, an update doesn't start it again unless it is more severe.
+
 When two rules show a ticker on the same screen, the more severe alert is shown.
 
 :::note[Upgrading from an earlier version]

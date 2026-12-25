@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -168,7 +169,7 @@ func (s *Service) ContentDefinitions() contentdefs.Catalogs           { return s
 func (s *Service) CreateUpload(ctx context.Context, userID uuid.UUID, access Access, folder *uuid.UUID, filename, mimeType string, size int64) (Upload, error) {
 	filename = strings.TrimSpace(filename)
 	mimeType = strings.TrimSpace(mimeType)
-	if filename == "" || len(filename) > 255 {
+	if filename == "" || utf8.RuneCountInString(filename) > 255 {
 		return Upload{}, invalid("filename must be between 1 and 255 characters")
 	}
 	if size <= 0 {
@@ -608,9 +609,8 @@ func (s *Service) finalizeUpload(ctx context.Context, id, userID uuid.UUID) (uui
 	if strings.TrimSpace(name) == "" {
 		name = "Untitled media"
 	}
-	if len(name) > 180 {
-		// Cut on a character boundary: PostgreSQL refuses a split UTF-8 sequence.
-		name = strings.ToValidUTF8(name[:180], "")
+	if characters := []rune(name); len(characters) > 180 {
+		name = string(characters[:180])
 	}
 	finalizationTx, err := conn.Begin(ctx)
 	if err != nil {
@@ -1113,7 +1113,7 @@ func (s *Service) updateAsset(ctx context.Context, id, userID uuid.UUID, name, d
 	}
 	if name != nil {
 		v := strings.TrimSpace(*name)
-		if v == "" || len(v) > 180 {
+		if v == "" || utf8.RuneCountInString(v) > 180 {
 			return Asset{}, invalid("name must be between 1 and 180 characters")
 		}
 		name = &v

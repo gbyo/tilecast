@@ -54,13 +54,13 @@ func TestRoutes(t *testing.T) {
 	e.settle()
 
 	// The poll identifies Tilecast to the NWS and asks only for actual
-	// alerts of the monitored area.
+	// alerts and alert updates of the monitored area.
 	request := e.nws.last()
 	if request == nil || request.URL.Path != "/alerts/active" {
 		t.Fatalf("no poll after the settings were saved: %v", request)
 	}
 	query := request.URL.Query()
-	if query.Get("area") != "OH" || query.Get("status") != "actual" || query.Get("message_type") != "alert" {
+	if query.Get("area") != "OH" || query.Get("status") != "actual" || query.Get("message_type") != "alert,update" {
 		t.Fatalf("poll query = %s", request.URL.RawQuery)
 	}
 	if !strings.HasPrefix(request.Header.Get("User-Agent"), "Tilecast/1.0 (") || request.Header.Get("Accept") != "application/geo+json" {

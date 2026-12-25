@@ -23,6 +23,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type ComponentProps,
   type KeyboardEvent,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -68,10 +69,13 @@ import {
   newColumn,
   newRow,
   pasteCells,
+  percentRatio,
   readCopiedCells,
   removeColumn,
   renameKey,
   setCell,
+  setColumnType,
+  wholePercent,
   type ManualRow,
 } from "./manualTable";
 
@@ -363,7 +367,7 @@ const GridRow = memo(function GridRow({
                 onChange={(next) => onCellChange(row.id, column.key, next)}
               />
             ) : (
-              <Input
+              <TextCell
                 id={id}
                 data-row={index}
                 data-column={position}
@@ -376,10 +380,9 @@ const GridRow = memo(function GridRow({
                   numericTypes.has(column.type) ? "decimal" : undefined
                 }
                 value={value}
+                percent={column.type === "percent"}
                 readOnly={readOnly}
-                onChange={(event) =>
-                  onCellChange(row.id, column.key, event.target.value)
-                }
+                onValueChange={(next) => onCellChange(row.id, column.key, next)}
                 onKeyDown={(event) => onCellKeyDown(event, index, position)}
                 onPaste={
                   readOnly
@@ -408,6 +411,52 @@ const GridRow = memo(function GridRow({
     </TableRow>
   );
 });
+
+/**
+ * One text cell. A percent cell reads and takes whole percent (`75%`) for the
+ * ratio it stores, and keeps the text as typed until it loses focus.
+ */
+function TextCell({
+  value,
+  percent,
+  onValueChange,
+  onPaste,
+  ...input
+}: Omit<ComponentProps<typeof Input>, "value" | "onChange" | "onPaste"> & {
+  value: string;
+  percent: boolean;
+  onValueChange: (value: string) => void;
+  onPaste?: (event: ClipboardEvent) => void;
+}) {
+  const [typed, setTyped] = useState<string>();
+  if (!percent)
+    return (
+      <Input
+        {...input}
+        value={value}
+        onChange={(event) => onValueChange(event.target.value)}
+        onPaste={onPaste}
+      />
+    );
+  const whole = wholePercent(value);
+  return (
+    <Input
+      {...input}
+      value={typed ?? (whole === value ? value : `${whole}%`)}
+      onFocus={() => setTyped(whole)}
+      onBlur={() => setTyped(undefined)}
+      onChange={(event) => {
+        setTyped(event.target.value);
+        onValueChange(percentRatio(event.target.value));
+      }}
+      onPaste={(event) => {
+        onPaste?.(event);
+        // A pasted range replaces the cell instead of its text.
+        if (event.defaultPrevented) setTyped(undefined);
+      }}
+    />
+  );
+}
 
 function BooleanCell({
   id,
@@ -545,7 +594,9 @@ function ColumnHeading({
             value,
             label: t(`dataSources.columnTypes.${value}`),
           }))}
-          onChange={(type) => update({ type })}
+          onChange={(type) =>
+            onChange((current) => setColumnType(current, index, type))
+          }
         />
         {column.type === "currency" && (
           <Field>

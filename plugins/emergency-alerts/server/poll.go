@@ -144,6 +144,10 @@ func (p *Plugin) pollWith(ctx context.Context, settings Settings) error {
 	if err != nil {
 		return err
 	}
+	listed := map[string]bool{}
+	for _, feature := range collection.Features {
+		listed[featureAlertID(feature.ID, feature.Properties)] = true
+	}
 	seen := map[string]bool{}
 	matched := 0
 	var applyErr error
@@ -151,21 +155,28 @@ func (p *Plugin) pollWith(ctx context.Context, settings Settings) error {
 		if !nwsAlertActive(feature.Properties, now) {
 			continue
 		}
-		alertID := strings.TrimSpace(feature.Properties.ID)
-		if alertID == "" {
-			alertID = strings.TrimSpace(feature.ID)
-		}
+		alertID := featureAlertID(feature.ID, feature.Properties)
 		if alertID == "" {
 			continue
 		}
-		alertID = bounded(alertID, 2048)
+		replaced := []string{}
+		for _, id := range feature.Properties.replaces() {
+			if !listed[id] {
+				replaced = append(replaced, id)
+			}
+		}
 		for _, rule := range rules {
 			if !rule.rule.matches(feature.Properties.Event, feature.Properties.Severity, feature.Properties.Urgency) {
 				continue
 			}
 			seen[alertID+"\x00"+rule.id.String()] = true
 			matched++
-			if err := p.applyAlert(ctx, alertID, rule, feature.Properties.bounded(), now); err != nil {
+			if err := p.applyAlert(ctx, alertID, replaced, rule, feature.Properties.bounded(), now); err != nil {
+				// The warning is still in force, so what already answers it
+				// stays until an update can be applied.
+				for _, id := range replaced {
+					seen[id+"\x00"+rule.id.String()] = true
+				}
 				if applyErr == nil {
 					applyErr = err
 				}
@@ -218,13 +229,25 @@ func (p *Plugin) enabledRules(ctx context.Context, services *plugin.Services) ([
 	return out, nil
 }
 
+// featureAlertID is the identifier an activation stores for an alert.
+func featureAlertID(featureID string, alert nwsProperties) string {
+	id := strings.TrimSpace(alert.ID)
+	if id == "" {
+		id = strings.TrimSpace(featureID)
+	}
+	return bounded(id, 2048)
+}
+
 // fetchAlerts reads the active alerts of one area or zone filter. The code
 // is the poll health code of a failure.
+//
+// The NWS reissues a warning that stays in force as an "Update" with a new
+// identifier and drops the message it replaces, so a poll needs both types.
 func (p *Plugin) fetchAlerts(ctx context.Context, services *plugin.Services, connection uuid.UUID, filter, value string) (nwsCollection, string, error) {
 	query := url.Values{}
 	query.Set(filter, value)
 	query.Set("status", "actual")
-	query.Set("message_type", "alert")
+	query.Set("message_type", "alert,update")
 	var collection nwsCollection
 	code, err := p.fetchJSON(ctx, services, connection, "/alerts/active?"+query.Encode(), &collection)
 	return collection, code, err
@@ -388,7 +411,9 @@ func (p *Plugin) ruleScreensInTx(ctx context.Context, tx pgx.Tx, target plugin.T
 
 // applyAlert answers one matching alert for one rule: a new activation
 // raises a Takeover or shows a bar, and a known one updates what is shown.
-func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule, alert nwsProperties, now time.Time) error {
+// replaced names the alerts this one supersedes: a live activation of one of
+// them carries over, so an update does not start a second response.
+func (p *Plugin) applyAlert(ctx context.Context, alertID string, replaced []string, rule activeRule, alert nwsProperties, now time.Time) error {
 	host := p.facilities()
 	ticker := rule.rule.ticker()
 	expires := alertExpiry(alert, now, rule.rule.MaximumDurationMinutes)
@@ -422,6 +447,27 @@ func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule
 		return err
 	}
 	callbacks := []plugin.AfterCommit{}
+	if !known {
+		var firstSeen time.Time
+		if shown, existing, firstSeen, known, err = carryOverInTx(ctx, tx, alertID, replaced, rule, alert); err != nil {
+			return err
+		}
+		if known && !ticker && existing != nil {
+			ceiling := firstSeen.Add(time.Duration(rule.rule.MaximumDurationMinutes) * time.Minute)
+			successor, done, err := p.moveTakeoverEndInTx(ctx, tx, *existing, rule, presentation, target, alert,
+				earliest(shown.expiresAt, ceiling), earliest(alertEnd(alert), ceiling), now)
+			if err != nil {
+				return err
+			}
+			if successor != *existing {
+				if _, err := tx.Exec(ctx, `UPDATE alert_activations SET takeover_id=$3 WHERE alert_id=$1 AND rule_id=$2`, alertID, rule.id, successor); err != nil {
+					return err
+				}
+				existing = &successor
+			}
+			callbacks = append(callbacks, done...)
+		}
+	}
 	if known {
 		if _, err = tx.Exec(ctx, `UPDATE alert_activations SET event=$3,headline=$4,description=$5,instruction=$6,severity=$7,urgency=$8,certainty=$9,
 			area_description=$10,sender=$11,effective_at=$12,expires_at=$13,last_seen_at=$14 WHERE alert_id=$1 AND rule_id=$2`,
@@ -454,17 +500,10 @@ func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule
 			callbacks = append(callbacks, callback)
 		}
 	} else {
-		var playlistID *uuid.UUID
-		if !ticker {
-			// A Takeover needs content. The built-in presentation is made
-			// here on its first use, and a custom playlist must still exist.
-			playlistID = rule.rule.PlaylistID
-			if presentation != nil {
-				playlistID = &presentation.PlaylistID
-			}
-			if playlistID == nil {
-				return nil
-			}
+		// A Takeover needs content. The built-in presentation is made on its
+		// first use, and a custom playlist must still exist.
+		if !ticker && takeoverPlaylist(rule, presentation) == nil {
+			return nil
 		}
 		if _, err := p.updateBuiltinData(ctx, tx, presentation, alert, expires, now); err != nil {
 			return err
@@ -489,19 +528,7 @@ func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule
 				return err
 			}
 		} else {
-			name := alert.Event
-			if name == "" {
-				name = "NWS alert"
-			}
-			detail := alert.Headline
-			if detail == "" {
-				detail = alert.Description
-			}
-			result, callback, err := host.Takeovers.ActivateInTx(ctx, tx, plugin.TakeoverRequest{
-				Class: plugin.TakeoverEmergency, Name: name, Description: bounded(detail, 2000), PlaylistID: *playlistID,
-				Targets: targets, ActivatedAt: now, ExpiresAt: expires, AuditAction: "takeover.activated_by_nws",
-				AuditMetadata: map[string]any{"ruleId": rule.id.String(), "event": alert.Event},
-			})
+			result, callback, err := p.activateTakeoverInTx(ctx, tx, rule, presentation, targets, alert, expires, now)
 			if err != nil {
 				return err
 			}
@@ -526,6 +553,95 @@ func (p *Plugin) applyAlert(ctx context.Context, alertID string, rule activeRule
 		callback()
 	}
 	return nil
+}
+
+// carryOverInTx moves the rule's live activation of a replaced alert to the
+// alert that replaces it. ok is false when there is none, or when the update
+// is a different event or a more severe one: that answers as a new alert.
+func carryOverInTx(ctx context.Context, tx pgx.Tx, alertID string, replaced []string, rule activeRule, alert nwsProperties) (shown displayedAlert, takeover *uuid.UUID, firstSeen time.Time, ok bool, err error) {
+	if len(replaced) == 0 {
+		return shown, nil, firstSeen, false, nil
+	}
+	var previous string
+	err = tx.QueryRow(ctx, `SELECT alert_id,takeover_id,event,headline,area_description,instruction,severity,expires_at,first_seen_at FROM alert_activations
+		WHERE alert_id=ANY($1) AND rule_id=$2 AND cleared_at IS NULL AND response_mode=$3 AND event=$4 ORDER BY first_seen_at,alert_id LIMIT 1 FOR UPDATE`,
+		replaced, rule.id, rule.rule.ResponseMode, alert.Event).
+		Scan(&previous, &takeover, &shown.event, &shown.headline, &shown.areaDescription, &shown.instruction, &shown.severity, &shown.expiresAt, &firstSeen)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return displayedAlert{}, nil, firstSeen, false, nil
+	}
+	if err != nil {
+		return displayedAlert{}, nil, firstSeen, false, err
+	}
+	if severityRank[alert.Severity] > severityRank[shown.severity] {
+		return displayedAlert{}, nil, firstSeen, false, nil
+	}
+	if _, err = tx.Exec(ctx, `DELETE FROM alert_activations WHERE alert_id=$1 AND rule_id=$2 AND cleared_at IS NOT NULL`, alertID, rule.id); err != nil {
+		return displayedAlert{}, nil, firstSeen, false, err
+	}
+	if _, err = tx.Exec(ctx, `UPDATE alert_activations SET alert_id=$1 WHERE alert_id=$2 AND rule_id=$3`, alertID, previous, rule.id); err != nil {
+		return displayedAlert{}, nil, firstSeen, false, err
+	}
+	return shown, takeover, firstSeen, true, nil
+}
+
+// moveTakeoverEndInTx gives the Takeover of an updated alert its new end. A
+// Takeover's end is fixed, so a changed end replaces the Takeover in the same
+// transaction. It returns the Takeover that answers the alert now: the same
+// one when the end did not move, when the rule's maximum duration has passed,
+// or when an operator ended the Takeover, which an update does not undo.
+func (p *Plugin) moveTakeoverEndInTx(ctx context.Context, tx pgx.Tx, takeover uuid.UUID, rule activeRule, presentation *plugin.ManagedPresentation,
+	target plugin.Target, alert nwsProperties, from, to, now time.Time) (uuid.UUID, []plugin.AfterCommit, error) {
+	if to.Equal(from) || !to.After(now) || takeoverPlaylist(rule, presentation) == nil {
+		return takeover, nil, nil
+	}
+	callbacks := []plugin.AfterCommit{}
+	cancelled, err := p.facilities().Takeovers.CancelInTx(ctx, tx, takeover, uuid.Nil, "NWS alert was updated")
+	switch {
+	case errors.Is(err, plugin.ErrTakeoverInactive):
+		if from.After(now) {
+			return takeover, nil, nil
+		}
+	case err != nil:
+		return takeover, nil, err
+	default:
+		callbacks = append(callbacks, cancelled)
+	}
+	targets, _, err := p.ruleScreensInTx(ctx, tx, target)
+	if err != nil {
+		return takeover, nil, err
+	}
+	result, activated, err := p.activateTakeoverInTx(ctx, tx, rule, presentation, targets, alert, to, now)
+	if err != nil {
+		return takeover, nil, err
+	}
+	return result.ID, append(callbacks, activated), nil
+}
+
+// takeoverPlaylist is the content of a takeover rule, or nil when its custom
+// playlist is gone.
+func takeoverPlaylist(rule activeRule, presentation *plugin.ManagedPresentation) *uuid.UUID {
+	if presentation != nil {
+		return &presentation.PlaylistID
+	}
+	return rule.rule.PlaylistID
+}
+
+func (p *Plugin) activateTakeoverInTx(ctx context.Context, tx pgx.Tx, rule activeRule, presentation *plugin.ManagedPresentation,
+	targets plugin.ScreenTargets, alert nwsProperties, expires, now time.Time) (plugin.TakeoverResult, plugin.AfterCommit, error) {
+	name := alert.Event
+	if name == "" {
+		name = "NWS alert"
+	}
+	detail := alert.Headline
+	if detail == "" {
+		detail = alert.Description
+	}
+	return p.facilities().Takeovers.ActivateInTx(ctx, tx, plugin.TakeoverRequest{
+		Class: plugin.TakeoverEmergency, Name: name, Description: bounded(detail, 2000), PlaylistID: *takeoverPlaylist(rule, presentation),
+		Targets: targets, ActivatedAt: now, ExpiresAt: expires, AuditAction: "takeover.activated_by_nws",
+		AuditMetadata: map[string]any{"ruleId": rule.id.String(), "event": alert.Event},
+	})
 }
 
 // presentationInTx returns the built-in presentation of a built-in takeover

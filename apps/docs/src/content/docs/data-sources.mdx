@@ -47,6 +47,8 @@ Type in the cells of a **Manual Table** as you would in a spreadsheet. **Enter**
 
 To copy rows from a spreadsheet, select the first cell to fill in Studio and paste. Studio adds the rows and columns it needs, up to 200 rows and 12 columns. A cell that doesn't fit its column type, such as a word in a number column, is marked in red, and you need to fix it before you save.
 
+In a percent column, type whole percent: `75` or `75%` both show as 75% on screen.
+
 Widgets find a column by its **Key**. If you change the key of a column that a Widget already uses, choose the field again in that Widget.
 
 ### Create a source from another editor
@@ -88,7 +90,7 @@ CSV requires a header row and maps values by exact header name. Tilecast detects
 
 Generic JSON, CSV, Feed, and Calendar connections do not have fields for bearer tokens, API-key headers, or OAuth. Their URLs must not contain credentials. Use an upstream endpoint that is safe to expose to Tilecast Server, or use a provider or extension package that explicitly implements the authenticated service you need.
 
-Calendar expands supported RFC 5545 recurrence rules into a bounded upcoming window, including all-day events and daylight-saving changes. Recurrence exceptions and overridden occurrences from the feed replace the matching generated occurrence. Configure the source timezone to the calendar's intended local timezone instead of relying on the server's system timezone.
+Calendar expands supported RFC 5545 recurrence rules into a bounded upcoming window, including all-day events and daylight-saving changes. Recurrence exceptions and overridden occurrences from the feed replace the matching generated occurrence. Configure the source timezone to the calendar's intended local timezone instead of relying on the server's system timezone. Calendars exported from Outlook and Exchange name their timezones differently, and Tilecast reads those names too.
 
 When you map a date field, prefer ISO dates or RFC 3339 timestamps. Tilecast can also parse the explicit month-first and day-first formats offered in Studio. An ambiguous value such as `03/04/2026` stays text under automatic detection; choose its format instead of relying on a browser, server, or Player locale to guess.
 
@@ -103,6 +105,8 @@ One Data Source can feed several Widgets and Layout bindings. Studio's Data Sour
 ## Check a source that looks out of date
 
 Open the Data Source and check **Last success**, **Last attempt**, its status, and whether the displayed values are cached. A failed refresh keeps the last-known-good prepared data only until that source's staleness deadline. After the deadline, consuming Widgets use their empty-state behavior instead of presenting the old records indefinitely.
+
+When a Calendar source has several calendars and one can't be read, the others keep updating. The events of the failed calendar stay until the same deadline.
 
 A failed fetch is retried at the configured refresh interval. Some providers set a minimum interval. Save the source again to schedule a refresh after fixing it.
 
