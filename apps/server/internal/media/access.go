@@ -459,10 +459,10 @@ func (s *Service) ReplaceContentAccess(ctx context.Context, actor uuid.UUID, act
 // it. It returns the folders and tags the policy grants.
 func contentAccessDelegable(ctx context.Context, tx queryRower, actorAccess Access, input ContentAccessInput) ([]uuid.UUID, []uuid.UUID, error) {
 	if input.LibraryMode != AccessAll && input.LibraryMode != AccessRestricted {
-		return nil, nil, &ConfigurationError{Err: errors.New("libraryMode must be all or restricted")}
+		return nil, nil, invalid("libraryMode must be all or restricted")
 	}
 	if input.TagMode != AccessAll && input.TagMode != AccessRestricted {
-		return nil, nil, &ConfigurationError{Err: errors.New("tagMode must be all or restricted")}
+		return nil, nil, invalid("tagMode must be all or restricted")
 	}
 	folders, tags := uniqueIDs(input.FolderIDs), uniqueIDs(input.TagIDs)
 	if input.LibraryMode == AccessAll {
@@ -472,7 +472,7 @@ func contentAccessDelegable(ctx context.Context, tx queryRower, actorAccess Acce
 		tags = nil
 	}
 	if len(folders) > 200 || len(tags) > 200 {
-		return nil, nil, &ConfigurationError{Err: errors.New("a policy may grant at most 200 folders and 200 tags")}
+		return nil, nil, invalid("a policy may grant at most 200 folders and 200 tags")
 	}
 	if input.LibraryMode == AccessAll && !actorAccess.LibraryAll {
 		return nil, nil, &AccessDelegationError{Reason: "you cannot grant the whole library because your own access is restricted"}

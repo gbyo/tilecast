@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"reflect"
 	"sort"
 	"strconv"
@@ -286,7 +285,7 @@ func manualRecordsNumber(raw string) float64 {
 func (s *Service) ManualRecordsPreview(ctx context.Context, provider string, raw json.RawMessage, previewDates ...string) (TypedDatasetPayload, error) {
 	definition, ok := s.definitions.DataSource(provider)
 	if !ok || definition.AdapterID != "manual_records" {
-		return TypedDatasetPayload{}, errors.New("data source provider is not a manual record table")
+		return TypedDatasetPayload{}, invalid("data source provider is not a manual record table")
 	}
 	normalizer, err := s.dataSourceProvider(provider)
 	if err != nil {

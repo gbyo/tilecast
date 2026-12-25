@@ -72,6 +72,7 @@ var (
 	ErrInspectionFailed   = errors.New("media inspection failed")
 	ErrNotReady           = errors.New("media not ready")
 	ErrVariantUnavailable = errors.New("media variant unavailable")
+	ErrAssetInUse         = errors.New("asset is in use by a playlist, Layout, or shared configuration")
 	ErrDataSourceChanged  = errors.New("data source changed during the write")
 	// ErrWidgetPreviewStale reports a preview rendered from a Widget that has since been edited.
 	ErrWidgetPreviewStale = errors.New("widget changed after the preview was rendered")

@@ -67,10 +67,10 @@ func (p structuredSourceProvider) Normalize(ctx context.Context, raw json.RawMes
 		}
 	} else {
 		if len(c.UploadedContent) > int(p.service.cfg.SourceFetch.MaximumBytes) {
-			return nil, errors.New("uploaded CSV exceeds the configured source size limit")
+			return nil, invalid("uploaded CSV exceeds the configured source size limit")
 		}
 		if !utf8.ValidString(c.UploadedContent) {
-			return nil, errors.New("uploaded CSV must use UTF-8 encoding")
+			return nil, invalid("uploaded CSV must use UTF-8 encoding")
 		}
 		c.URL = ""
 		c.Uploaded = true
@@ -79,26 +79,26 @@ func (p structuredSourceProvider) Normalize(ctx context.Context, raw json.RawMes
 		c.Presentation = "list"
 	}
 	if c.Presentation != "list" && c.Presentation != "agenda" && c.Presentation != "cards" && c.Presentation != "ticker" {
-		return nil, errors.New("source presentation is invalid")
+		return nil, invalid("source presentation is invalid")
 	}
 	if c.MaxItems == 0 {
 		c.MaxItems = 20
 	}
 	if c.MaxItems < 1 || c.MaxItems > structuredMaxItems {
-		return nil, fmt.Errorf("source maximum item count must be between 1 and %d", structuredMaxItems)
+		return nil, invalidf("source maximum item count must be between 1 and %d", structuredMaxItems)
 	}
 	if !c.Fields.Title && !c.Fields.Subtitle && !c.Fields.Date && !c.Fields.Author && !c.Fields.Description && !c.Fields.Image && !c.Fields.Link {
 		c.Fields = StructuredFields{Title: true, Subtitle: true, Date: true}
 	}
 	if c.DownloadImages && !supportsSourceImages(p.provider) {
-		return nil, errors.New("pictures can be downloaded from RSS and Atom feeds only")
+		return nil, invalid("pictures can be downloaded from RSS and Atom feeds only")
 	}
 	c.FilterKeyword = sanitizeCalendarText(c.FilterKeyword, 120)
 	if c.Sort == "" {
 		c.Sort = "newest"
 	}
 	if c.Sort != "newest" && c.Sort != "oldest" && c.Sort != "title" && c.Sort != "source" {
-		return nil, errors.New("source sort is invalid")
+		return nil, invalid("source sort is invalid")
 	}
 	minimum := int(p.service.cfg.SourceFetch.MinimumRefresh / time.Second)
 	maximum := int(p.service.cfg.SourceFetch.MaximumRefresh / time.Second)
@@ -106,13 +106,13 @@ func (p structuredSourceProvider) Normalize(ctx context.Context, raw json.RawMes
 		c.RefreshIntervalSeconds = 900
 	}
 	if c.RefreshIntervalSeconds < minimum || c.RefreshIntervalSeconds > maximum {
-		return nil, fmt.Errorf("source refresh interval must be between %d and %d seconds", minimum, maximum)
+		return nil, invalidf("source refresh interval must be between %d and %d seconds", minimum, maximum)
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 168
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 2160 {
-		return nil, errors.New("source staleness limit must be between 1 and 2160 hours")
+		return nil, invalid("source staleness limit must be between 1 and 2160 hours")
 	}
 	c.EmptyState = sanitizeCalendarText(c.EmptyState, 240)
 	if c.EmptyState == "" {
@@ -120,59 +120,59 @@ func (p structuredSourceProvider) Normalize(ctx context.Context, raw json.RawMes
 	}
 	if p.provider == "json" || p.provider == "csv" {
 		if c.Mapping == nil {
-			return nil, errors.New("source field mapping is required")
+			return nil, invalid("source field mapping is required")
 		}
 		if err := validateStructuredMapping(*c.Mapping, p.provider); err != nil {
 			return nil, err
 		}
 	}
 	if p.provider == "csv" && c.Delimiter != "" && c.Delimiter != "," && c.Delimiter != ";" && c.Delimiter != "\t" && c.Delimiter != "|" {
-		return nil, errors.New("CSV delimiter must be comma, semicolon, tab, or pipe")
+		return nil, invalid("CSV delimiter must be comma, semicolon, tab, or pipe")
 	}
 	if len(c.Filters) > 8 {
-		return nil, errors.New("source filters are limited to eight")
+		return nil, invalid("source filters are limited to eight")
 	}
 	for i := range c.Filters {
 		c.Filters[i].Field = sanitizeCalendarText(c.Filters[i].Field, 120)
 		c.Filters[i].Value = sanitizeCalendarText(c.Filters[i].Value, 240)
 		if c.Filters[i].Field == "" || (c.Filters[i].Operator != "equals" && c.Filters[i].Operator != "contains") {
-			return nil, errors.New("source filter is invalid")
+			return nil, invalid("source filter is invalid")
 		}
 	}
 	if c.DateSelection.Enabled {
 		if c.Mapping == nil || c.Mapping.Date == "" {
-			return nil, errors.New("date-aware selection requires a mapped date field")
+			return nil, invalid("date-aware selection requires a mapped date field")
 		}
 		if c.DateSelection.DateFormat == "" {
 			c.DateSelection.DateFormat = "auto"
 		}
 		if c.DateSelection.DateFormat != "auto" && c.DateSelection.DateFormat != "iso_date" && c.DateSelection.DateFormat != "us_date" && c.DateSelection.DateFormat != "us_short" && c.DateSelection.DateFormat != "day_first_date" && c.DateSelection.DateFormat != "day_first_short" && c.DateSelection.DateFormat != "day_month_name" && c.DateSelection.DateFormat != "rfc3339" {
-			return nil, errors.New("date selection format is invalid")
+			return nil, invalid("date selection format is invalid")
 		}
 		if c.DateSelection.Timezone == "" {
 			c.DateSelection.Timezone = "UTC"
 		}
 		if _, err := time.LoadLocation(c.DateSelection.Timezone); err != nil {
-			return nil, errors.New("date selection timezone is invalid")
+			return nil, invalid("date selection timezone is invalid")
 		}
 		if c.DateSelection.Mode == "" {
 			c.DateSelection.Mode = "today"
 		}
 		if c.DateSelection.Mode != "today" && c.DateSelection.Mode != "tomorrow" && c.DateSelection.Mode != "next_available" && c.DateSelection.Mode != "current_week" && c.DateSelection.Mode != "custom_range" {
-			return nil, errors.New("date selection mode is invalid")
+			return nil, invalid("date selection mode is invalid")
 		}
 		if c.DateSelection.NoMatchBehavior == "" {
 			c.DateSelection.NoMatchBehavior = "empty"
 		}
 		if c.DateSelection.NoMatchBehavior != "fallback_text" && c.DateSelection.NoMatchBehavior != "next_available" && c.DateSelection.NoMatchBehavior != "empty" && c.DateSelection.NoMatchBehavior != "hide" && c.DateSelection.NoMatchBehavior != "last_known_good" {
-			return nil, errors.New("date selection no-match behavior is invalid")
+			return nil, invalid("date selection no-match behavior is invalid")
 		}
 		c.DateSelection.FallbackText = sanitizeCalendarText(c.DateSelection.FallbackText, 240)
 		if c.DateSelection.NoMatchBehavior == "fallback_text" && c.DateSelection.FallbackText == "" {
-			return nil, errors.New("date selection fallback text is required")
+			return nil, invalid("date selection fallback text is required")
 		}
 		if c.DateSelection.Mode == "custom_range" && (!validISODate(c.DateSelection.CustomStartDate) || !validISODate(c.DateSelection.CustomEndDate) || c.DateSelection.CustomEndDate < c.DateSelection.CustomStartDate) {
-			return nil, errors.New("date selection custom range is invalid")
+			return nil, invalid("date selection custom range is invalid")
 		}
 	}
 	return c, nil
@@ -190,24 +190,24 @@ func validateStructuredMapping(m StructuredMapping, provider string) error {
 			continue
 		}
 		if provider == "json" && !strings.HasPrefix(path, "/") && path != "" {
-			return errors.New("JSON mappings must use JSON Pointer paths")
+			return invalid("JSON mappings must use JSON Pointer paths")
 		}
 		if len(path) > 240 {
-			return errors.New("source mapping path is too long")
+			return invalid("source mapping path is too long")
 		}
 	}
 	if m.Title == "" && m.Subtitle == "" && m.Date == "" && len(m.ValueFields) == 0 {
-		return errors.New("source mapping must include at least one display or value field")
+		return invalid("source mapping must include at least one display or value field")
 	}
 	if len(m.ValueFields) > structuredValueFieldLimit {
-		return errors.New("source value fields are limited to twelve")
+		return invalid("source value fields are limited to twelve")
 	}
 	for name, fieldType := range m.ValueFieldTypes {
 		if _, ok := m.ValueFields[name]; !ok {
-			return fmt.Errorf("source value field type names %q, which is not mapped", name)
+			return invalidf("source value field type names %q, which is not mapped", name)
 		}
 		if !structuredValueFieldTypes[fieldType] {
-			return fmt.Errorf("source value field type %q is invalid", fieldType)
+			return invalidf("source value field type %q is invalid", fieldType)
 		}
 	}
 	return nil
@@ -232,23 +232,23 @@ func (s *Service) fetchStructured(ctx context.Context, provider string, c Struct
 	request.Header.Set("User-Agent", "Tilecast-Source-Refresh/1")
 	response, err := s.sourceHTTPClient().Do(request)
 	if err != nil {
-		return nil, "network_error", err
+		return nil, "network_error", unreachable(err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, fmt.Sprintf("http_%d", response.StatusCode), errors.New("source server returned an unsuccessful status")
+		return nil, fmt.Sprintf("http_%d", response.StatusCode), invalid("source server returned an unsuccessful status")
 	}
 	contentType := strings.ToLower(strings.Split(response.Header.Get("Content-Type"), ";")[0])
 	allowed := map[string]map[string]bool{"rss": {"application/rss+xml": true, "application/xml": true, "text/xml": true}, "atom": {"application/atom+xml": true, "application/xml": true, "text/xml": true}, "feed": {"application/rss+xml": true, "application/atom+xml": true, "application/xml": true, "text/xml": true}, "json": {"application/json": true, "text/json": true}, "csv": {"text/csv": true, "application/csv": true, "text/plain": true, "application/octet-stream": true}}[provider]
 	if !allowed[contentType] {
-		return nil, "unsupported_content_type", errors.New("source response content type is not supported")
+		return nil, "unsupported_content_type", invalid("source response content type is not supported")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, s.cfg.SourceFetch.MaximumBytes+1))
 	if err != nil {
-		return nil, "read_error", err
+		return nil, "read_error", unreachable(err)
 	}
 	if int64(len(body)) > s.cfg.SourceFetch.MaximumBytes {
-		return nil, "response_too_large", errors.New("source response exceeds the configured size limit")
+		return nil, "response_too_large", invalid("source response exceeds the configured size limit")
 	}
 	return body, "success", nil
 }
@@ -388,7 +388,7 @@ func parseJSONRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord
 	}
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
-		return nil, errors.New("JSON response must contain one document")
+		return nil, invalid("JSON response must contain one document")
 	}
 	root, err := jsonPointer(document, c.Mapping.RootList)
 	if err != nil {
@@ -396,7 +396,7 @@ func parseJSONRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord
 	}
 	list, ok := root.([]any)
 	if !ok {
-		return nil, errors.New("JSON root list path does not select an array")
+		return nil, invalid("JSON root list path does not select an array")
 	}
 	records := make([]StructuredRecord, 0, min(len(list), structuredMaxItems))
 	for index, item := range list {
@@ -425,7 +425,7 @@ func jsonPointer(document any, pointer string) (any, error) {
 		return document, nil
 	}
 	if !strings.HasPrefix(pointer, "/") {
-		return nil, errors.New("invalid JSON Pointer")
+		return nil, invalid("invalid JSON Pointer")
 	}
 	current := document
 	for _, token := range strings.Split(pointer[1:], "/") {
@@ -435,16 +435,16 @@ func jsonPointer(document any, pointer string) (any, error) {
 			var ok bool
 			current, ok = value[token]
 			if !ok {
-				return nil, fmt.Errorf("JSON Pointer field %q was not found", token)
+				return nil, invalidf("JSON Pointer field %q was not found", token)
 			}
 		case []any:
 			var index int
 			if _, err := fmt.Sscanf(token, "%d", &index); err != nil || index < 0 || index >= len(value) {
-				return nil, errors.New("JSON Pointer array index is invalid")
+				return nil, invalid("JSON Pointer array index is invalid")
 			}
 			current = value[index]
 		default:
-			return nil, errors.New("JSON Pointer traverses a scalar value")
+			return nil, invalid("JSON Pointer traverses a scalar value")
 		}
 	}
 	return current, nil
@@ -452,7 +452,7 @@ func jsonPointer(document any, pointer string) (any, error) {
 
 func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord, error) {
 	if !utf8.Valid(body) {
-		return nil, errors.New("CSV must use UTF-8 encoding")
+		return nil, invalid("CSV must use UTF-8 encoding")
 	}
 	text, hadByteOrderMark := csvText(body)
 	reader := csv.NewReader(strings.NewReader(text))
@@ -484,17 +484,17 @@ func parseCSVRecords(body []byte, c StructuredSourceConfig) ([]StructuredRecord,
 	field := func(row []string, name string) (string, error) {
 		index, ok := lookup[name]
 		if !ok {
-			return "", fmt.Errorf("CSV header %q was not found", name)
+			return "", invalidf("CSV header %q was not found", name)
 		}
 		if index >= len(row) {
-			return "", errors.New("CSV contains a malformed row")
+			return "", invalid("CSV contains a malformed row")
 		}
 		return row[index], nil
 	}
 	records := []StructuredRecord{}
 	for index, row := range rows[1:] {
 		if len(row) != len(headers) {
-			return nil, fmt.Errorf("CSV row %d has %d columns; expected %d", index+2, len(row), len(headers))
+			return nil, invalidf("CSV row %d has %d columns; expected %d", index+2, len(row), len(headers))
 		}
 		value := func(name string) string { v, _ := field(row, name); return v }
 		values := map[string]string{}
@@ -924,7 +924,7 @@ func (s *Service) loadStructured(ctx context.Context, assetID uuid.UUID, provide
 		records, err = parseCSVRecords(body, c)
 	}
 	if err != nil {
-		return StructuredPreparedData{}, diagnostics, fmt.Errorf("source parse failed: %w", err)
+		return StructuredPreparedData{}, diagnostics, invalidf("source parse failed: %w", err)
 	}
 	now := time.Now().UTC()
 	prepared := StructuredPreparedData{Records: records, CachedAt: now, StaleAt: now.Add(time.Duration(c.StalenessLimitHours) * time.Hour)}

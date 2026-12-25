@@ -119,7 +119,7 @@ func (s *Service) websiteDefaults(ctx context.Context) (websiteAuthoringDefaults
 	if value, ok := values["website.default_fallback_image_id"].(string); ok && strings.TrimSpace(value) != "" {
 		id, err := uuid.Parse(strings.TrimSpace(value))
 		if err != nil {
-			return defaults, errors.New("website default fallback image id is invalid")
+			return defaults, invalid("website default fallback image id is invalid")
 		}
 		defaults.fallbackImageAssetID = &id
 	}
@@ -145,36 +145,36 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 	if in.DataSourceID != "" {
 		id, parseErr := uuid.Parse(in.DataSourceID)
 		if parseErr != nil || id == uuid.Nil {
-			return in, errors.New("website dataSourceId must be a valid UUID")
+			return in, invalid("website dataSourceId must be a valid UUID")
 		}
 		in.DataSourceID = id.String()
 	}
 	if !in.URLTemplatesEnabled && websitePlaceholder.MatchString(in.URL) {
-		return in, errors.New("enable URL variables before using Website placeholders")
+		return in, invalid("enable URL variables before using Website placeholders")
 	}
 	if in.Name == "" || utf8.RuneCountInString(in.Name) > 180 {
-		return in, errors.New("name must be between 1 and 180 characters")
+		return in, invalid("name must be between 1 and 180 characters")
 	}
 	if utf8.RuneCountInString(in.Description) > 2000 {
-		return in, errors.New("description must be at most 2000 characters")
+		return in, invalid("description must be at most 2000 characters")
 	}
 	if len(in.URL) < 1 || len(in.URL) > 2048 {
-		return in, errors.New("website URL must be between 1 and 2048 characters")
+		return in, invalid("website URL must be between 1 and 2048 characters")
 	}
 	u, err := url.Parse(in.URL)
 	if err != nil || u.Hostname() == "" || u.User != nil {
-		return in, errors.New("website URL must have a valid host and no embedded credentials")
+		return in, invalid("website URL must have a valid host and no embedded credentials")
 	}
 	u.Fragment = ""
 	if u.Scheme != "https" {
 		if u.Scheme != "http" || !s.cfg.Website.AllowPrivateHTTP || !privateHost(u.Hostname()) {
-			return in, errors.New("website URL must use HTTPS unless private HTTP is explicitly enabled")
+			return in, invalid("website URL must use HTTPS unless private HTTP is explicitly enabled")
 		}
 	}
 	if u.Port() != "" {
 		port := u.Port()
 		if (u.Scheme == "https" && port != "443") || (u.Scheme == "http" && port != "80") {
-			return in, errors.New("website URL uses a port not permitted by policy")
+			return in, invalid("website URL uses a port not permitted by policy")
 		}
 	}
 	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
@@ -183,24 +183,24 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 		// navigate DNS names and IPv4 literals only (the helper's
 		// navigation policy and protocol validation refuse IPv6), so an
 		// IPv6 website could be assigned but never displayed.
-		return in, errors.New("website URL must not use an IPv6 literal: use a DNS name or an IPv4 address")
+		return in, invalid("website URL must not use an IPv6 literal: use a DNS name or an IPv4 address")
 	}
 	if !validWebsiteHost(host) {
-		return in, errors.New("website URL host is invalid")
+		return in, invalid("website URL host is invalid")
 	}
 	allowed := map[string]bool{host: true}
 	for _, raw := range in.AllowedHosts {
 		h := strings.ToLower(strings.TrimSpace(strings.TrimSuffix(raw, ".")))
 		if strings.Contains(h, ":") {
-			return in, errors.New("allowed hosts must not use IPv6 literals: use DNS names or IPv4 addresses")
+			return in, invalid("allowed hosts must not use IPv6 literals: use DNS names or IPv4 addresses")
 		}
 		if h == "" || strings.ContainsAny(h, "/:*@") || !validWebsiteHost(h) {
-			return in, errors.New("allowed hosts must be exact host names or canonical IP addresses")
+			return in, invalid("allowed hosts must be exact host names or canonical IP addresses")
 		}
 		allowed[h] = true
 	}
 	if len(allowed) > s.cfg.Website.MaxAllowedHosts {
-		return in, errors.New("allowed host count exceeds the configured limit")
+		return in, invalid("allowed host count exceeds the configured limit")
 	}
 	in.AllowedHosts = in.AllowedHosts[:0]
 	for h := range allowed {
@@ -211,40 +211,40 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 		in.LoadTimeoutSeconds = defaults.timeoutSeconds
 	}
 	if in.LoadTimeoutSeconds < 1 || in.LoadTimeoutSeconds > s.cfg.Website.MaxTimeoutSeconds {
-		return in, errors.New("load timeout is outside the configured range")
+		return in, invalid("load timeout is outside the configured range")
 	}
 	if in.ZoomPercent == 0 {
 		in.ZoomPercent = defaults.zoomPercent
 	}
 	if in.ZoomPercent < 50 || in.ZoomPercent > 200 {
-		return in, errors.New("zoom must be between 50 and 200 percent")
+		return in, invalid("zoom must be between 50 and 200 percent")
 	}
 	if in.ScrollX < 0 || in.ScrollX > 100000 || in.ScrollY < 0 || in.ScrollY > 100000 {
-		return in, errors.New("scroll positions must be between 0 and 100000")
+		return in, invalid("scroll positions must be between 0 and 100000")
 	}
 	if len(in.CustomUserAgent) > 512 {
-		return in, errors.New("custom user agent must be at most 512 characters")
+		return in, invalid("custom user agent must be at most 512 characters")
 	}
 	for _, r := range in.CustomUserAgent {
 		if unicode.IsControl(r) {
-			return in, errors.New("custom user agent must not contain control characters")
+			return in, invalid("custom user agent must not contain control characters")
 		}
 	}
 	if in.CookiePolicy == "" {
 		in.CookiePolicy = defaults.cookiePolicy
 	}
 	if in.CookiePolicy != "disabled" && in.CookiePolicy != "first_party" && in.CookiePolicy != "first_and_third_party" {
-		return in, errors.New("cookie policy is invalid")
+		return in, invalid("cookie policy is invalid")
 	}
 	if in.ReloadPolicy == "" {
 		in.ReloadPolicy = defaults.reloadPolicy
 	}
 	if in.ReloadPolicy != "load_once" && in.ReloadPolicy != "on_each_activation" && in.ReloadPolicy != "interval" {
-		return in, errors.New("reload policy is invalid")
+		return in, invalid("reload policy is invalid")
 	}
 	if in.ReloadPolicy == "interval" {
 		if in.RefreshIntervalSeconds == nil || *in.RefreshIntervalSeconds < defaults.minimumRefreshSeconds || *in.RefreshIntervalSeconds > 86400 {
-			return in, errors.New("refresh interval is outside the configured range")
+			return in, invalid("refresh interval is outside the configured range")
 		}
 	} else {
 		in.RefreshIntervalSeconds = nil
@@ -253,13 +253,13 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 		in.FailureBehavior = defaults.failureBehavior
 	}
 	if in.FailureBehavior != "last_success" && in.FailureBehavior != "placeholder" && in.FailureBehavior != "fallback_image" && in.FailureBehavior != "skip" {
-		return in, errors.New("failure behavior is invalid")
+		return in, invalid("failure behavior is invalid")
 	}
 	if in.BackgroundColor == "" {
 		in.BackgroundColor = "#13231E"
 	}
 	if !colorPattern.MatchString(in.BackgroundColor) {
-		return in, errors.New("background color must be a six-digit hex color")
+		return in, invalid("background color must be a six-digit hex color")
 	}
 	if in.FallbackImageAssetID == nil && defaults.fallbackImageAssetID != nil {
 		in.FallbackImageAssetID = defaults.fallbackImageAssetID
@@ -270,11 +270,11 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 			return in, err
 		}
 		if !ok {
-			return in, errors.New("fallback asset must be a ready image")
+			return in, invalid("fallback asset must be a ready image")
 		}
 	}
 	if in.FailureBehavior == "fallback_image" && in.FallbackImageAssetID == nil {
-		return in, errors.New("fallback image behavior requires a fallback image")
+		return in, invalid("fallback image behavior requires a fallback image")
 	}
 	in.DisplayURL = u.String()
 	in.URL = u.String()
@@ -309,7 +309,7 @@ func (s *Service) createWebsite(ctx context.Context, user uuid.UUID, in WebsiteI
 		return Asset{}, err
 	}
 	if count >= s.cfg.Website.MaxWebsites {
-		return Asset{}, errors.New("website asset count exceeds the configured limit")
+		return Asset{}, invalid("website asset count exceeds the configured limit")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
