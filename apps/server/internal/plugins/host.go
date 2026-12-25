@@ -471,6 +471,18 @@ func (o organizationService) Get(ctx context.Context) (plugin.OrganizationFacts,
 	return facts, err
 }
 
+func (o organizationService) Timezone(ctx context.Context) (*time.Location, error) {
+	var name string
+	if err := o.service.db.QueryRow(ctx, `SELECT default_timezone FROM organization_settings WHERE singleton=TRUE`).Scan(&name); err != nil {
+		return nil, err
+	}
+	location, err := time.LoadLocation(name)
+	if err != nil {
+		return nil, fmt.Errorf("organization time zone %q: %w", name, err)
+	}
+	return location, nil
+}
+
 // SharedHost exposes the plugin-agnostic host services external Tilecast
 // services reuse: screens, targets, users, organization, instance,
 // takeovers, and managed presentations. Plugin-scoped services (store,

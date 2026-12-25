@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -92,7 +93,7 @@ func (s *Service) validateView(ctx context.Context, q rowQuerier, id uuid.UUID, 
 	if !viewKeyPattern.MatchString(in.Key) {
 		return fmt.Errorf("%w: view key %q is invalid", ErrValidation, in.Key)
 	}
-	if strings.TrimSpace(in.Name) == "" || len(in.Name) > 180 {
+	if strings.TrimSpace(in.Name) == "" || utf8.RuneCountInString(in.Name) > 180 {
 		return fmt.Errorf("%w: view name must be between 1 and 180 characters", ErrValidation)
 	}
 	if in.RecordLimit < 1 || in.RecordLimit > 2000 {
@@ -193,7 +194,11 @@ func (s *Service) PreviewView(ctx context.Context, id uuid.UUID, in ViewInput) (
 	if err != nil {
 		return plugin.TypedDataset{}, err
 	}
-	return s.projectView(ctx, s.db, id, viewFromInput(in), specs, time.Now().UTC(), func(*time.Time) {})
+	timezone, err := s.host.Organization.Timezone(ctx)
+	if err != nil {
+		return plugin.TypedDataset{}, err
+	}
+	return s.projectView(ctx, s.db, id, viewFromInput(in), specs, time.Now().UTC(), timezone, func(*time.Time) {})
 }
 
 // checkResultsFit refuses one more view when it takes the place of results that content shows.

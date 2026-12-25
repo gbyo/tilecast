@@ -371,6 +371,9 @@ type Organization interface {
 	ID(ctx context.Context) (uuid.UUID, error)
 	// Get reads the organization's identifier and name.
 	Get(ctx context.Context) (OrganizationFacts, error)
+	// Timezone is the organization's time zone, in which a date without a
+	// time begins and ends.
+	Timezone(ctx context.Context) (*time.Location, error)
 }
 
 // Clock is the server clock. Tests replace it.
