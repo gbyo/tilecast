@@ -11538,6 +11538,22 @@ export interface components {
       installed: boolean;
       installedVersion?: string;
       updateAvailable: boolean;
+      /** @description The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases. */
+      releases?: components["schemas"]["PluginStoreRelease"][];
+    };
+    /** @description One published version of a marketplace listing. */
+    PluginStoreRelease: {
+      version: string;
+      /** Format: date-time */
+      publishedAt?: string;
+      tilecastRange: string;
+      /** @description Whether this server can run the version. */
+      compatible: boolean;
+      /**
+       * Format: uri
+       * @description The release on GitHub.
+       */
+      url: string;
     };
     /** @description Presentation artwork a marketplace listing or an included plugin declares, as Tilecast Server paths. The catalog's own image addresses never reach Studio. Artwork never affects package identity, trust, or install. */
     PluginStoreArtwork: {

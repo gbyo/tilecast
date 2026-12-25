@@ -460,7 +460,8 @@
       "notCompatible": "Not compatible",
       "upToDate": "Up to date · {{version}}",
       "notInstalled": "Not installed",
-      "installedOn": "Installed {{date}}"
+      "installedOn": "Installed {{date}}",
+      "newerRequires": "Version {{version}} requires Tilecast {{range}}, so this server gets the newest version it can run."
     },
     "update": {
       "check": "Check for updates",
@@ -565,6 +566,12 @@
       "blocked_other": "{{screens}} cannot remove the data when it expires. Update their Players or change what they show, then check for updates again.",
       "afterwards": "After the update you cannot go back to a version that uses the managed presentation. To change the presentation later, make an editable copy of its Widget.",
       "confirm": "Move the data to “{{feed}}”"
+    },
+    "history": {
+      "title": "Version history",
+      "notes": "Release notes",
+      "notesLabel": "Release notes for version {{version}} (opens in a new tab)",
+      "earlier": "Earlier versions"
     }
   },
   "hosted": {

@@ -1,13 +1,16 @@
 // Command tilecast-public-catalog writes what the public website shows about
-// each Marketplace package: what it adds, what it may do, and its artwork.
+// each Marketplace package: its releases, what it adds, what it may do, and
+// its artwork.
 //
-// It reads marketplace/catalog.json and resolves every listing with the code
-// a Tilecast server uses to install one: release provenance, the pinned OCI
-// digest, the package manifest, and each nested definition are all verified.
+// It reads marketplace/catalog.json and the GitHub releases of each listed
+// repository, and picks the release a current Stable server offers. It resolves
+// that release with the code a Tilecast server uses to install one: release
+// provenance, the OCI digest, the package manifest, and each nested definition are all verified.
 // It fetches artwork under the server's artwork rules. It runs no package
 // code and reads no installation.
 //
 //	tilecast-public-catalog -catalog ../../marketplace/catalog.json \
+//	    -released ../docs/src/catalog/released.json \
 //	    -out ../docs/src/catalog/marketplace
 //
 // A package it cannot verify keeps the entry the output already holds for the
@@ -51,14 +54,30 @@ type snapshot struct {
 	Packages      map[string]packageRecord `json:"packages"`
 }
 
-// packageRecord is one verified package. The website uses it only while its
-// digest is the one the catalog lists.
+// packageRecord is one verified package: the release a current Stable server
+// offers, and the history around it.
 type packageRecord struct {
+	Version       string                     `json:"version"`
+	TilecastRange string                     `json:"tilecastRange"`
 	Digest        string                     `json:"digest"`
+	Releases      []release                  `json:"releases"`
 	Capabilities  *pipeline.CapabilityReview `json:"capabilities"`
 	Contributions []contribution             `json:"contributions"`
 	Widgets       []widget                   `json:"widgets"`
 	Artwork       artwork                    `json:"artwork"`
+}
+
+// release is one verified release. The digest is the one recorded when the
+// release was first verified.
+type release struct {
+	Version       string    `json:"version"`
+	Tag           string    `json:"tag"`
+	PublishedAt   time.Time `json:"publishedAt"`
+	TilecastRange string    `json:"tilecastRange"`
+	ManifestAPI   int       `json:"manifestApi"`
+	OCI           string    `json:"oci"`
+	Digest        string    `json:"digest"`
+	URL           string    `json:"url"`
 }
 
 type contribution struct {
@@ -96,15 +115,16 @@ type image struct {
 
 func main() {
 	catalogPath := flag.String("catalog", "../../marketplace/catalog.json", "Marketplace catalog")
+	released := flag.String("released", "../docs/src/catalog/released.json", "snapshot that names the current Stable release")
 	out := flag.String("out", "../docs/src/catalog/marketplace", "output directory")
 	flag.Parse()
-	if err := run(context.Background(), *catalogPath, *out); err != nil {
+	if err := run(context.Background(), *catalogPath, *released, *out); err != nil {
 		fmt.Fprintln(os.Stderr, "tilecast-public-catalog:", err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, catalogPath, out string) error {
+func run(ctx context.Context, catalogPath, releasedPath, out string) error {
 	raw, err := os.ReadFile(catalogPath)
 	if err != nil {
 		return err
@@ -113,11 +133,25 @@ func run(ctx context.Context, catalogPath, out string) error {
 	if err != nil {
 		return err
 	}
-	resolver, err := newPackageResolver(document)
+	var released struct {
+		Stable string `json:"stable"`
+	}
+	if raw, err = os.ReadFile(releasedPath); err != nil {
+		return err
+	}
+	if err := json.Unmarshal(raw, &released); err != nil {
+		return err
+	}
+	if !packagemanifest.ValidSemVer(released.Stable) {
+		return fmt.Errorf("%s names no Stable release", releasedPath)
+	}
+	resolver, err := newPackageResolver()
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(resolver.root)
+	document = offerReleases(ctx, document, readSnapshot(filepath.Join(out, snapshotFile)), released.Stable, resolver.service, warn)
+	resolver.catalog.Document = document
 	return write(ctx, document, out, resolver.resolve, catalog.FetchArtwork, warn)
 }
 
@@ -129,6 +163,53 @@ type resolvedPackage struct {
 	manifest      packagemanifest.Manifest
 	contributions []packages.NestedContribution
 	contentDir    string
+}
+
+// offerReleases reads what each listed repository published and names the
+// release a server of this version offers. A release that an earlier run
+// verified keeps its recorded digest. When a repository does not answer, its
+// recorded history stands.
+func offerReleases(ctx context.Context, document catalog.Document, previous snapshot, tilecast string,
+	source catalog.ReleaseSource, report func(string, error)) catalog.Document {
+	listings := make([]catalog.Listing, 0, len(document.Listings))
+	for _, listing := range document.Listings {
+		recorded := map[string]catalog.Release{}
+		for _, one := range previous.Packages[listing.PackageID].Releases {
+			// A listing that moved to another repository starts over.
+			if one.URL != catalog.ReleaseURL(listing.Repository, one.Tag) {
+				continue
+			}
+			recorded[one.Tag] = catalog.Release{
+				Version: one.Version, Tag: one.Tag, ManifestAPI: one.ManifestAPI,
+				TilecastRange: one.TilecastRange, OCI: one.OCI, Digest: one.Digest, PublishedAt: one.PublishedAt,
+			}
+		}
+		history := []catalog.Release{}
+		one, cancel := context.WithTimeout(ctx, packageTimeout)
+		published, err := source.PublishedReleases(one, listing.Repository)
+		if err != nil {
+			report(listing.PackageID, err)
+			for _, release := range recorded {
+				history = append(history, release)
+			}
+		}
+		for _, candidate := range published {
+			if release, ok := recorded[candidate.Tag]; ok {
+				history = append(history, release)
+				continue
+			}
+			release, err := source.VerifyRelease(one, listing, candidate)
+			if err != nil {
+				report(listing.PackageID, fmt.Errorf("release %s: %w", candidate.Tag, err))
+				continue
+			}
+			history = append(history, release)
+		}
+		cancel()
+		listings = append(listings, catalog.Offer(listing, history, tilecast))
+	}
+	document.Listings = listings
+	return document
 }
 
 func write(ctx context.Context, document catalog.Document, out string, resolve resolvePackage,
@@ -182,8 +263,16 @@ func buildRecord(ctx context.Context, listing catalog.Listing, resolve resolvePa
 	}
 	files := map[string][]byte{}
 	record := packageRecord{
-		Digest: listing.Digest, Capabilities: capabilities,
+		Version: listing.Version, TilecastRange: listing.TilecastRange,
+		Digest: listing.Digest, Releases: []release{}, Capabilities: capabilities,
 		Contributions: []contribution{}, Widgets: []widget{}, Artwork: artwork{Screenshots: []image{}},
+	}
+	for _, one := range listing.Releases {
+		record.Releases = append(record.Releases, release{
+			Version: one.Version, Tag: one.Tag, PublishedAt: one.PublishedAt,
+			TilecastRange: one.TilecastRange, ManifestAPI: one.ManifestAPI, OCI: one.OCI, Digest: one.Digest,
+			URL: catalog.ReleaseURL(listing.Repository, one.Tag),
+		})
 	}
 	for _, item := range resolved.contributions {
 		record.Contributions = append(record.Contributions, contribution{Kind: item.Kind, ID: item.ID, Path: item.Path})
@@ -289,10 +378,11 @@ func warn(packageID string, err error) {
 // one. It has no database, so it can resolve and review but never install.
 type packageResolver struct {
 	service *pipeline.Service
+	catalog *documentCatalog
 	root    string
 }
 
-func newPackageResolver(document catalog.Document) (*packageResolver, error) {
+func newPackageResolver() (*packageResolver, error) {
 	client, err := github.NewClient("", os.Getenv("GH_TOKEN"))
 	if err != nil {
 		return nil, err
@@ -305,17 +395,18 @@ func newPackageResolver(document catalog.Document) (*packageResolver, error) {
 	if err != nil {
 		return nil, err
 	}
-	// The catalog already pins each release, and the website states the range
-	// itself, so no running version takes part.
+	// The document names the release to resolve and the website states the
+	// range itself, so no running version takes part.
+	listings := &documentCatalog{}
 	service := pipeline.NewService(nil, nil, root, "",
 		pipeline.WithGitHub(client),
 		pipeline.WithRegistry(registry.NewRepository()),
 		pipeline.WithAttestations(trust.NewAttestationVerifier()),
-		pipeline.WithCatalog(documentCatalog(document)))
+		pipeline.WithCatalog(listings))
 	service.SetContributions(contributions.NewService(nil, nil, definitions, contentdefs.NewProvider(definitions),
 		service.ContentDir, media.RegisteredDataSourceAdapter, media.ValidateContentAdapters,
 		contributions.WithVerifiedPluginFiles(service.PluginFile)))
-	return &packageResolver{service: service, root: root}, nil
+	return &packageResolver{service: service, catalog: listings, root: root}, nil
 }
 
 func (r *packageResolver) resolve(ctx context.Context, packageID string) (resolvedPackage, error) {
@@ -343,7 +434,7 @@ func (r *packageResolver) resolve(ctx context.Context, packageID string) (resolv
 }
 
 // documentCatalog is the Marketplace as one document.
-type documentCatalog catalog.Document
+type documentCatalog struct{ catalog.Document }
 
 func (d documentCatalog) ListingFor(_ context.Context, packageID string) (catalog.Listing, catalog.Cached, error) {
 	for _, listing := range d.Listings {
@@ -354,4 +445,4 @@ func (d documentCatalog) ListingFor(_ context.Context, packageID string) (catalo
 	return catalog.Listing{}, catalog.Cached{}, fmt.Errorf("%s is not listed", packageID)
 }
 
-func (documentCatalog) Refresh(context.Context) error { return nil }
+func (documentCatalog) RefreshPackage(context.Context, string) error { return nil }

@@ -56,7 +56,7 @@ Bump `packageVersion`, commit, and push the tag `v<packageVersion>`. The templat
 
 If a run stops after the push, run the workflow again. A registry version that holds the same build resumes from the attestation, so you never publish a new version number for a failed run.
 
-Tilecast installs the latest published release and verifies its provenance against your repository's GitHub Actions identity. A package without verifying provenance installs only on a development build of Tilecast Server with `TILECAST_ALLOW_UNSIGNED_EXTENSIONS=true`; release builds refuse it.
+Tilecast installs the latest published release that the server can run, based on the `tilecast` range in your manifest, and verifies its provenance against your repository's GitHub Actions identity. A package without verifying provenance installs only on a development build of Tilecast Server with `TILECAST_ALLOW_UNSIGNED_EXTENSIONS=true`; release builds refuse it.
 
 ## Install, update, and remove
 
@@ -216,3 +216,5 @@ Request `plugin-runtime.state@1` to save operator configuration and publish expi
 ## List your package in the Marketplace
 
 After a release is published and you have installed and run it on a Tilecast release in your range, open a pull request against [`marketplace/catalog.json`](https://github.com/gbyo/tilecast/blob/main/marketplace/README.md) with the digest your release workflow pushed. The review accepts the listing, and CI validates it.
+
+You do this once. After that, publishing a GitHub release is enough: servers on Tilecast 1.7 or later find it within about an hour and offer it as an update. Drafts and prereleases are skipped. Deleting a release stops servers from offering it.

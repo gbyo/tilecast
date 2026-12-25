@@ -455,7 +455,8 @@
       "notCompatible": "不兼容",
       "upToDate": "已是最新 · {{version}}",
       "notInstalled": "未安装",
-      "installedOn": "安装于 {{date}}"
+      "installedOn": "安装于 {{date}}",
+      "newerRequires": "版本 {{version}} 需要 Tilecast {{range}}，因此此服务器会获得它能运行的最新版本。"
     },
     "update": {
       "check": "检查更新",
@@ -558,6 +559,12 @@
       "blocked_other": "{{screens}} 无法在数据过期时将其移除。请更新其播放器或更改其显示内容，然后再次检查更新。",
       "afterwards": "更新后，您无法回到使用托管演示的版本。如需以后更改演示，请为其小组件创建可编辑副本。",
       "confirm": "将数据迁移到“{{feed}}”"
+    },
+    "history": {
+      "title": "版本历史",
+      "notes": "版本说明",
+      "notesLabel": "版本 {{version}} 的说明（在新标签页中打开）",
+      "earlier": "更早的版本"
     }
   },
   "hosted": {

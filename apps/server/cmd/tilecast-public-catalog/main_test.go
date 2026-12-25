@@ -119,3 +119,48 @@ func TestWriteRemovesADelistedPackage(t *testing.T) {
 		t.Errorf("a delisted package was kept: %+v", saved)
 	}
 }
+
+// published answers a repository's releases without a network.
+type published struct {
+	releases map[string]catalog.Release
+	err      error
+	verified []string
+}
+
+func (p *published) PublishedReleases(context.Context, string) ([]catalog.PublishedRelease, error) {
+	out := []catalog.PublishedRelease{}
+	for tag := range p.releases {
+		out = append(out, catalog.PublishedRelease{Tag: tag})
+	}
+	return out, p.err
+}
+
+func (p *published) VerifyRelease(_ context.Context, _ catalog.Listing, one catalog.PublishedRelease) (catalog.Release, error) {
+	p.verified = append(p.verified, one.Tag)
+	return p.releases[one.Tag], nil
+}
+
+func TestOfferReleasesFollowsTheStableRelease(t *testing.T) {
+	out := t.TempDir()
+	document := listed(digestOne)
+	document.Listings[0].Repository = "https://github.com/acme/board"
+	source := &published{releases: map[string]catalog.Release{
+		"v1.0.0": {Version: "1.0.0", Tag: "v1.0.0", ManifestAPI: 1, TilecastRange: ">=1.6.0", Digest: digestOne},
+		"v2.0.0": {Version: "2.0.0", Tag: "v2.0.0", ManifestAPI: 1, TilecastRange: ">=1.7.0", Digest: digestTwo},
+	}}
+	ignore := func(string, error) {}
+	offered := offerReleases(t.Context(), document, snapshot{}, "1.6.0", source, ignore)
+	saved, _ := publish(t, out, offered, resolves, serves)
+	record := saved.Packages["acme.board"]
+	if record.Version != "1.0.0" || record.Digest != digestOne || len(record.Releases) != 2 ||
+		record.Releases[0].URL != "https://github.com/acme/board/releases/tag/v2.0.0" {
+		t.Fatalf("record = %+v", record)
+	}
+
+	// A verified release keeps its digest, and the history outlives an outage.
+	source.verified, source.err, source.releases = nil, errors.New("GitHub is down"), nil
+	next := offerReleases(t.Context(), document, saved, "1.7.0", source, ignore).Listings[0]
+	if next.Version != "2.0.0" || next.Digest != digestTwo || len(source.verified) != 0 {
+		t.Fatalf("offered %+v after verifying %v", next, source.verified)
+	}
+}

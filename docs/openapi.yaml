@@ -20124,6 +20124,27 @@ components:
         installed: { type: boolean }
         installedVersion: { type: string }
         updateAvailable: { type: boolean }
+        releases:
+          {
+            type: array,
+            description: "The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases.",
+            items: { $ref: "#/components/schemas/PluginStoreRelease" },
+          }
+    PluginStoreRelease:
+      type: object
+      required: [version, tilecastRange, compatible, url]
+      description: One published version of a marketplace listing.
+      properties:
+        version: { type: string }
+        publishedAt: { type: string, format: date-time }
+        tilecastRange: { type: string }
+        compatible:
+          {
+            type: boolean,
+            description: "Whether this server can run the version.",
+          }
+        url:
+          { type: string, format: uri, description: "The release on GitHub." }
     PluginStoreArtwork:
       type: object
       description: Presentation artwork a marketplace listing or an included plugin declares, as Tilecast Server paths. The catalog's own image addresses never reach Studio. Artwork never affects package identity, trust, or install.

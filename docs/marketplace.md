@@ -22,6 +22,43 @@ serves the official catalog. The retired
 `TILECAST_MARKETPLACE_CATALOG_URL` and
 `TILECAST_MARKETPLACE_PUBLIC_KEY` variables have no effect.
 
+## Releases
+
+A listing names a repository. It does not decide which version the server
+offers. The server reads the published GitHub releases of the repository, so
+a new release needs no change to the catalog.
+
+The server accepts a release only when these conditions are true:
+
+- The release is not a draft and not a prerelease.
+- `tilecast.package.json` at the release tag is valid and names the
+  `packageId` of the listing.
+- The registry holds an artifact for the release tag.
+- The provenance of the artifact names the listed repository.
+
+The server records the digest of an accepted release and does not read that
+release again. A tag that moves later does not change the artifact that
+installs. If the publisher deletes a release, the server removes the release
+from the history. Installed packages do not change.
+
+The server offers the newest accepted release that it supports. It supports a
+release when the Tilecast range includes the server and the server knows the
+`apiVersion` of the package manifest. If the server supports no release, the
+entry shows the newest release as incompatible.
+
+A release that the server cannot accept stays out of the history. The server
+checks it again on each refresh for 24 hours after its publication, because
+the release workflow can still publish the artifact. After that, the server
+checks it one time each day. One refresh checks at most 10 releases of a
+listing. The newest releases go first, and later refreshes check the others.
+
+The `version`, `tilecastRange`, `oci`, and `digest` of a listing apply in two
+cases. Servers before Tilecast 1.7 install exactly that version. Later servers
+use it until they read the releases of the repository.
+
+The server keeps the history in `marketplace_release_cache`. The table is a
+cache. It fills again after a restore.
+
 ## Catalog document
 
 The catalog is a JSON document with a format version and listings. Each
@@ -57,9 +94,11 @@ spacing, and a final full stop. It has no effect on package identity, the
 digest, provenance, capabilities, or installation.
 
 A listing means the Tilecast project accepted the repository into the
-official Marketplace. A listing is not a security audit of the package.
+official Marketplace. The project does not review each release. A listing is
+not a security audit of the package.
 Install integrity stays with the package pipeline: digest pinning,
-provenance verification, manifest validation, and runtime boundaries.
+provenance verification, manifest validation, and runtime boundaries. A
+person must install the package and approve each update.
 
 ## Artwork
 
@@ -175,13 +214,15 @@ Widgets at `/plugins/` and `/widgets/`. A listing page has the address
   that a Stable release contains. The website omits all others.
 - `apps/docs/src/catalog/marketplace/`, the verified package snapshot.
 
-The `tilecast-public-catalog` command writes the snapshot. It resolves each
-listing with the install pipeline of the server, and it verifies the release
+The `tilecast-public-catalog` command writes the snapshot. It reads the
+releases of each listing and selects the release that a server on the current
+Stable version offers. The website shows that version and the full history.
+The command resolves the release with the install pipeline of the server, and
+it verifies the release
 provenance, the pinned digest, and each nested definition. It applies the
 artwork rules above and saves each image, so the website serves the image
 itself. It does not run package code. If the command cannot verify a package,
-it keeps the previous record only when the digest is the same. The website
-uses a record only when its digest matches the catalog.
+it keeps the previous record only when the digest is the same.
 
 The website has no connection to an installation. It cannot show a custom
 repository, and it cannot install a package.
@@ -191,15 +232,23 @@ repository, and it cannot install a package.
 The Server owns marketplace fetching. Studio never contacts the catalog
 or a registry for package lifecycle operations.
 
-The Server refreshes the cache in two ways:
+The Server refreshes the cache in three ways. Each refresh reads the catalog
+first and then the releases of the listed repositories:
 
-- Automatic refresh: the maintenance loop checks the cache each minute
+- Automatic refresh: a background loop checks the cache each minute
   and fetches when the cache is missing or older than one hour. A fresh
   cache causes no request. The server also refreshes in the background
   at startup.
 - Manual refresh: Owner or Administrator calls
   `POST /api/v1/plugin-store/marketplace/refresh` with a CSRF token.
   The call fetches now and answers the cache status.
+- Update check: `POST /api/v1/packages/{packageId}/update-check` reads the
+  catalog and the releases of that package only. It answers
+  `upstream_unavailable` when it cannot read the newest release.
+
+A repository that does not answer keeps its history and does not fail the
+refresh of the other listings. `TILECAST_GITHUB_TOKEN` is optional and raises
+the GitHub request limit.
 
 A failed fetch records its error in the cache row and keeps serving the
 last valid document with its age and error. The automatic refresh
@@ -231,6 +280,10 @@ the installed state from
 marketplace status block with the last fetch time, the stale flag, and
 the last error.
 
+The `version` of the entry is the version that the server offers. `releases`
+lists the full history, newest first, with the Tilecast range and the
+compatibility of each version. See [Releases](#releases).
+
 The entry also carries an `artwork` block with the server paths for the
 icon and screenshots, when the listing declares them. See
 [Artwork](#artwork).
@@ -242,8 +295,8 @@ Owner or Administrator reviews a listing from its detail page. Studio
 shows the review in a dialog, or in a drawer on a narrow viewport. The
 review calls
 `POST /plugin-store/{packageId}/resolve`, then installs with
-`POST /plugin-store/{packageId}/install` and an empty body. The listing
-pins identity, version, and digest; the pipeline verifies provenance
+`POST /plugin-store/{packageId}/install` and an empty body. The offered
+release pins identity, version, and digest; the pipeline verifies provenance
 and reads the published manifest for review, and the install
 re-resolves and activates through the same path as a custom install.
 See [Extension packages](packages.md).

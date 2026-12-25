@@ -16439,11 +16439,26 @@ type PluginStoreMarketplace struct {
 	PublisherId     string  `json:"publisherId"`
 	PublisherName   string  `json:"publisherName"`
 
+	// Releases The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases.
+	Releases *[]PluginStoreRelease `json:"releases,omitempty"`
+
 	// Repository Public source repository as a github.com https URL with an owner and name.
 	Repository      string `json:"repository"`
 	TilecastRange   string `json:"tilecastRange"`
 	UpdateAvailable bool   `json:"updateAvailable"`
 	Version         string `json:"version"`
+}
+
+// PluginStoreRelease One published version of a marketplace listing.
+type PluginStoreRelease struct {
+	// Compatible Whether this server can run the version.
+	Compatible    bool       `json:"compatible"`
+	PublishedAt   *time.Time `json:"publishedAt,omitempty"`
+	TilecastRange string     `json:"tilecastRange"`
+
+	// Url The release on GitHub.
+	Url     string `json:"url"`
+	Version string `json:"version"`
 }
 
 // PluginStoreSource Where a store entry comes from. "included" entries are compiled into the release; "marketplace" entries come from the official catalog and carry its catalog ID; "custom" entries come from a bound repository and carry its URL. Clients must tolerate values they do not know.

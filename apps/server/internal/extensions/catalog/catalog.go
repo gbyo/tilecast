@@ -8,10 +8,16 @@
 // valid document. Studio reads the cache through the plugin store and
 // never contacts GitHub itself.
 //
+// A listing names a repository, not one version. The server reads the
+// repository's GitHub releases itself and offers the newest one it supports,
+// so a new release needs no catalog change. The version a listing names is
+// what older servers install, and what this one offers until it has read the
+// releases.
+//
 // The catalog is a directory, not a security boundary. A listing means
-// the Tilecast project accepted the package into the official
+// the Tilecast project accepted the repository into the official
 // marketplace. Install integrity stays with the package pipeline: the
-// pinned digest, provenance verification, and manifest validation. A
+// recorded digest, provenance verification, and manifest validation. A
 // malformed or unreachable catalog never replaces the cached listings
 // and never breaks installed packages or playback.
 package catalog
@@ -24,6 +30,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -105,6 +112,9 @@ type Listing struct {
 	// the server owns.
 	Icon        string       `json:"icon,omitempty"`
 	Screenshots []Screenshot `json:"screenshots,omitempty"`
+	// Releases is the verified release history, newest first. It comes from
+	// the repository's GitHub releases and never from the catalog document.
+	Releases []Release `json:"-"`
 }
 
 // Screenshot is one listing image with the text a screen reader speaks
@@ -147,6 +157,13 @@ type Service struct {
 	// RefreshIfStale observes after a failed fetch.
 	staleMu         sync.Mutex
 	staleRetryAfter time.Time
+
+	// releases reads the release history of each listing. releaseMu keeps
+	// two refreshes from verifying the same releases twice.
+	releases      ReleaseSource
+	releaseMu     sync.Mutex
+	serverVersion string
+	logger        *slog.Logger
 }
 
 // NewService serves the official Tilecast marketplace catalog.
@@ -198,11 +215,52 @@ func fetchableURL(u *url.URL) bool {
 	return host == "localhost" || host == "127.0.0.1" || host == "::1"
 }
 
-// Refresh fetches the catalog, validates it, and caches it. A 304 keeps
-// the cached document and clears the recorded error. Any other failure
+// Refresh fetches the catalog and then each listing's releases. A
+// repository that does not answer keeps its stored history and never fails
+// the refresh of the others.
+func (s *Service) Refresh(ctx context.Context) error {
+	listings, err := s.refreshListings(ctx)
+	if err != nil {
+		return err
+	}
+	for _, listing := range listings {
+		if err := s.refreshReleases(ctx, listing); err != nil {
+			s.log().ErrorContext(ctx, "marketplace releases refresh failed",
+				"package_id", listing.PackageID, "error", err)
+		}
+	}
+	return nil
+}
+
+// RefreshPackage fetches the catalog and one listing's releases. It fails
+// when the releases cannot be read, so an update check never reports an old
+// history as current.
+func (s *Service) RefreshPackage(ctx context.Context, packageID string) error {
+	listings, err := s.refreshListings(ctx)
+	if err != nil {
+		return err
+	}
+	for _, listing := range listings {
+		if listing.PackageID == packageID {
+			return s.refreshReleases(ctx, listing)
+		}
+	}
+	return nil
+}
+
+func (s *Service) refreshListings(ctx context.Context) ([]Listing, error) {
+	if err := s.refreshDocument(ctx); err != nil {
+		return nil, err
+	}
+	cached, _, err := s.cachedRow(ctx)
+	return cached.Document.Listings, err
+}
+
+// refreshDocument fetches the catalog, validates it, and caches it. A 304
+// keeps the cached document and clears the recorded error. Any other failure
 // records its error and keeps serving the last valid document; a
 // malformed catalog never replaces it.
-func (s *Service) Refresh(ctx context.Context) error {
+func (s *Service) refreshDocument(ctx context.Context) error {
 	parsed, err := url.Parse(s.url)
 	if err != nil || !fetchableURL(parsed) {
 		return fmt.Errorf("marketplace catalog URL is unacceptable: %s", s.url)
@@ -287,7 +345,8 @@ func (s *Service) Cached(ctx context.Context) (Cached, error) {
 		return Cached{}, err
 	}
 	if !cached.FetchedAt.IsZero() {
-		return cached, nil
+		cached.Document, err = s.withReleases(ctx, cached.Document)
+		return cached, err
 	}
 	// No refresh has succeeded yet. Serve the bundled snapshot with any
 	// recorded error, so a fresh installation lists the marketplace even

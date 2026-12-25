@@ -18,6 +18,7 @@ import type {
   PluginConnection,
   PluginDetail,
   PluginFeed,
+  PluginRelease,
   PluginRequirement,
 } from "@tilecast/catalog/plugin-model";
 import {
@@ -186,7 +187,11 @@ interface MarketplaceListing {
 
 /** What tilecast-public-catalog verified about a package. */
 interface PackageRecord {
+  /** The release a server on the current Stable version offers. */
+  version: string;
+  tilecastRange: string;
   digest: string;
+  releases: PluginRelease[];
   capabilities: PackageCapabilities | null;
   contributions: { kind: string; id: string; path: string }[];
   widgets: {
@@ -503,13 +508,12 @@ function pluginConnection(
   };
 }
 
-/** The verified package of a listing, for the release the listing names. */
+/** The verified package of a listing. */
 function verifiedPackage(
   listing: MarketplaceListing,
   sources: CatalogSources,
 ): PackageRecord | null {
-  const record = sources.packages[listing.packageId];
-  return record?.digest === listing.digest ? record : null;
+  return sources.packages[listing.packageId] ?? null;
 }
 
 /** Whether a Widget is one a person can add. */
@@ -558,8 +562,18 @@ function listedPlugin(
         return url ? [{ url, alt }] : [];
       }),
       categories: listing.categories ?? [],
-      version: listing.version,
-      tilecastRange: listing.tilecastRange,
+      // The listing's own version is what a server uses before it has read
+      // the releases, so the verified record comes first.
+      version: verified?.version ?? listing.version,
+      tilecastRange: verified?.tilecastRange ?? listing.tilecastRange,
+      releases: verified?.releases.map(
+        ({ version, publishedAt, tilecastRange, url }) => ({
+          version,
+          publishedAt,
+          tilecastRange,
+          url,
+        }),
+      ),
       license: listing.license,
       repository: listing.repository,
       documentation: listing.documentation,

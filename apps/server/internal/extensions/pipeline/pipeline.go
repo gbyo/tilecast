@@ -101,6 +101,7 @@ var (
 type GitHub interface {
 	Repo(ctx context.Context, repo github.Repository) (string, error)
 	LatestRelease(ctx context.Context, repo github.Repository) (github.Release, error)
+	Releases(ctx context.Context, repo github.Repository) ([]github.Release, error)
 	Manifest(ctx context.Context, repo github.Repository, ref string) (json.RawMessage, error)
 	Attestations(ctx context.Context, repo github.Repository, digest string) ([][]byte, error)
 }
@@ -122,7 +123,7 @@ type AttestationVerifier interface {
 // tests stub it.
 type Catalog interface {
 	ListingFor(ctx context.Context, packageID string) (catalog.Listing, catalog.Cached, error)
-	Refresh(ctx context.Context) error
+	RefreshPackage(ctx context.Context, packageID string) error
 }
 
 var (
@@ -378,6 +379,42 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 	if err != nil {
 		return Resolution{}, mapGitHubError(err)
 	}
+	resolution, err := s.resolveRelease(ctx, repo, release)
+	if err == nil && resolution.Compatible {
+		return resolution, nil
+	}
+	if err != nil && !errors.Is(err, ErrManifestInvalid) {
+		return Resolution{}, err
+	}
+	// This server cannot run the latest release, or cannot read its manifest.
+	// Offer the newest earlier release that it can run.
+	earlier, listErr := s.github.Releases(ctx, repo)
+	if listErr != nil {
+		return resolution, err
+	}
+	tried := 0
+	for _, candidate := range earlier {
+		if candidate.Tag == release.Tag {
+			continue
+		}
+		if tried == maxEarlierReleases {
+			break
+		}
+		tried++
+		older, olderErr := s.resolveRelease(ctx, repo, candidate)
+		if olderErr == nil && older.Compatible && (err != nil || older.Manifest.PackageID == resolution.Manifest.PackageID) {
+			return older, nil
+		}
+	}
+	return resolution, err
+}
+
+// maxEarlierReleases bounds how far back a repository install looks for a
+// release this server can run.
+const maxEarlierReleases = 10
+
+// resolveRelease resolves and verifies the package of one release.
+func (s *Service) resolveRelease(ctx context.Context, repo github.Repository, release github.Release) (Resolution, error) {
 	raw, err := s.github.Manifest(ctx, repo, release.Tag)
 	if err != nil {
 		return Resolution{}, mapGitHubError(err)
@@ -824,7 +861,7 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 			return UpdateCheck{}, err
 		}
 	case installer.SourceMarketplace:
-		if err := s.catalog.Refresh(ctx); err != nil {
+		if err := s.catalog.RefreshPackage(ctx, packageID); err != nil {
 			return UpdateCheck{}, fmt.Errorf("%w: marketplace refresh failed", ErrUpstream)
 		}
 		listing, _, err := s.catalog.ListingFor(ctx, packageID)

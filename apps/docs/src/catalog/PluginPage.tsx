@@ -13,6 +13,7 @@ import {
   PluginCard,
   PluginDetailHero,
   PluginDetailLayout,
+  ReleaseHistorySection,
   RequirementsSection,
   cardGridClass,
 } from "@tilecast/catalog/plugins";
@@ -145,6 +146,7 @@ export function PluginPage({
       <ConnectionsSection connections={plugin.connections} locale="en" />
       <FeedsSection feeds={plugin.feeds} />
       <RequirementsSection requirements={plugin.requirements} />
+      <ReleaseHistorySection releases={detail.releases} />
       <div id="install" className="scroll-mt-24">
         <DetailSection id="install-title" title="Install">
           <Steps>
