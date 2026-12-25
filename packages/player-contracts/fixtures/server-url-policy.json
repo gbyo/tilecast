@@ -87,6 +87,18 @@
       "accepted": false
     },
     {
+      "name": "IPv6 HTTPS keeps one pair of brackets",
+      "input": "https://[2001:DB8::1]/",
+      "accepted": true,
+      "normalized": "https://[2001:db8::1]"
+    },
+    {
+      "name": "IPv6 HTTPS port is preserved",
+      "input": "https://[2001:db8::1]:8443",
+      "accepted": true,
+      "normalized": "https://[2001:db8::1]:8443"
+    },
+    {
       "name": "unsupported scheme is rejected",
       "input": "ftp://signage.example.org",
       "accepted": false
