@@ -104,6 +104,18 @@ export function pluginSourceLabel(kind: string, t: PluginsT) {
   return kind;
 }
 
+/** One published version of a plugin. */
+export type PluginRelease = {
+  version: string;
+  /** When the publisher released it, in ISO 8601. */
+  publishedAt?: string;
+  tilecastRange: string;
+  /** Whether this installation can run it. Absent where there is none. */
+  compatible?: boolean;
+  /** The publisher's page for the release. */
+  url: string;
+};
+
 /** One plugin as a page. */
 export type PluginDetail = {
   packageId: string;
@@ -130,6 +142,8 @@ export type PluginDetail = {
   categories: string[];
   version?: string;
   tilecastRange?: string;
+  /** Every published version, newest first, when the host knows them. */
+  releases?: PluginRelease[];
   license?: string;
   repository?: string;
   documentation?: string;

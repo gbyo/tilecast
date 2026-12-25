@@ -6,16 +6,17 @@ description: Browse community extensions listed in the official Tilecast Marketp
 import MarketplaceCatalog from "../../../components/MarketplaceCatalog.astro";
 
 The Tilecast Marketplace is the public directory of independently distributed
-Tilecast packages. Listings are reviewed as changes to the
-[Marketplace catalog on GitHub](https://github.com/gbyo/tilecast/blob/main/marketplace/catalog.json),
-so every addition and update has a visible history.
+Tilecast packages. Each plugin is reviewed before it is added to the
+[Marketplace catalog on GitHub](https://github.com/gbyo/tilecast/blob/main/marketplace/catalog.json).
+New versions of a listed plugin come straight from its GitHub releases.
 
 The [plugin directory](/plugins/) shows Marketplace packages together with the
 plugins that come with Tilecast. Each has a page with its screenshots, what it
 adds, and what it can do.
 
-A Marketplace listing tells Tilecast where a package comes from and which
-immutable OCI digest it refers to. **Listing is not a security audit.** Package
+A Marketplace listing tells Tilecast which repository a package comes from.
+**Listing is not a security audit**, and new versions are not reviewed one by
+one. Package
 signatures establish provenance and integrity; downloaded executable
 contributions still use Tilecast's external runtime boundaries.
 
@@ -30,6 +31,18 @@ Server fetches that same file, validates it, and serves it to Studio, so
 this page and Studio always show the same reviewed listings.
 
 Package files are stored in OCI registries, not in the Marketplace catalog.
+
+## How new versions arrive
+
+When a publisher releases a new version on GitHub, your server finds it within
+about an hour. It checks that the package was built by that repository and
+records its exact digest. It then offers the newest version your Tilecast
+release can run, which may be older than the publisher's latest. The plugin's
+page lists every version and the Tilecast releases each one needs.
+
+An Owner or Administrator still reviews and approves every install and update.
+
+Servers on Tilecast 1.7.0 or earlier offer only the version named in the catalog.
 
 ## Check permissions before you install
 
@@ -58,7 +71,8 @@ for the exact rules.
 ## Get a package listed
 
 Marketplace submissions are ordinary pull requests that add or update listing
-metadata in `marketplace/catalog.json`. A listed package also gets a page in
+metadata in `marketplace/catalog.json`. You need one to add a plugin or change
+its text and artwork, not to release a new version. A listed package also gets a page in
 the [plugin directory](/plugins/) on this website. A listing identifies the publisher,
 repository, supported Tilecast versions, package registry, and immutable
 package digest. It can also include a longer plain-text description for the

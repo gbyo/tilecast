@@ -11,4 +11,5 @@ export * from "./plugin-detail-layout";
 export * from "./plugin-directory";
 export * from "./plugin-hero";
 export * from "./provenance";
+export * from "./release-history";
 export * from "./screenshots";

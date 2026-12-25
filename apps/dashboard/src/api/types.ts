@@ -1498,9 +1498,18 @@ export type PluginStoreSource = {
   repository?: string;
 };
 
+/** One published version in a marketplace plugin's history. */
+export type PluginStoreRelease = {
+  version: string;
+  publishedAt?: string;
+  tilecastRange: string;
+  compatible: boolean;
+  url: string;
+};
+
 /**
- * One marketplace listing joined with this installation's state: the
- * listed version, compatibility with the running release, and whether an
+ * One marketplace listing joined with this installation's state: the newest
+ * version this server supports, whether it supports any, and whether an
  * update is available.
  */
 export type PluginStoreMarketplace = {
@@ -1524,6 +1533,8 @@ export type PluginStoreMarketplace = {
   installed: boolean;
   installedVersion?: string;
   updateAvailable: boolean;
+  /** Every published version, newest first. Absent until the server has read them. */
+  releases?: PluginStoreRelease[];
 };
 
 /**

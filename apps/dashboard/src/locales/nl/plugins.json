@@ -460,7 +460,8 @@
       "notCompatible": "Niet compatibel",
       "upToDate": "Up-to-date · {{version}}",
       "notInstalled": "Niet geïnstalleerd",
-      "installedOn": "{{date}} geïnstalleerd"
+      "installedOn": "{{date}} geïnstalleerd",
+      "newerRequires": "Versie {{version}} vereist Tilecast {{range}}, dus deze server krijgt de nieuwste versie die hij kan uitvoeren."
     },
     "update": {
       "check": "Controleer op updates",
@@ -565,6 +566,12 @@
       "blocked_other": "{{screens}} kunnen de gegevens niet verwijderen wanneer ze verlopen. Werk hun spelers bij of wijzig wat ze tonen en controleer daarna opnieuw op updates.",
       "afterwards": "Na de update kunt u niet terug naar een versie die de beheerde presentatie gebruikt. Maak later een bewerkbare kopie van de widget om de presentatie te wijzigen.",
       "confirm": "Gegevens verplaatsen naar ‘{{feed}}’"
+    },
+    "history": {
+      "title": "Versiegeschiedenis",
+      "notes": "Release-opmerkingen",
+      "notesLabel": "Release-opmerkingen voor versie {{version}} (opent in een nieuw tabblad)",
+      "earlier": "Eerdere versies"
     }
   },
   "hosted": {

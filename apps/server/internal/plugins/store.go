@@ -68,6 +68,20 @@ type MarketplaceEntry struct {
 	Installed        bool          `json:"installed"`
 	InstalledVersion string        `json:"installedVersion,omitempty"`
 	UpdateAvailable  bool          `json:"updateAvailable"`
+	// Releases is the version history, newest first. Version is the newest
+	// one this server supports, so an entry before it needs another Tilecast
+	// release. It is absent until the server has read the repository.
+	Releases []StoreRelease `json:"releases,omitempty"`
+}
+
+// StoreRelease is one published version in a plugin's history.
+type StoreRelease struct {
+	Version       string     `json:"version"`
+	PublishedAt   *time.Time `json:"publishedAt,omitempty"`
+	TilecastRange string     `json:"tilecastRange"`
+	Compatible    bool       `json:"compatible"`
+	// URL is the release on GitHub, with the publisher's notes.
+	URL string `json:"url"`
 }
 
 // StoreArtwork lists the artwork a listing declares, as paths the server
@@ -431,11 +445,41 @@ func marketplaceEntry(listing catalog.Listing, installedVersion string, installe
 		Categories:       listing.Categories,
 		Featured:         listing.Featured,
 		Artwork:          marketplaceArtwork(listing),
-		Compatible:       packages.AllowsTilecastRange(listing.TilecastRange, version.Display()),
+		Compatible:       marketplaceCompatible(listing),
 		Installed:        installed,
 		InstalledVersion: installedVersion,
 		UpdateAvailable:  installed && catalog.UpdateAvailable(installedVersion, listing.Version),
+		Releases:         storeReleases(listing),
 	}
+}
+
+// marketplaceCompatible reports whether this server can run the offered
+// release. A release can need a newer Tilecast through its manifest version
+// alone, which only the history records.
+func marketplaceCompatible(listing catalog.Listing) bool {
+	for _, release := range listing.Releases {
+		if release.Version == listing.Version {
+			return release.SupportedBy(version.Display())
+		}
+	}
+	return packages.AllowsTilecastRange(listing.TilecastRange, version.Display())
+}
+
+func storeReleases(listing catalog.Listing) []StoreRelease {
+	var out []StoreRelease
+	for _, release := range listing.Releases {
+		one := StoreRelease{
+			Version: release.Version, TilecastRange: release.TilecastRange,
+			Compatible: release.SupportedBy(version.Display()),
+			URL:        catalog.ReleaseURL(listing.Repository, release.Tag),
+		}
+		if !release.PublishedAt.IsZero() {
+			published := release.PublishedAt
+			one.PublishedAt = &published
+		}
+		out = append(out, one)
+	}
+	return out
 }
 
 // artworkIconPath is the server path that serves one listing's icon. The

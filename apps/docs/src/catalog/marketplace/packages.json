@@ -2,7 +2,44 @@
   "formatVersion": 1,
   "packages": {
     "gbyo.fleet-monitor": {
+      "version": "0.2.0",
+      "tilecastRange": "\u003e=1.6.0 \u003c2.0.0",
       "digest": "sha256:2555f2168cf31eba41f092d7b9964edfdea24dab722a9991d80dc1e57563eff7",
+      "releases": [
+        {
+          "version": "0.3.0",
+          "tag": "v0.3.0",
+          "publishedAt": "2026-12-23T19:38:34Z",
+          "tilecastRange": "\u003e=1.7.0 \u003c2.0.0",
+          "manifestApi": 6,
+          "oci": "ghcr.io/gbyo/tilecast-fleet-monitor",
+          "digest": "sha256:a1ce562e0940c9526096024a6c7b37c5361bc0ce3657b77bb748af8680617b7f",
+          "url": "https://github.com/gbyo/tilecast-fleet-monitor/releases/tag/v0.3.0",
+          "compatible": false
+        },
+        {
+          "version": "0.2.0",
+          "tag": "v0.2.0",
+          "publishedAt": "2026-12-06T18:07:45Z",
+          "tilecastRange": "\u003e=1.6.0 \u003c2.0.0",
+          "manifestApi": 5,
+          "oci": "ghcr.io/gbyo/tilecast-fleet-monitor",
+          "digest": "sha256:2555f2168cf31eba41f092d7b9964edfdea24dab722a9991d80dc1e57563eff7",
+          "url": "https://github.com/gbyo/tilecast-fleet-monitor/releases/tag/v0.2.0",
+          "compatible": true
+        },
+        {
+          "version": "0.1.0",
+          "tag": "v0.1.0",
+          "publishedAt": "2026-12-06T17:10:04Z",
+          "tilecastRange": "\u003e=1.6.0 \u003c2.0.0",
+          "manifestApi": 5,
+          "oci": "ghcr.io/gbyo/tilecast-fleet-monitor",
+          "digest": "sha256:86525cb924d7fcf1d8c237649adcb94003e2c4b83d73d2eddbd9abea713699b2",
+          "url": "https://github.com/gbyo/tilecast-fleet-monitor/releases/tag/v0.1.0",
+          "compatible": true
+        }
+      ],
       "capabilities": {
         "background": {
           "jobs": [

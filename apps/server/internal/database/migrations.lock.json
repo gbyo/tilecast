@@ -1060,5 +1060,11 @@
     "file": "00181_layout_templates.sql",
     "owner": "core",
     "sha256": "9fb74be6d26b02268337cead57250d26ab7c4d34dc091b157c36c0fbc19a2b9b"
+  },
+  {
+    "version": 182,
+    "file": "00182_marketplace_releases.sql",
+    "owner": "core",
+    "sha256": "d5d1e0257ce91a5bf0b979e81158bc66bd1003f872392610aca7f24f34348e3a"
   }
 ]

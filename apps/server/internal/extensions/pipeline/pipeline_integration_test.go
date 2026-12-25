@@ -107,6 +107,10 @@ type fakeGitHub struct {
 	noManifest   bool
 	status       int
 	attestations int
+	// releases are the tags the release list answers, newest first.
+	releases []string
+	// manifests overrides manifest for single tags.
+	manifests map[string]string
 }
 
 func (f *fakeGitHub) handler() http.Handler {
@@ -136,8 +140,18 @@ func (f *fakeGitHub) handler() http.Handler {
 				w.WriteHeader(http.StatusNotFound)
 				return
 			}
+			manifest := f.manifest
+			if one, ok := f.manifests[r.URL.Query().Get("ref")]; ok {
+				manifest = one
+			}
 			fmt.Fprintf(w, `{"type":"file","encoding":"base64","content":%q}`,
-				base64.StdEncoding.EncodeToString([]byte(f.manifest)))
+				base64.StdEncoding.EncodeToString([]byte(manifest)))
+		case path == base+"/releases":
+			out := []string{}
+			for _, tag := range f.releases {
+				out = append(out, fmt.Sprintf(`{"tag_name":%q,"published_at":"2026-01-02T03:04:05Z"}`, tag))
+			}
+			fmt.Fprintf(w, `[%s]`, strings.Join(out, ","))
 		case strings.HasPrefix(path, base+"/attestations/"):
 			out := []string{}
 			for i := 0; i < f.attestations; i++ {
@@ -232,7 +246,7 @@ func (s stubCatalog) ListingFor(ctx context.Context, packageID string) (catalog.
 	return s.f.listing, catalog.Cached{}, nil
 }
 
-func (s stubCatalog) Refresh(ctx context.Context) error {
+func (s stubCatalog) RefreshPackage(context.Context, string) error {
 	s.f.refreshCalls++
 	return s.f.refreshErr
 }

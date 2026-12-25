@@ -28,6 +28,7 @@ import {
   PluginDetailHero,
   PluginDetailLayout,
   PluginScreenshotCarousel,
+  ReleaseHistorySection,
   RequirementsSection,
 } from "@tilecast/catalog/plugins";
 import type {
@@ -611,6 +612,10 @@ function StoreDetailContent({
         <ProviderReviewSection view={view} />
         <CapabilityReviewSection view={view} />
         <RequirementsSection requirements={view.plugin?.requirements ?? []} />
+        <ReleaseHistorySection
+          releases={view.releases}
+          installedVersion={installedPackage?.version ?? view.installedVersion}
+        />
       </PluginDetailLayout>
     </StudioCatalogHost>
   );

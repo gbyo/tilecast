@@ -847,6 +847,10 @@ an install review and persists nothing:
    usable OCI tag (`release_tag_unusable` otherwise).
 3. `tilecast.package.json` is read at that tag. A missing or invalid
    manifest answers `manifest_not_found` or `manifest_invalid`.
+   When this server cannot run the latest release, the resolution uses the
+   newest earlier release that it can run. It looks at up to 10 earlier
+   releases. If it finds none, the review shows the latest release as
+   incompatible.
 4. The registry resolves the manifest's OCI reference at the release tag
    to an immutable digest (`no_published_package` when the tag carries
    no artifact).
@@ -863,8 +867,8 @@ and Tilecast range between the review and the published artifact; a
 drift answers `package_mismatch` and installs nothing.
 
 `POST /api/v1/plugin-store/{packageId}/resolve` gives a marketplace
-listing the same review step before activation. The listing digest is
-already pinned, so no tag resolves; the artifact still verifies
+listing the same review step before activation. The digest of the offered
+release is already recorded, so no tag resolves; the artifact still verifies
 provenance, pulls by digest, and reads the published manifest. The
 manifest — not the listing — is authoritative for capabilities, and
 Studio shows the same review and requires confirmation before the
@@ -877,7 +881,8 @@ Only GitHub repositories install in this release
 
 `POST /api/v1/packages/{packageId}/update-check` resolves the latest
 artifact without activating anything: a custom package re-resolves its
-repository, and a marketplace package refreshes the catalog first. The
+repository, and a marketplace package reads the catalog and the
+[releases](marketplace.md#releases) of its repository first. The
 check answers the installed package plus the latest review when an
 update is available. When the check can read the artifact, each review
 contribution also carries its package-qualified `id`, so Studio shows an
