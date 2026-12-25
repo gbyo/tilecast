@@ -65,8 +65,9 @@ The server requests the official NWS zone catalog for the selected area and
 caches the result in Studio. A durable plugin timer runs each poll at the
 monitor's interval, and a change to the monitor or a rule brings the next poll
 forward. Each poll requests the official
-active-alert GeoJSON feed using an identifying User-Agent. Area and zone scopes
-are fetched separately and unioned by NWS alert ID. Repeated polls update both
+active-alert GeoJSON feed, new alerts and updates, using an identifying
+User-Agent. Area and zone scopes are fetched separately and unioned by NWS alert
+ID. An alert with the urgency `Past` is not active. Repeated polls update both
 the existing `(alert, rule)` activation and its built-in live data rather than
 raising duplicates. A new match raises a Takeover, or publishes a ticker to the
 rule's targets; the earlier of the alert's end/expiry and the rule ceiling
@@ -76,6 +77,13 @@ supplied the expiry, since that is recomputed on every poll and would re-push a
 bar that reads the same. When an alert is no longer active, or its rule
 is deleted, Tilecast cancels only the Takeover raised by that activation and
 restores current scheduling, or revises the targeted manifests to drop the bar.
+
+The NWS changes a warning by issuing an update with a new ID that references the
+alert it replaces. When the rule matches the update, the activation moves to it in
+one transaction. The Takeover continues if its end is the same; otherwise a
+Takeover with the new end replaces it. The rule's duration ceiling still counts
+from the first alert. A Takeover that an operator ended stays ended unless the
+update is more severe.
 
 Poll time, last success, safe error code, and match count are visible in Studio. Response bodies are not logged. The integration is best-effort and must not replace Wireless Emergency Alerts, weather radios, evacuation systems, or local emergency procedures.
 
