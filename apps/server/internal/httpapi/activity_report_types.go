@@ -153,6 +153,7 @@ type uptimeReport struct {
 	} `json:"range"`
 	Window                string               `json:"window"`
 	WindowLabel           string               `json:"windowLabel"`
+	Timezone              string               `json:"timezone"`
 	BucketSeconds         int64                `json:"bucketSeconds"`
 	ScreensTracked        int                  `json:"screensTracked"`
 	ScreensWithDowntime   int                  `json:"screensWithDowntime"`
