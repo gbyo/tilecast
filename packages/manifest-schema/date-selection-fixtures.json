@@ -437,5 +437,69 @@
     ],
     "expectedIds": ["later"],
     "hidden": false
+  },
+  {
+    "id": "instants-today",
+    "at": "2026-07-15T16:00:00Z",
+    "firstDayOfWeek": "monday",
+    "selection": {
+      "field": "date",
+      "timezone": "America/New_York",
+      "mode": "today",
+      "excludePast": true,
+      "noMatchBehavior": "empty"
+    },
+    "records": [
+      {
+        "id": "noon",
+        "date": "2026-07-15T16:00:00Z"
+      },
+      {
+        "id": "evening",
+        "date": "2026-07-16T00:30:00Z"
+      },
+      {
+        "id": "next-morning",
+        "date": "2026-07-16T13:00:00Z"
+      },
+      {
+        "id": "offset",
+        "date": "2026-07-16T01:00:00+05:00"
+      }
+    ],
+    "expectedIds": ["noon", "evening", "offset"],
+    "hidden": false
+  },
+  {
+    "id": "instants-tomorrow",
+    "at": "2026-07-15T16:00:00Z",
+    "firstDayOfWeek": "monday",
+    "selection": {
+      "field": "date",
+      "timezone": "America/New_York",
+      "mode": "tomorrow",
+      "excludePast": true,
+      "noMatchBehavior": "empty"
+    },
+    "records": [
+      {
+        "id": "noon",
+        "date": "2026-07-15T16:00:00Z"
+      },
+      {
+        "id": "evening",
+        "date": "2026-07-16T00:30:00Z"
+      },
+      {
+        "id": "next-morning",
+        "date": "2026-07-16T13:00:00Z"
+      },
+      {
+        "id": "offset",
+        "date": "2026-07-16T01:00:00+05:00"
+      }
+    ],
+    "expectedIds": ["next-morning"],
+    "hidden": false
   }
 ]

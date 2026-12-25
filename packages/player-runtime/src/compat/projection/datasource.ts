@@ -15,6 +15,7 @@ import {
   type ValueFormat,
 } from "./format";
 import {
+  localDate,
   selectByDate,
   type FirstDayOfWeek,
   type NoMatchBehavior,
@@ -143,14 +144,22 @@ function docValueToRaw(value: DocumentValue | undefined): string {
   }
 }
 
-/** Pull a YYYY-MM-DD from a value that may be a date, datetime, or string. */
-function extractDate(raw: string): string {
+/**
+ * Pull a YYYY-MM-DD from a value that may be a date, datetime, or string. An
+ * instant falls on its day in the source's time zone, as it does on the Server.
+ */
+function extractDate(raw: string, timezone: string): string {
+  if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:\d{2})$/.test(raw)) {
+    const at = new Date(raw);
+    if (!Number.isNaN(at.getTime())) return localDate(timezone, at);
+  }
   const m = /(\d{4}-\d{2}-\d{2})/.exec(raw);
   return m ? m[1]! : "";
 }
 
 function normalizeDocumentRecords(
   dataset: DocumentDataset,
+  timezone: string,
   regionalFormat?: RegionalFormatting,
 ): {
   records: NormalizedRecord[];
@@ -177,7 +186,12 @@ function normalizeDocumentRecords(
       );
     }
     const dateRaw = rawFields[dateField] ?? "";
-    return { id: r.id, date: extractDate(dateRaw), fields, rawFields };
+    return {
+      id: r.id,
+      date: extractDate(dateRaw, timezone),
+      fields,
+      rawFields,
+    };
   });
   return { records, fieldTypes, fieldCurrencies };
 }
@@ -298,8 +312,11 @@ export function normalizeSource(
     }
     const dataset = firstRecordsDataset(source.dataDocument);
     if (dataset) {
+      const timezone =
+        dataset.dateSelection?.timezone || dataset.timezone || "UTC";
       const { records, fieldTypes, fieldCurrencies } = normalizeDocumentRecords(
         dataset,
+        timezone,
         regionalFormat,
       );
       base.records = records;
@@ -309,7 +326,7 @@ export function normalizeSource(
       applySelection(
         base,
         dataset.dateSelection,
-        dataset.dateSelection?.timezone || dataset.timezone || "UTC",
+        timezone,
         at,
         regionalFormat?.firstDayOfWeek,
         dataset.dateSelection?.maxItems,
@@ -327,6 +344,10 @@ export function normalizeSource(
   }
 
   const config = source.configuration ?? {};
+  const sel = isObject(config["dateSelection"])
+    ? (config["dateSelection"] as Record<string, unknown>)
+    : undefined;
+  const timezone = String(sel?.["timezone"] || config["timezone"] || "UTC");
 
   // Calendar prepared data (v11).
   if (source.provider === "calendar" && isObject(config["data"])) {
@@ -337,7 +358,7 @@ export function normalizeSource(
       const ev = e as Record<string, unknown>;
       return {
         id: String(ev["id"] ?? ""),
-        date: extractDate(String(ev["start"] ?? "")),
+        date: extractDate(String(ev["start"] ?? ""), timezone),
         fields: {
           title: String(ev["title"] ?? ""),
           start: String(ev["start"] ?? ""),
@@ -379,12 +400,11 @@ export function normalizeSource(
       }
       return {
         id: String(rec["id"] ?? ""),
-        date: extractDate(fields["date"]!),
+        date: extractDate(fields["date"]!, timezone),
         fields,
         rawFields: { ...fields },
       };
     });
-    const sel = config["dateSelection"] as Record<string, unknown> | undefined;
     if (sel?.["enabled"]) {
       applySelection(
         base,
@@ -396,7 +416,7 @@ export function normalizeSource(
           excludePast: sel["excludePast"] === true,
           noMatchBehavior: String(sel["noMatchBehavior"] ?? "empty"),
         },
-        String(sel["timezone"] ?? "UTC"),
+        timezone,
         at,
         regionalFormat?.firstDayOfWeek,
         config["maxItems"],
@@ -426,7 +446,7 @@ export function normalizeSource(
       }
       return {
         id: r.id,
-        date: extractDate(String(rawFields[dateField] ?? "")),
+        date: extractDate(String(rawFields[dateField] ?? ""), timezone),
         fields,
         rawFields,
       };
