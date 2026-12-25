@@ -53,7 +53,7 @@ checks it one time each day. One refresh checks at most 10 releases of a
 listing. The newest releases go first, and later refreshes check the others.
 
 The `version`, `tilecastRange`, `oci`, and `digest` of a listing apply in two
-cases. Servers before Tilecast 1.7 install exactly that version. Later servers
+cases. Tilecast 1.7.0 and earlier servers install exactly that version. Later servers
 use it until they read the releases of the repository.
 
 The server keeps the history in `marketplace_release_cache`. The table is a

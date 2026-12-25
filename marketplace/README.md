@@ -16,13 +16,13 @@ One file powers both surfaces:
 
 ## New releases need no pull request
 
-A listing accepts a repository. Tilecast Server 1.7 and later read the GitHub
+A listing accepts a repository. Servers later than Tilecast 1.7.0 read the GitHub
 releases of that repository, verify each one, and offer the newest release that
 the server can run. Publish a GitHub release, and servers find it within about
 one hour. Open a pull request only to add a listing or to change its text,
 links, or artwork.
 
-Servers before 1.7 install the exact `version` and `digest` in this file. Do
+Servers on 1.7.0 or earlier install the exact `version` and `digest` in this file. Do
 not move them to a release that needs a later Tilecast version.
 
 ## Catalog shape
