@@ -99,7 +99,8 @@
     "tagTitle": "Lista de reproducción por etiquetas",
     "tagDescription": "Incluye automáticamente multimedia listo que coincida con las etiquetas.",
     "creating": "Creando…",
-    "submit": "Crear lista de reproducción"
+    "submit": "Crear lista de reproducción",
+    "created": "Lista de reproducción creada."
   },
   "details": {
     "kindTag": "Lista de reproducción por etiquetas",

@@ -1133,7 +1133,10 @@
     "airplayBetaEnabled": "AirPlay বিটা চালু হয়েছে।",
     "airplayBetaDisabled": "AirPlay বিটা বন্ধ হয়েছে।",
     "airplayBetaSaveError": "AirPlay বিটা সেটিং সংরক্ষণ করা যায়নি।",
-    "airplayBetaUnsavedPolicy": "AirPlay পরিবর্তনের আগে Player-এর অন্য সেটিং পরিবর্তনগুলি সংরক্ষণ বা বাতিল করুন।"
+    "airplayBetaUnsavedPolicy": "AirPlay পরিবর্তনের আগে Player-এর অন্য সেটিং পরিবর্তনগুলি সংরক্ষণ বা বাতিল করুন।",
+    "detailsSaved": "স্ক্রিনের বিবরণ সংরক্ষিত হয়েছে।",
+    "screenEnabled": "স্ক্রিন সক্রিয় হয়েছে।",
+    "screenDisabled": "স্ক্রিন নিষ্ক্রিয় হয়েছে।"
   },
   "diagnostics": {
     "playbackTitle": "প্লেব্যাক",
@@ -1245,7 +1248,8 @@
     "reasonLabelRequired": "বাতিলের কারণ (আবশ্যক)",
     "endError": "দখল শেষ করা যায়নি",
     "startedSuspended_one": "দখল শুরু হয়েছে। এটি {{count}}টি স্ক্রিনে উচ্চ অগ্রাধিকারের দখল শেষ হওয়ার অপেক্ষায় আছে।",
-    "startedSuspended_other": "দখল শুরু হয়েছে। এটি {{count}}টি স্ক্রিনে উচ্চ অগ্রাধিকারের দখল শেষ হওয়ার অপেক্ষায় আছে।"
+    "startedSuspended_other": "দখল শুরু হয়েছে। এটি {{count}}টি স্ক্রিনে উচ্চ অগ্রাধিকারের দখল শেষ হওয়ার অপেক্ষায় আছে।",
+    "ended": "দখল শেষ হয়েছে।"
   },
   "network": {
     "title": "প্রেজেন্টেশন নেটওয়ার্ক",

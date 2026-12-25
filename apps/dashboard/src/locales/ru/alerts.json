@@ -309,7 +309,9 @@
       "list": "Отсутствуют: {{list}}. Запустите установщик /install-airplay.sh сервера от имени root.",
       "h264Decoder": "декодер H.264",
       "and": "и"
-    }
+    },
+    "started": "Сеанс AirPlay начат.",
+    "ended": "Сеанс AirPlay завершён."
   },
   "liveStream": {
     "title": "Трансляция · {{name}}",

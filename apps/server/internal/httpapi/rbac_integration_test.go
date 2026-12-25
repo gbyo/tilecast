@@ -558,6 +558,38 @@ func TestClassroomMediaScenario(t *testing.T) {
 	})
 }
 
+// Managing every tag does not include access to the whole library, so the
+// count that a rename returns is the one the tag list shows.
+func TestRenamingATagCountsOnlyReachableAssets(t *testing.T) {
+	withRBACEnvironment(t, func(env *rbacEnvironment) {
+		owner := env.owner
+		reachable := env.id(env.must("folder", owner.post("/api/v1/content-folders", map[string]any{"name": "Reachable"}), http.StatusCreated))
+		other := env.id(env.must("folder", owner.post("/api/v1/content-folders", map[string]any{"name": "Other"}), http.StatusCreated))
+		tag := env.id(env.must("tag", owner.post("/api/v1/content-tags", map[string]any{"name": "Signage"}), http.StatusCreated))
+		assets := []string{
+			env.id(env.must("upload", owner.upload("Seen.png", &reachable, testPNG(t, 1)), http.StatusOK)),
+			env.id(env.must("upload", owner.upload("Unseen.png", &other, testPNG(t, 2)), http.StatusOK)),
+		}
+		env.must("tag both", owner.post("/api/v1/assets/bulk-organize", map[string]any{"assetIds": assets, "addTagIds": []string{tag}}), http.StatusOK)
+		env.must("create editor", owner.post("/api/v1/users", map[string]any{
+			"name": "Editor", "username": "tageditor", "password": env.password, "role": "editor",
+			"contentAccess": map[string]any{"libraryMode": "restricted", "tagMode": "all", "folderIds": []string{reachable}},
+		}), http.StatusCreated)
+
+		for _, test := range []struct {
+			name   string
+			client *rbacClient
+			want   float64
+		}{{"restricted editor", env.login("tageditor"), 1}, {"owner", owner, 2}} {
+			renamed := env.must(test.name+" rename", test.client.patch("/api/v1/content-tags/"+tag, map[string]any{"name": "Signage for " + test.name}), http.StatusOK)
+			listed := test.client.get("/api/v1/content-tags").body["data"].([]any)[0].(map[string]any)["assetCount"]
+			if got := renamed.data()["assetCount"]; got != test.want || listed != test.want {
+				t.Fatalf("%s: rename returned %v assets and the list %v, want %v", test.name, got, listed, test.want)
+			}
+		}
+	})
+}
+
 // TestContentAccessRevocationAndUploadRevalidation covers grants removed while
 // an account is working: the next request loses the folder, an upload that
 // has not finished cannot complete into it, and its creator can still cancel

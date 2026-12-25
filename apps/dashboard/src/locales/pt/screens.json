@@ -1058,7 +1058,8 @@
     "endError": "Não foi possível encerrar a aquisição",
     "startedSuspended_one": "A aquisição começou. Aguarda em {{count}} tela o fim de uma aquisição de prioridade superior.",
     "startedSuspended_other": "A aquisição começou. Aguarda em {{count}} telas o fim de uma aquisição de prioridade superior.",
-    "startedSuspended_many": "A aquisição começou. Aguarda em {{count}} telas o fim de uma aquisição de prioridade superior."
+    "startedSuspended_many": "A aquisição começou. Aguarda em {{count}} telas o fim de uma aquisição de prioridade superior.",
+    "ended": "Aquisição encerrada."
   },
   "detail": {
     "loading": "Carregando tela…",
@@ -1385,7 +1386,10 @@
     "airplayBetaEnabled": "AirPlay beta ativado.",
     "airplayBetaDisabled": "AirPlay beta desativado.",
     "airplayBetaSaveError": "Não foi possível salvar a configuração do AirPlay beta.",
-    "airplayBetaUnsavedPolicy": "Salve ou descarte as outras alterações nas configurações do Player antes de alterar o AirPlay."
+    "airplayBetaUnsavedPolicy": "Salve ou descarte as outras alterações nas configurações do Player antes de alterar o AirPlay.",
+    "detailsSaved": "Detalhes da tela salvos.",
+    "screenEnabled": "Tela ativada.",
+    "screenDisabled": "Tela desativada."
   },
   "preview": {
     "snapshotsTitle": "Histórico de instantâneos",

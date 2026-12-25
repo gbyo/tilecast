@@ -99,7 +99,8 @@
     "tagTitle": "Playlist basée sur des balises",
     "tagDescription": "Incluez automatiquement les médias prêts qui correspondent aux balises.",
     "creating": "Création…",
-    "submit": "Créer une liste de lecture"
+    "submit": "Créer une liste de lecture",
+    "created": "Liste de lecture créée."
   },
   "details": {
     "kindTag": "Playlist basée sur des balises",

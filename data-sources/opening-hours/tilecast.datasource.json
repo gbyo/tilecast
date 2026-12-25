@@ -73,7 +73,13 @@
             "key": "date",
             "label": "Date",
             "description": "Only when Day is set to A date, such as a holiday.",
-            "control": "date"
+            "control": "date",
+            "ui": {
+              "visibleWhen": {
+                "key": "day",
+                "equals": "date"
+              }
+            }
           },
           {
             "key": "opens",

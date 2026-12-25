@@ -273,7 +273,12 @@ func (s *server) updateContentTag(w http.ResponseWriter, r *http.Request) {
 	if !s.requireAllTags(w, r) {
 		return
 	}
-	v, e := s.media.UpdateTag(r.Context(), id, b.Name, b.Color)
+	view, err := s.libraryView(r)
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	v, e := s.media.UpdateTag(r.Context(), view, id, b.Name, b.Color)
 	if e != nil {
 		s.writeMediaError(w, r, e)
 		return

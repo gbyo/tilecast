@@ -2,12 +2,14 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"sort"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 )
 
@@ -44,13 +46,12 @@ type uptimeRow struct {
 	DownSeconds float64
 }
 
-// Bucket boundaries are aligned to the bucket size so repeated requests inside
-// one bucket return the same series and the newest bucket is the partial one.
-// The %s verb is the screen access predicate; $6 holds the caller's account
-// id.
+// $1 holds the start of each bucket in order. A bucket ends where the next one
+// starts, and the newest one ends at $2, so it is the partial one. The %s verb
+// is the screen access predicate; $4 holds the caller's account id.
 const uptimeRowsSQL = `
 WITH bounds AS (
-	SELECT $1::timestamptz AS from_ts, $2::timestamptz AS to_ts, $3::float8 AS bucket_seconds
+	SELECT ($1::timestamptz[])[1] AS from_ts, $2::timestamptz AS to_ts
 ), tracked AS (
 	-- The same population the Screens list shows: uptime must not report on
 	-- disabled screens or on screens whose pairing was revoked or removed,
@@ -61,15 +62,15 @@ WITH bounds AS (
 	  AND EXISTS (SELECT 1 FROM device_credentials c WHERE c.screen_id = s.id AND c.revoked_at IS NULL)
 	  AND %s
 ), buckets AS (
-	SELECT b.from_ts + make_interval(secs => b.bucket_seconds * (n - 1)) AS bucket_start,
-	       LEAST(b.from_ts + make_interval(secs => b.bucket_seconds * n), b.to_ts) AS bucket_end
-	FROM bounds b, generate_series(1, $4::int) AS n
+	SELECT s.at AS bucket_start,
+	       COALESCE(LEAD(s.at) OVER (ORDER BY s.at), $2::timestamptz) AS bucket_end
+	FROM unnest($1::timestamptz[]) AS s(at)
 ), observed AS (
 	SELECT t.id AS screen_id, i.state, COALESCE(i.reason_code, '') AS reason_code,
 	       i.started_at, i.ended_at IS NULL AS open_ended,
 	       CASE
 	         WHEN i.ended_at IS NOT NULL THEN i.ended_at
-	         WHEN i.state IN ('online', 'healthy') THEN GREATEST(i.started_at, LEAST(b.to_ts, COALESCE(t.last_heartbeat_at, i.started_at) + make_interval(secs => $5::float8)))
+	         WHEN i.state IN ('online', 'healthy') THEN GREATEST(i.started_at, LEAST(b.to_ts, COALESCE(t.last_heartbeat_at, i.started_at) + make_interval(secs => $3::float8)))
 	         ELSE b.to_ts
 	       END AS ended_at
 	FROM tracked t
@@ -112,34 +113,82 @@ func (s *server) activityUptime(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "uptime_window_invalid", "Window must be 24h, 7d, or 30d.")
 		return
 	}
-	to := time.Now().UTC()
-	from := to.Truncate(spec.Bucket).Add(-spec.Bucket * time.Duration(spec.BucketCount-1))
 	access, ok := s.callerAccess(w, r)
 	if !ok {
 		return
 	}
-	rows, err := s.uptimeRows(r.Context(), access, from, to, spec.Bucket.Seconds(), spec.BucketCount)
+	location, err := s.organizationLocation(r.Context())
+	if err != nil {
+		s.internalError(w, r, err)
+		return
+	}
+	to := time.Now().UTC()
+	starts := uptimeBucketStarts(spec, to, location)
+	from := starts[0]
+	rows, err := s.uptimeRows(r.Context(), access, starts, to)
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	report := buildUptimeReport(rows, spec, from, to)
-	span := to.Sub(from)
-	previous, err := s.uptimeRows(r.Context(), access, from.Add(-span), from, span.Seconds(), 1)
+	report.Timezone = location.String()
+	previous, err := s.uptimeRows(r.Context(), access, []time.Time{from.Add(-to.Sub(from))}, from)
 	if err == nil {
 		report.PreviousUptimePercent = uptimeTotalsPercent(previous)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": report})
 }
 
-func (s *server) uptimeRows(ctx context.Context, access authz.ScreenAccess, from, to time.Time, bucketSeconds float64, bucketCount int) ([]uptimeRow, error) {
-	query := fmt.Sprintf(uptimeRowsSQL, access.ScreenSQL("s", "$6"))
-	rows, err := s.db.Query(ctx, query, from, to, bucketSeconds, bucketCount, uptimeHeartbeatGrace.Seconds(), access.UserID)
+// organizationLocation is the organization's default time zone. An unknown zone
+// name reads as UTC, so a stored value can never take a report down.
+func (s *server) organizationLocation(ctx context.Context) (*time.Location, error) {
+	var name string
+	err := s.db.QueryRow(ctx, `SELECT default_timezone FROM organization_settings WHERE singleton`).Scan(&name)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	location, err := time.LoadLocation(name)
+	// "Local" is the host's zone, which no other reader of the name can resolve.
+	if err != nil || location == time.Local {
+		return time.UTC, nil
+	}
+	return location, nil
+}
+
+// uptimeBucketStarts returns the start of each bucket of the window, oldest
+// first. The last one contains now. Boundaries follow the wall clock in
+// location, so a daily bucket is the day an operator there knows. A day with a
+// clock change is an hour shorter or longer than the others. Repeated requests
+// inside one bucket return the same boundaries.
+func uptimeBucketStarts(spec uptimeWindowSpec, now time.Time, location *time.Location) []time.Time {
+	starts := make([]time.Time, spec.BucketCount)
+	local := now.In(location)
+	if spec.Bucket <= time.Hour {
+		// Wall-clock hours repeat and disappear at a clock change, so step in
+		// elapsed time from the start of the current one.
+		current := local.Add(-time.Duration(local.Minute())*time.Minute - time.Duration(local.Second())*time.Second - time.Duration(local.Nanosecond()))
+		for index := range starts {
+			starts[index] = current.Add(-spec.Bucket * time.Duration(spec.BucketCount-1-index)).UTC()
+		}
+		return starts
+	}
+	hours := int(spec.Bucket / time.Hour)
+	year, month, day := local.Date()
+	hour := local.Hour() / hours * hours
+	for index := range starts {
+		starts[index] = time.Date(year, month, day, hour-hours*(spec.BucketCount-1-index), 0, 0, 0, location).UTC()
+	}
+	return starts
+}
+
+func (s *server) uptimeRows(ctx context.Context, access authz.ScreenAccess, starts []time.Time, to time.Time) ([]uptimeRow, error) {
+	query := fmt.Sprintf(uptimeRowsSQL, access.ScreenSQL("s", "$4"))
+	rows, err := s.db.Query(ctx, query, starts, to, uptimeHeartbeatGrace.Seconds(), access.UserID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := make([]uptimeRow, 0, bucketCount*8)
+	items := make([]uptimeRow, 0, len(starts)*8)
 	for rows.Next() {
 		var item uptimeRow
 		if err := rows.Scan(&item.ScreenID, &item.ScreenName, &item.BucketStart, &item.BucketEnd, &item.UpSeconds, &item.ImpairedSec, &item.DownSeconds); err != nil {

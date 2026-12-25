@@ -197,6 +197,19 @@ func normalizeDateSelection(selection *DateSelection) error {
 	return nil
 }
 
+// weatherTimezone is the zone a Weather source keeps. An empty zone stays
+// empty, so a Widget shows the screen's own hours, and the forecast is
+// computed in UTC. A source saved before this rule stored "UTC" for an empty
+// zone too, so a Widget still reads a plain "UTC" as unset, and a zone chosen
+// as UTC is kept as "Etc/UTC".
+func weatherTimezone(zone string) string {
+	zone = strings.TrimSpace(zone)
+	if strings.EqualFold(zone, "UTC") {
+		return "Etc/UTC"
+	}
+	return zone
+}
+
 type weatherSourceProvider struct{}
 
 func (weatherSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (any, error) {
@@ -211,9 +224,7 @@ func (weatherSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (
 	if c.LocationLabel == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180 {
 		return nil, errors.New("weather location is invalid")
 	}
-	if c.Timezone == "" {
-		c.Timezone = "UTC"
-	}
+	c.Timezone = weatherTimezone(c.Timezone)
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
 		return nil, errors.New("weather timezone is invalid")
 	}

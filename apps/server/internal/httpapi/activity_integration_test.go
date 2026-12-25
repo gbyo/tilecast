@@ -963,6 +963,51 @@ func TestActivitySequenceResetPreservesNewEvent(t *testing.T) {
 	})
 }
 
+// A cloned Player sends events that the original screen already reported. Each
+// screen keeps its own copy, and a retry of either is still a duplicate.
+func TestActivityKeepsAnEventIDThatAnotherScreenAlreadyUsed(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		ctx := context.Background()
+		clone := env
+		clone.screenID = uuid.New()
+		if _, err := env.pool.Exec(ctx, `INSERT INTO screens(id,organization_id,player_installation_id,name,platform,device_manufacturer,device_model,android_version,player_version,screen_width,screen_height,density,locale,timezone) SELECT $2,organization_id,$3,'Cloned TV',platform,device_manufacturer,device_model,android_version,player_version,screen_width,screen_height,density,locale,timezone FROM screens WHERE id=$1`, env.screenID, clone.screenID, uuid.NewString()); err != nil {
+			t.Fatal(err)
+		}
+		eventID := uuid.New()
+		batch := func() playerActivityBatchInput {
+			return playerActivityBatchInput{Events: []playerActivityEventInput{{
+				ID: eventID, Sequence: 7, EventType: "presentation.started",
+				OccurredAt: time.Now().UTC().Add(-time.Minute), PlayerTimezone: "UTC",
+				ActivitySessionID: "root-clone", PresentationType: "playlist", PresentationID: "playlist-a", Result: "playing",
+			}}}
+		}
+		for _, screen := range []activityTestEnvironment{env, clone, env, clone} {
+			result := postActivityBatchResult(t, screen, batch(), http.StatusAccepted)
+			if len(result.AcknowledgedEventIDs) != 1 || result.AcknowledgedEventIDs[0] != eventID.String() {
+				t.Fatalf("acknowledged %v, want the ID that the Player sent", result.AcknowledgedEventIDs)
+			}
+		}
+
+		for _, screen := range []activityTestEnvironment{env, clone} {
+			var events, sessions int
+			var sequence *int64
+			var reported string
+			if err := env.pool.QueryRow(ctx, `SELECT count(*),max(sequence),COALESCE(max(metadata->>'reportedEventId'),'') FROM player_activity_events WHERE screen_id=$1`, screen.screenID).Scan(&events, &sequence, &reported); err != nil {
+				t.Fatal(err)
+			}
+			if err := env.pool.QueryRow(ctx, `SELECT count(*) FROM playback_sessions p JOIN player_activity_events e ON e.id=p.start_event_id AND e.screen_id=p.screen_id WHERE p.screen_id=$1`, screen.screenID).Scan(&sessions); err != nil {
+				t.Fatal(err)
+			}
+			if events != 1 || sessions != 1 || sequence == nil || *sequence != 7 {
+				t.Fatalf("screen has %d events, %d sessions, sequence %v; want one of each and 7", events, sessions, sequence)
+			}
+			if want := map[bool]string{true: eventID.String()}[screen.screenID == clone.screenID]; reported != want {
+				t.Fatalf("reported event ID %q, want %q", reported, want)
+			}
+		}
+	})
+}
+
 func int64Pointer(value int64) *int64        { return &value }
 func timePointer(value time.Time) *time.Time { return &value }
 

@@ -89,6 +89,8 @@ func (s *Service) deliverPlugin(ctx context.Context, item pendingDelivery) bool 
 	case err == nil:
 		s.markSent(ctx, []pendingDelivery{item})
 		return true
+	case interrupted(ctx, err):
+		s.release([]pendingDelivery{item})
 	case errors.Is(err, ErrChannelGone):
 		s.cancel(ctx, item, "The plugin channel was removed before the notification was sent.")
 	case errors.Is(err, ErrChannelOff):

@@ -168,7 +168,8 @@
       "sectionLabel": "Organização de conteúdo",
       "selectLoaded": "Selecione carregado",
       "tagChange": "Mudança de etiqueta",
-      "dialogTitle_many": "Organize os itens selecionados {{count}}"
+      "dialogTitle_many": "Organize os itens selecionados {{count}}",
+      "organized": "Conteúdo selecionado organizado."
     },
     "organizer": {
       "collectionCreateError": "Não foi possível criar a coleção",
@@ -186,7 +187,9 @@
       "tagCreated": "Etiqueta criada",
       "tagHint": "Tags são rótulos coloridos para filtragem rápida. Um ativo pode ter diversas tags.",
       "tagLabel": "Nome da etiqueta",
-      "tagTitle": "Criar etiqueta"
+      "tagTitle": "Criar etiqueta",
+      "nameUpdated": "Nome atualizado.",
+      "itemDeleted": "Item excluído."
     },
     "preview": {
       "unavailable": "Visualização indisponível"
@@ -266,7 +269,8 @@
       "destinationOption": "Carregar para {{name}}",
       "chooseFolderFirst": "Escolha uma pasta para fazer upload primeiro.",
       "noWritableFolder": "Nenhuma pasta está disponível para upload. Peça a um administrador para lhe dar acesso a um.",
-      "activeCount_many": "{{count}} ativo"
+      "activeCount_many": "{{count}} ativo",
+      "processingStarted": "{{name}} enviado. O processamento começou."
     },
     "website": {
       "advancedSettings": "Configurações avançadas do site",

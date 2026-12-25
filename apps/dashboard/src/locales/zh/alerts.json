@@ -279,7 +279,9 @@
       "list": "缺少 {{list}}。请以 root 身份运行服务器的 /install-airplay.sh 安装程序。",
       "h264Decoder": "H.264 解码器",
       "and": "和"
-    }
+    },
+    "started": "AirPlay 会话已开始。",
+    "ended": "AirPlay 会话已结束。"
   },
   "liveStream": {
     "title": "直播 · {{name}}",

@@ -238,7 +238,10 @@ func (s *Service) CreateTag(ctx context.Context, userID uuid.UUID, name, color s
 	return v, err
 }
 
-func (s *Service) UpdateTag(ctx context.Context, id uuid.UUID, name, color string) (ContentTag, error) {
+// UpdateTag renames or recolors a tag. The returned count covers the assets
+// view may read, as in ListTags: managing every tag does not include access to
+// the whole library.
+func (s *Service) UpdateTag(ctx context.Context, view View, id uuid.UUID, name, color string) (ContentTag, error) {
 	name, err := cleanOrganizationName(name, 60)
 	if err != nil {
 		return ContentTag{}, err
@@ -250,7 +253,9 @@ func (s *Service) UpdateTag(ctx context.Context, id uuid.UUID, name, color strin
 		return ContentTag{}, errors.New("color must be a six-digit hexadecimal color")
 	}
 	var v ContentTag
-	err = s.db.QueryRow(ctx, `UPDATE content_tags SET name=$2,color=$3 WHERE id=$1 RETURNING id,name,color,(SELECT count(*) FROM content_asset_tags at JOIN assets a ON a.id=at.asset_id WHERE at.tag_id=$1 AND a.deleted_at IS NULL AND a.archived_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>now()))`, id, name, color).Scan(&v.ID, &v.Name, &v.Color, &v.AssetCount)
+	args := []any{id, name, color}
+	assetClause := view.assetClause("a", &args)
+	err = s.db.QueryRow(ctx, `UPDATE content_tags SET name=$2,color=$3 WHERE id=$1 RETURNING id,name,color,(SELECT count(*) FROM content_asset_tags at JOIN assets a ON a.id=at.asset_id WHERE at.tag_id=$1 AND `+liveAssetSQL+` AND `+assetClause+`)`, args...).Scan(&v.ID, &v.Name, &v.Color, &v.AssetCount)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = ErrNotFound
 	}

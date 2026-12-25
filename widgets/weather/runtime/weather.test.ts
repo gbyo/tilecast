@@ -351,10 +351,21 @@ describe("Weather element", () => {
 });
 
 describe("hourly forecast", () => {
-  const mount = async (hourlyCount: number, now: string) => {
+  const mount = async (hourlyCount: number, now: string, zone?: string) => {
+    const documents = structuredClone(hourly.documents) as unknown as Record<
+      string,
+      { datasets: { id: string; timezone?: string }[] }
+    >;
+    for (const document of Object.values(documents)) {
+      for (const dataset of document.datasets) {
+        if (dataset.id === "hourly" && zone !== undefined) {
+          dataset.timezone = zone;
+        }
+      }
+    }
     const test = mountForTest(widget, {
       config: { ...hourly.configuration, hourlyCount },
-      resources: fixtureResources({ documents: hourly.documents as never }),
+      resources: fixtureResources({ documents: documents as never }),
       context: createTestContext({
         clock: createManualClock(Date.parse(now)),
         locale: "en-US",
@@ -372,6 +383,15 @@ describe("hourly forecast", () => {
         hour.textContent!.trim(),
       ),
     ).toEqual(["4 PM", "5 PM", "6 PM", "7 PM"]);
+  });
+
+  it.each([
+    ["", "4 PM"],
+    ["UTC", "4 PM"],
+    ["Etc/UTC", "9 PM"],
+  ])("reads the source zone %j as the hours %j", async (zone, first) => {
+    const root = await mount(1, hourly.context.now, zone);
+    expect(root.querySelector(".hour-name")!.textContent!.trim()).toBe(first);
   });
 
   it("is off at zero, and gone when the hours have passed", async () => {
