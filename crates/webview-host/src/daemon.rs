@@ -119,8 +119,9 @@ pub struct DaemonContext {
     pub capture: crate::capture::CaptureBroker,
     /// Preview health, shared with the capability report.
     pub preview_health: std::sync::Mutex<player_core::PreviewHealth>,
-    /// A `restart_player_process` command asked for a fresh copy of the
-    /// process after this one shuts down cleanly.
+    /// A `restart_player_process` command, or a renderer that cannot come
+    /// back, asked for a fresh copy of the process after this one shuts down
+    /// cleanly.
     pub restart_requested: AtomicBool,
     /// Wakes the update coordinator (an accepted `install_player_update`).
     pub update_wake: tokio::sync::Notify,
