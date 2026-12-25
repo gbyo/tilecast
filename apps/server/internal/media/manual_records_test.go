@@ -233,3 +233,21 @@ func TestManualRecordsOrdersByTheNextYearlyDate(t *testing.T) {
 		t.Fatalf("next projection at %v", projection.NextBoundary)
 	}
 }
+
+func TestManualRecordsDropsTheDateOfAWeeklyOpeningHoursRow(t *testing.T) {
+	definition, ok := contentdefs.MustLoad().DataSource("opening-hours")
+	if !ok {
+		t.Fatal("opening-hours definition missing")
+	}
+	projection := manualRecordsPayload(definition, map[string]any{"records": []any{
+		map[string]any{"day": "friday", "date": "2026-12-25", "opens": "", "closes": "", "note": ""},
+		map[string]any{"day": "date", "date": "2026-12-25", "opens": "", "closes": "", "note": "Christmas Day"},
+	}}, time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC))
+	records := projection.Payload.Datasets[0].Records
+	if got := records[0].Values["date"]; got != "" {
+		t.Fatalf("a weekly row kept its date %q", got)
+	}
+	if got := records[1].Values["date"]; got != "2026-12-25" {
+		t.Fatalf("a dated row lost its date: %q", got)
+	}
+}
