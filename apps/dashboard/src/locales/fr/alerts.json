@@ -299,7 +299,9 @@
       "h264Decoder": "un décodeur H.264",
       "and": "et"
     },
-    "targetSummary_many": "Écrans {{count}} · présentation externe temporaire"
+    "targetSummary_many": "Écrans {{count}} · présentation externe temporaire",
+    "started": "Session AirPlay démarrée.",
+    "ended": "Session AirPlay terminée."
   },
   "liveStream": {
     "title": "Diffusion en direct · {{name}}",

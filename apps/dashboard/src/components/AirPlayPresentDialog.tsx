@@ -167,7 +167,7 @@ export function AirPlayPresentDialog({
     }),
     onSuccess: ({ requestTargetKey, value }) => {
       if (requestTargetKey !== targetKey) return;
-      toast.add({ title: "AirPlay session started.", type: "success" });
+      toast.add({ title: t("airplay.started"), type: "success" });
       setSession(value);
       setSessionId(value.id);
     },
@@ -216,7 +216,7 @@ export function AirPlayPresentDialog({
     },
     onSuccess: ({ requestTargetKey, value }) => {
       if (requestTargetKey !== targetKey) return;
-      toast.add({ title: "AirPlay session ended.", type: "success" });
+      toast.add({ title: t("airplay.ended"), type: "success" });
       setSession(value);
       setSessionId(value.id);
     },
