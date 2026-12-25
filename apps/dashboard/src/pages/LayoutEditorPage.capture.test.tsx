@@ -25,7 +25,8 @@ import {
   LayoutCaptureCoordinator,
   type LayoutCaptureWaitResult,
 } from "../components/layout-editor/layoutCaptureReadiness";
-import { createPrimitivePlacement, LayoutEditorPage } from "./LayoutEditorPage";
+import { createPrimitivePlacement } from "../components/layout-editor/layoutEditorHelpers";
+import { LayoutEditorPage } from "./LayoutEditorPage";
 
 // Guards the initial preview capture in LayoutEditorPage: when an edit lands
 // while the settle wait is still pending, cleanup cancels the stale attempt
