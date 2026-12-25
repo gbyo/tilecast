@@ -2624,6 +2624,7 @@ func (e LayoutPrimitiveVerticalAlign) Valid() bool {
 
 // Defines values for LayoutPrimitiveBindingFormat.
 const (
+	LayoutPrimitiveBindingFormatAuto      LayoutPrimitiveBindingFormat = "auto"
 	LayoutPrimitiveBindingFormatCurrency  LayoutPrimitiveBindingFormat = "currency"
 	LayoutPrimitiveBindingFormatDateLong  LayoutPrimitiveBindingFormat = "date-long"
 	LayoutPrimitiveBindingFormatDateShort LayoutPrimitiveBindingFormat = "date-short"
@@ -2635,6 +2636,8 @@ const (
 // Valid indicates whether the value is a known member of the LayoutPrimitiveBindingFormat enum.
 func (e LayoutPrimitiveBindingFormat) Valid() bool {
 	switch e {
+	case LayoutPrimitiveBindingFormatAuto:
+		return true
 	case LayoutPrimitiveBindingFormatCurrency:
 		return true
 	case LayoutPrimitiveBindingFormatDateLong:

@@ -25,6 +25,9 @@ that reports it, so the one consumer of the value moves with it.
 Visitor-session entries name reasons that end a play on a touchscreen. A Player
 reports them only for content with tap actions, which no release can author.
 Studio is the one client that reads the property, and it ships in the same image.
+Binding-format entries name the Layout text format that writes a number with
+its own decimals. A response carries it only for a Layout that was saved with
+it.
 Unreleased-stack entries name endpoints that are new in the same unmerged PR
 stack as the change: no release has ever served the base contract, so no
 released client can break, and the only consumer (Studio) moves in the same
@@ -193,3 +196,11 @@ PATCH /api/v1/playlists/{id}/items/{itemId} the response property `data/usage` b
 POST /api/v1/playlists/{id}/revisions/{revision}/restore the response property `data/playlist/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
 PUT /api/v1/playlists/{id}/tag-rule the response property `data/usage` became nullable for the status `200`: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
 POST /api/v1/screens/{id}/commands request property `type` was restricted to a list of enum values: restores the v1.6.0 contract; the change being undone was made after v1.6.0 for the native-first iOS app, no release served it, and the Server and Studio revert in the same change.
+GET /api/v1/layouts/{id} added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `200`: only a text saved with this format returns it; Studio ships in the same image.
+GET /api/v1/layouts/{id}/revisions added the new `auto` enum value to the `data/items/items/document/placements/items/primitive/binding/format` response property for the response status `200`: only a text saved with this format returns it; Studio ships in the same image.
+PATCH /api/v1/layouts/{id} added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `200`: only a text saved with this format returns it; Studio ships in the same image.
+POST /api/v1/layouts added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `201`: only a text saved with this format returns it; Studio ships in the same image.
+POST /api/v1/layouts/{id}/duplicate added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `201`: only a text saved with this format returns it; Studio ships in the same image.
+POST /api/v1/layouts/{id}/publish added the new `auto` enum value to the `data/oneOf[#/components/schemas/LayoutRevision]/document/placements/items/primitive/binding/format` response property for the response status `201`: only a text saved with this format returns it; Studio ships in the same image.
+POST /api/v1/layouts/{id}/revisions/{revisionId}/restore added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `200`: only a text saved with this format returns it; Studio ships in the same image.
+PUT /api/v1/layouts/{id}/draft added the new `auto` enum value to the `data/draft/placements/items/primitive/binding/format` response property for the response status `200`: only a text saved with this format returns it; Studio ships in the same image.

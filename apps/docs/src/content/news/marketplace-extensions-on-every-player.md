@@ -1,8 +1,7 @@
 ---
 title: "Marketplace extensions on every Player"
 description: "Marketplace Widgets and Plugin surfaces now play on Android, Edge, Windows and Browser Player."
-publishedAt: 2026-12-16T00:00:00Z
-draft: true
+publishedAt: 2026-12-24T00:00:00Z
 category: announcement
 edition: "Tilecast 1.7"
 topics: ["plugins", "marketplace", "players", "security"]
@@ -22,6 +21,8 @@ The same set of hostile test Widgets and Plugins now runs against the Browser Pl
 ## Review a package before you install it
 
 Select **Review & install** on a Marketplace package to see what it can do before anything installs. The review lists the network hosts it connects to, whether it stores data, runs background jobs or adds settings pages, and which Tilecast services it uses. **Review update** shows any permission that an update adds.
+
+A Marketplace Widget can also take taps on a touchscreen in a [touch Layout](/news/layouts-that-respond-to-touch/). It can answer only a tap that it received, and your Layout decides what the answer does.
 
 Fleet Monitor is the first package in the Marketplace. It shows every screen on one wallboard: what is playing, what needs attention and the last 24 hours. Install it from **Plugins** in Studio or [read its listing](/plugins/gbyo.fleet-monitor/).
 

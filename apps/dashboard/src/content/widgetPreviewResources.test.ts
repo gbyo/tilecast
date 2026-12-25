@@ -279,10 +279,12 @@ describe("previewToDataDocument", () => {
     const document = previewToDataDocument(preview);
     const values = document?.datasets[0]?.records?.[0]?.values;
     expect(values?.["title"]).toEqual({ kind: "text", text: "Final" });
-    expect(values?.["start"]).toEqual({
+    // The field names of the Player manifest.
+    expect(values?.["startTime"]).toEqual({
       kind: "datetime",
       datetime: "2026-09-28T14:00:00Z",
     });
+    expect(values?.["date"]).toEqual({ kind: "date", date: "2026-09-28" });
     expect(values?.["location"]).toEqual({
       kind: "text",
       text: "Stadium",
@@ -295,6 +297,31 @@ describe("previewToDataDocument", () => {
         unavailable: true,
       },
       timezone: "America/New_York",
+    });
+  });
+
+  it("keeps the value of a calendar field that is turned off", () => {
+    const document = previewToDataDocument({
+      configuration: {
+        data: {
+          events: [
+            {
+              id: "e1",
+              title: "Final",
+              start: "2026-09-28T14:00:00Z",
+              end: "2026-09-28T16:00:00Z",
+            },
+          ],
+        },
+        fields: { title: false },
+        timezone: "UTC",
+      },
+    } as unknown as CalendarPreview);
+    const dataset = document?.datasets[0];
+    expect(dataset?.fields?.map(({ key }) => key)).not.toContain("title");
+    expect(dataset?.records?.[0]?.values["title"]).toEqual({
+      kind: "text",
+      text: "Final",
     });
   });
 

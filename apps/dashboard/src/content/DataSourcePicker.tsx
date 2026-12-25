@@ -308,7 +308,7 @@ export function SourceStatus({ status }: { status: unknown }) {
 // useConnectDataFlow owns the two-step Connect state. Both the empty state and the picker
 // itself offer the same action, and duplicating the wiring meant a change to one path
 // silently diverged from the other.
-function useConnectDataFlow(
+export function useConnectDataFlow(
   createProviders: DataSourceProvider[] | undefined,
   csrf: string | undefined,
   onCreated: (id: string) => void,
@@ -722,7 +722,7 @@ function DataSourceSelectionDialog({
 }
 
 /** Search and the list of sources; choosing one reports it at once. */
-function DataSourceChoices({
+export function DataSourceChoices({
   value,
   sources,
   allowEmpty,

@@ -23838,7 +23838,8 @@ components:
         format:
           {
             type: string,
-            enum: [text, date-short, date-long, number, integer, currency],
+            enum:
+              [text, auto, date-short, date-long, number, integer, currency],
           }
         record:
           type: string

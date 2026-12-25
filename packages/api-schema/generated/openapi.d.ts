@@ -13983,7 +13983,13 @@ export interface components {
       hideWhenEmpty?: boolean;
       /** @enum {string} */
       format?:
-        "text" | "date-short" | "date-long" | "number" | "integer" | "currency";
+        | "text"
+        | "auto"
+        | "date-short"
+        | "date-long"
+        | "number"
+        | "integer"
+        | "currency";
       /**
        * @description Shows the record that a visitor selected. The Layout must be a details page of the same Data Source.
        * @enum {string}
