@@ -179,7 +179,11 @@ export function formatMetricValue(
   locale: string,
 ): string {
   const style: NumericDisplayStyle = item.format;
-  return `${item.prefix}${formatDisplayNumber(raw, {
+  // A percent field carries a ratio (0.75 is 75%). Any other number is
+  // already in whole percent.
+  const value =
+    style === "percent" && field?.type === "percent" ? raw * 100 : raw;
+  return `${item.prefix}${formatDisplayNumber(value, {
     locale,
     style,
     currency: field?.currency,

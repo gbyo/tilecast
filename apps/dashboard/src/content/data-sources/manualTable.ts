@@ -98,6 +98,56 @@ function isDate(value: string) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+const numberPattern = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+
+/** 15 digits hide the rounding of a decimal fraction: 0.07 * 100 is 7. */
+const exact = (value: number) => String(Number(value.toPrecision(15)));
+
+/** A percent cell is stored as a ratio: `75` or `75%` as `0.75`. */
+export function percentRatio(text: string) {
+  const value = text.trim().replace(/\s*%$/, "");
+  return numberPattern.test(value) ? exact(Number(value) / 100) : text;
+}
+
+/** A stored ratio in whole percent, as it is read and typed. */
+export function wholePercent(ratio: string) {
+  const value = ratio.trim();
+  return numberPattern.test(value) ? exact(Number(value) * 100) : ratio;
+}
+
+/** Gives a column another type. A number keeps the value it shows. */
+export function setColumnType(
+  table: ManualSourceConfig,
+  index: number,
+  type: ManualColumn["type"],
+): ManualSourceConfig {
+  const column = table.columns[index];
+  if (!column || column.type === type) return table;
+  const convert =
+    type === "percent"
+      ? percentRatio
+      : column.type === "percent"
+        ? wholePercent
+        : undefined;
+  return {
+    ...table,
+    columns: table.columns.map((item, position) =>
+      position === index ? { ...item, type } : item,
+    ),
+    rows: convert
+      ? table.rows.map((row) => {
+          const value = row.values[column.key];
+          return value === undefined
+            ? row
+            : {
+                ...row,
+                values: { ...row.values, [column.key]: convert(value) },
+              };
+        })
+      : table.rows,
+  };
+}
+
 /** Whether the Server would refuse this value in a column of this type. */
 export function isInvalidCell(value: string, type: ManualColumn["type"]) {
   const text = value.trim();
@@ -106,7 +156,7 @@ export function isInvalidCell(value: string, type: ManualColumn["type"]) {
     case "number":
     case "percent":
     case "currency":
-      return !/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text);
+      return !numberPattern.test(text);
     case "integer":
       return !/^[+-]?\d{1,18}$/.test(text);
     case "boolean":
@@ -188,9 +238,10 @@ function copiedValue(text: string, column: ManualColumn, locale: string) {
   switch (column.type) {
     case "number":
     case "integer":
-    case "percent":
     case "currency":
       return value.replace(/[\p{Sc}%\s]/gu, "");
+    case "percent":
+      return percentRatio(value);
     case "boolean":
       return value.toLowerCase();
     case "date":
