@@ -16,7 +16,7 @@ import (
 func cleanOrganizationName(name string, max int) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || len(name) > max {
-		return "", fmt.Errorf("name must be between 1 and %d characters", max)
+		return "", invalidf("name must be between 1 and %d characters", max)
 	}
 	return name, nil
 }
@@ -62,7 +62,7 @@ func (s *Service) CreateFolder(ctx context.Context, userID uuid.UUID, parentID *
 		return ContentFolder{}, err
 	}
 	if len(strings.TrimSpace(description)) > 500 {
-		return ContentFolder{}, errors.New("description must be 500 characters or fewer")
+		return ContentFolder{}, invalid("description must be 500 characters or fewer")
 	}
 	id := uuid.New()
 	var v ContentFolder
@@ -77,13 +77,13 @@ func (s *Service) UpdateFolder(ctx context.Context, id uuid.UUID, parentID *uuid
 	}
 	if parentID != nil {
 		if *parentID == id {
-			return ContentFolder{}, errors.New("a folder cannot contain itself")
+			return ContentFolder{}, invalid("a folder cannot contain itself")
 		}
 		var cycle bool
 		err = s.db.QueryRow(ctx, `WITH RECURSIVE parents AS (SELECT id,parent_id FROM content_folders WHERE id=$1 UNION ALL SELECT f.id,f.parent_id FROM content_folders f JOIN parents p ON f.id=p.parent_id) SELECT EXISTS(SELECT 1 FROM parents WHERE id=$2)`, parentID, id).Scan(&cycle)
 		if err != nil || cycle {
 			if cycle {
-				return ContentFolder{}, errors.New("a folder cannot be moved inside itself")
+				return ContentFolder{}, invalid("a folder cannot be moved inside itself")
 			}
 			return ContentFolder{}, err
 		}
@@ -154,7 +154,7 @@ func (s *Service) CreateCollection(ctx context.Context, userID uuid.UUID, name, 
 		return ContentCollection{}, err
 	}
 	if len(strings.TrimSpace(description)) > 500 {
-		return ContentCollection{}, errors.New("description must be 500 characters or fewer")
+		return ContentCollection{}, invalid("description must be 500 characters or fewer")
 	}
 	id := uuid.New()
 	var v ContentCollection
@@ -168,7 +168,7 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, name, desc
 		return ContentCollection{}, err
 	}
 	if len(strings.TrimSpace(description)) > 500 {
-		return ContentCollection{}, errors.New("description must be 500 characters or fewer")
+		return ContentCollection{}, invalid("description must be 500 characters or fewer")
 	}
 	var v ContentCollection
 	err = s.db.QueryRow(ctx, `UPDATE content_collections SET name=$2,description=$3,updated_at=now() WHERE id=$1 RETURNING id,name,description,(SELECT count(*) FROM content_collection_assets ca JOIN assets a ON a.id=ca.asset_id WHERE ca.collection_id=$1 AND a.deleted_at IS NULL AND a.archived_at IS NULL AND (a.expires_at IS NULL OR a.expires_at>now())),created_at,updated_at`, id, name, strings.TrimSpace(description)).Scan(&v.ID, &v.Name, &v.Description, &v.AssetCount, &v.CreatedAt, &v.UpdatedAt)
@@ -229,7 +229,7 @@ func (s *Service) CreateTag(ctx context.Context, userID uuid.UUID, name, color s
 		color = "#64748b"
 	}
 	if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(color) {
-		return ContentTag{}, errors.New("color must be a six-digit hexadecimal color")
+		return ContentTag{}, invalid("color must be a six-digit hexadecimal color")
 	}
 	id := ids.New(ctx)
 	var v ContentTag
@@ -249,7 +249,7 @@ func (s *Service) UpdateTag(ctx context.Context, view View, id uuid.UUID, name, 
 		color = "#64748b"
 	}
 	if !regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`).MatchString(color) {
-		return ContentTag{}, errors.New("color must be a six-digit hexadecimal color")
+		return ContentTag{}, invalid("color must be a six-digit hexadecimal color")
 	}
 	var v ContentTag
 	args := []any{id, name, color}
@@ -294,12 +294,12 @@ func (s *Service) DeleteTag(ctx context.Context, id uuid.UUID) error {
 // failure leaves every asset untouched.
 func (s *Service) BulkOrganize(ctx context.Context, userID uuid.UUID, in BulkOrganizeInput) error {
 	if len(in.AssetIDs) == 0 || len(in.AssetIDs) > 250 {
-		return errors.New("assetIds must contain between 1 and 250 unique assets")
+		return invalid("assetIds must contain between 1 and 250 unique assets")
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, id := range in.AssetIDs {
 		if seen[id] {
-			return errors.New("assetIds must not contain duplicates")
+			return invalid("assetIds must not contain duplicates")
 		}
 		seen[id] = true
 	}

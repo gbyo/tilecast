@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -23,7 +22,7 @@ type preparedAppRecipe struct {
 
 func (s *Service) prepareAppRecipe(ctx context.Context, definition contentdefs.WidgetDefinition, raw json.RawMessage, sourceID uuid.UUID) (preparedAppRecipe, error) {
 	if definition.Recipe == nil {
-		return preparedAppRecipe{}, errors.New("Widget is not an App recipe")
+		return preparedAppRecipe{}, invalid("Widget is not an App recipe")
 	}
 	authorValue, err := (definitionConfigNormalizer{service: s, schema: definition.ConfigurationSchema}).Normalize(ctx, raw)
 	if err != nil {
@@ -79,7 +78,7 @@ func resolveAppRecipeTemplate(value any, configuration map[string]any) (any, err
 		if key, ok := typed["$config"].(string); ok {
 			resolved, exists := configuration[key]
 			if !exists {
-				return nil, fmt.Errorf("recipe references missing configuration %q", key)
+				return nil, invalidf("recipe references missing configuration %q", key)
 			}
 			return resolved, nil
 		}
@@ -154,7 +153,7 @@ func (s *Service) insertManagedAppSource(ctx context.Context, tx pgx.Tx, id, org
 
 func (s *Service) updateAppRecipeWidget(ctx context.Context, id, user uuid.UUID, input WidgetInput, definition contentdefs.WidgetDefinition, existing Widget) (Asset, error) {
 	if existing.ManagedDataSourceID == nil {
-		return Asset{}, errors.New("App is missing its managed Data Source")
+		return Asset{}, invalid("App is missing its managed Data Source")
 	}
 	prepared, err := s.prepareAppRecipe(ctx, definition, input.Configuration, *existing.ManagedDataSourceID)
 	if err != nil {
@@ -178,7 +177,7 @@ func (s *Service) updateAppRecipeWidget(ctx context.Context, id, user uuid.UUID,
 		if updateErr != nil {
 			return Asset{}, updateErr
 		}
-		return Asset{}, errors.New("managed Data Source is unavailable")
+		return Asset{}, invalid("managed Data Source is unavailable")
 	}
 	if _, err = tx.Exec(ctx, `INSERT INTO data_source_refresh_states(data_source_id,next_refresh_at) VALUES($1,now()) ON CONFLICT(data_source_id) DO UPDATE SET next_refresh_at=now(),error_code=NULL,locked_at=NULL,locked_by=NULL,updated_at=now()`, *existing.ManagedDataSourceID); err != nil {
 		return Asset{}, err

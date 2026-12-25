@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"net"
 	"net/http"
 	"time"
@@ -36,20 +35,20 @@ func resolveCanvaShortLink(ctx context.Context, raw string, client *http.Client)
 	for redirects := 0; redirects <= canvaMaximumRedirects; redirects++ {
 		u, err := contentdefs.CanvaURL(raw)
 		if err != nil {
-			return "", err
+			return "", asInvalid(err)
 		}
 		if u.Host == "www.canva.com" {
 			return u.String(), nil
 		}
 		if seen[u.String()] || redirects == canvaMaximumRedirects {
-			return "", errors.New("Canva short link has too many redirects; copy its public embed link instead")
+			return "", invalid("Canva short link has too many redirects; copy its public embed link instead")
 		}
 		seen[u.String()] = true
 		// The request authority is fixed independently of the submitted URL.
 		// Only the validated short-link path and query are caller-controlled.
 		request, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://canva.link/", nil)
 		if err != nil {
-			return "", errors.New("Canva short link is invalid; copy the link again")
+			return "", invalid("Canva short link is invalid; copy the link again")
 		}
 		request.URL.Path = u.Path
 		request.URL.RawQuery = u.RawQuery
@@ -57,19 +56,19 @@ func resolveCanvaShortLink(ctx context.Context, raw string, client *http.Client)
 		request.Header.Set("User-Agent", "Tilecast-Canva-Link/1")
 		response, err := client.Do(request)
 		if err != nil {
-			return "", errors.New("Canva short link could not be resolved; try again or paste the public embed link")
+			return "", invalid("Canva short link could not be resolved; try again or paste the public embed link")
 		}
 		response.Body.Close() // Only Location is needed. Never read or scrape HTML.
 		if response.StatusCode != 301 && response.StatusCode != 302 && response.StatusCode != 303 && response.StatusCode != 307 && response.StatusCode != 308 {
-			return "", errors.New("Canva short link is unavailable or is not a design link; obtain a public embed link from Canva")
+			return "", invalid("Canva short link is unavailable or is not a design link; obtain a public embed link from Canva")
 		}
 		next, err := response.Location()
 		if err != nil {
-			return "", errors.New("Canva short link has no valid destination; obtain a new public embed link")
+			return "", invalid("Canva short link has no valid destination; obtain a new public embed link")
 		}
 		raw = next.String()
 	}
-	return "", errors.New("Canva short link could not be resolved")
+	return "", invalid("Canva short link could not be resolved")
 }
 
 func canvaLinkClient() *http.Client {

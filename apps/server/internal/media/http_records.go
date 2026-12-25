@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/url"
 	"strconv"
@@ -51,16 +50,16 @@ func buildHTTPRecordsURL(spec contentdefs.FetchSpec, configuration map[string]an
 	for _, key := range spec.FetchPlaceholders() {
 		raw, present := configuration[key]
 		if !present {
-			return "", fmt.Errorf("%s is required", key)
+			return "", invalidf("%s is required", key)
 		}
 		value := strings.TrimSpace(manualObjectValueString(raw))
 		if value == "" {
-			return "", fmt.Errorf("%s is required", key)
+			return "", invalidf("%s is required", key)
 		}
 		result = strings.ReplaceAll(result, "{"+key+"}", escapeFetchValue(value))
 	}
 	if strings.ContainsAny(result, "{}") {
-		return "", errors.New("data source address is incomplete")
+		return "", invalid("data source address is incomplete")
 	}
 	return result, nil
 }
@@ -150,19 +149,19 @@ func httpRecordsRefreshSeconds(spec contentdefs.FetchSpec) int {
 func httpRecordsFromJSON(body []byte, spec contentdefs.FetchSpec, limit int) ([]map[string]string, error) {
 	var document any
 	if err := json.Unmarshal(body, &document); err != nil {
-		return nil, errors.New("source response is not valid JSON")
+		return nil, invalid("source response is not valid JSON")
 	}
 	node := document
 	if spec.RecordsPath != "" {
 		resolved, ok := jsonPathValue(document, spec.RecordsPath)
 		if !ok {
-			return nil, fmt.Errorf("source response has no %s array", spec.RecordsPath)
+			return nil, invalidf("source response has no %s array", spec.RecordsPath)
 		}
 		node = resolved
 	}
 	items, ok := node.([]any)
 	if !ok {
-		return nil, errors.New("source response does not contain a list of records")
+		return nil, invalid("source response does not contain a list of records")
 	}
 	rows := make([]map[string]string, 0, limit)
 	for _, item := range items {
@@ -214,7 +213,7 @@ func httpRecordsFromCSV(body []byte, spec contentdefs.FetchSpec, limit int) ([]m
 	reader.FieldsPerRecord = -1
 	header, err := reader.Read()
 	if err != nil {
-		return nil, errors.New("source response has no CSV header row")
+		return nil, invalid("source response has no CSV header row")
 	}
 	columns := make(map[string]int, len(header))
 	for index, name := range header {
@@ -230,7 +229,7 @@ func httpRecordsFromCSV(body []byte, spec contentdefs.FetchSpec, limit int) ([]m
 		if readErr != nil {
 			// A partial prefix would publish as a complete refresh, so a malformed
 			// body fails the whole read.
-			return nil, errors.New("source response is not valid CSV")
+			return nil, invalid("source response is not valid CSV")
 		}
 		row := make(map[string]string, len(spec.Mapping))
 		for key, column := range spec.Mapping {
@@ -250,7 +249,7 @@ func httpRecordsFromCSV(body []byte, spec contentdefs.FetchSpec, limit int) ([]m
 func (s *Service) HTTPRecordsPreview(ctx context.Context, provider string, raw json.RawMessage, previewDates ...string) (TypedDatasetPayload, error) {
 	definition, ok := s.httpRecordsSpec(provider)
 	if !ok {
-		return TypedDatasetPayload{}, errors.New("data source provider does not fetch records")
+		return TypedDatasetPayload{}, invalid("data source provider does not fetch records")
 	}
 	normalizer, err := s.dataSourceProvider(provider)
 	if err != nil {

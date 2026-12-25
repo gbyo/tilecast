@@ -2,7 +2,6 @@ package media
 
 import (
 	"context"
-	"errors"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -30,7 +29,7 @@ func (s *Service) recordWidgetFontsInTx(ctx context.Context, tx pgx.Tx, widgetID
 			return err
 		}
 		if !exists {
-			return &ConfigurationError{Err: errors.New("the chosen font was removed from the font library")}
+			return invalid("the chosen font was removed from the font library")
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO widget_font_references(widget_id,font_id) VALUES($1,$2) ON CONFLICT DO NOTHING`, widgetID, fontID); err != nil {
 			return err

@@ -591,7 +591,7 @@ func TestFeedIsAnOrdinaryDataSourceWithContentHealth(t *testing.T) {
 		}
 		// A generic delete would leave a dataset that no later publication
 		// could bring back, so it is refused.
-		var refused *media.ConfigurationError
+		var refused *media.ValidationError
 		if err := e.media.DeleteDataSource(e.ctx, first.Dataset, e.userID); !errors.As(err, &refused) {
 			t.Fatalf("generic delete of a feed Data Source = %v", err)
 		}

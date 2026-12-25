@@ -153,9 +153,9 @@ func TestComponentConfigNormalizerAcceptsRetainedLegacyKeys(t *testing.T) {
 
 func TestComponentConfigErrorsAreTyped(t *testing.T) {
 	_, err := normalizeComponent(t, "text", `{"body":"Hi","script":"x"}`)
-	var configuration *ConfigurationError
+	var configuration *ValidationError
 	if !errors.As(err, &configuration) {
-		t.Fatalf("error %T is not a ConfigurationError", err)
+		t.Fatalf("error %T is not a ValidationError", err)
 	}
 }
 

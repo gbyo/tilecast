@@ -3,7 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -36,10 +35,10 @@ func (manualSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (a
 		return nil, err
 	}
 	if len(c.Columns) < 1 || len(c.Columns) > 12 {
-		return nil, errors.New("manual data must define between 1 and 12 columns")
+		return nil, invalid("manual data must define between 1 and 12 columns")
 	}
 	if len(c.Rows) > 200 {
-		return nil, errors.New("manual data is limited to 200 rows")
+		return nil, invalid("manual data is limited to 200 rows")
 	}
 	columns := map[string]ManualColumn{}
 	for index := range c.Columns {
@@ -49,15 +48,15 @@ func (manualSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (a
 		column.Type = strings.ToLower(strings.TrimSpace(column.Type))
 		column.Currency = strings.ToUpper(strings.TrimSpace(column.Currency))
 		if column.Key == "" || column.Label == "" || !typedFieldTypes[column.Type] {
-			return nil, errors.New("manual data column is invalid")
+			return nil, invalid("manual data column is invalid")
 		}
 		if _, exists := columns[column.Key]; exists {
-			return nil, errors.New("manual data column keys must be unique")
+			return nil, invalid("manual data column keys must be unique")
 		}
 		if column.Type == "currency" {
 			currency, err := currencydata.ParseISO(column.Currency)
 			if column.Currency != "" && (err != nil || currency == currencydata.XXX) {
-				return nil, errors.New("currency columns require a recognized ISO 4217 currency code")
+				return nil, invalid("currency columns require a recognized ISO 4217 currency code")
 			}
 		}
 		columns[column.Key] = *column
@@ -70,18 +69,18 @@ func (manualSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (a
 			row.ID = uuid.NewString()
 		}
 		if _, err := uuid.Parse(row.ID); err != nil || seenRows[row.ID] {
-			return nil, errors.New("manual data row IDs must be unique UUIDs")
+			return nil, invalid("manual data row IDs must be unique UUIDs")
 		}
 		seenRows[row.ID] = true
 		normalized := map[string]string{}
 		for key, value := range row.Values {
 			column, ok := columns[key]
 			if !ok {
-				return nil, fmt.Errorf("manual data row references unknown column %q", key)
+				return nil, invalidf("manual data row references unknown column %q", key)
 			}
 			clean, err := normalizeTypedValue(value, column)
 			if err != nil {
-				return nil, fmt.Errorf("manual data row %d column %s: %w", index+1, column.Label, err)
+				return nil, invalidf("manual data row %d column %s: %w", index+1, column.Label, err)
 			}
 			normalized[key] = clean
 		}
@@ -96,7 +95,7 @@ func (manualSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (a
 			}
 		}
 		if !dateColumn {
-			return nil, errors.New("date-aware manual data requires a date or datetime column")
+			return nil, invalid("date-aware manual data requires a date or datetime column")
 		}
 		if err := normalizeDateSelection(&c.DateSelection); err != nil {
 			return nil, err
@@ -128,31 +127,31 @@ func normalizeTypedValue(value string, column ManualColumn) (string, error) {
 	case "number", "percent", "currency":
 		number, err := strconv.ParseFloat(value, 64)
 		if err != nil || math.IsNaN(number) || math.IsInf(number, 0) {
-			return "", errors.New("value must be a finite number")
+			return "", invalid("value must be a finite number")
 		}
 		return strconv.FormatFloat(number, 'f', -1, 64), nil
 	case "integer":
 		number, err := strconv.ParseInt(value, 10, 64)
 		if err != nil {
-			return "", errors.New("value must be an integer")
+			return "", invalid("value must be an integer")
 		}
 		return strconv.FormatInt(number, 10), nil
 	case "boolean":
 		parsed, err := strconv.ParseBool(strings.ToLower(value))
 		if err != nil {
-			return "", errors.New("value must be true or false")
+			return "", invalid("value must be true or false")
 		}
 		return strconv.FormatBool(parsed), nil
 	case "date":
 		if _, err := time.Parse("2006-01-02", value); err != nil {
-			return "", errors.New("value must use YYYY-MM-DD")
+			return "", invalid("value must use YYYY-MM-DD")
 		}
 	case "datetime":
 		parsed, err := time.Parse(time.RFC3339, value)
 		if err != nil {
 			local, localErr := time.Parse("2006-01-02T15:04", value)
 			if localErr != nil {
-				return "", errors.New("value must use RFC 3339 or YYYY-MM-DDTHH:MM")
+				return "", invalid("value must use RFC 3339 or YYYY-MM-DDTHH:MM")
 			}
 			parsed = local.UTC()
 		}
@@ -160,7 +159,7 @@ func normalizeTypedValue(value string, column ManualColumn) (string, error) {
 	case "url":
 		parsed, err := url.Parse(value)
 		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-			return "", errors.New("value must be a credential-free HTTPS URL")
+			return "", invalid("value must be a credential-free HTTPS URL")
 		}
 	}
 	return value, nil
@@ -174,7 +173,7 @@ func normalizeDateSelection(selection *DateSelection) error {
 		selection.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(selection.Timezone); err != nil {
-		return errors.New("date selection timezone is invalid")
+		return invalid("date selection timezone is invalid")
 	}
 	if selection.Mode == "" {
 		selection.Mode = "today"
@@ -185,14 +184,14 @@ func normalizeDateSelection(selection *DateSelection) error {
 	validModes := map[string]bool{"today": true, "tomorrow": true, "next_available": true, "current_week": true, "custom_range": true}
 	validNoMatch := map[string]bool{"fallback_text": true, "next_available": true, "empty": true, "hide": true, "last_known_good": true}
 	if !validModes[selection.Mode] || !validNoMatch[selection.NoMatchBehavior] {
-		return errors.New("date selection policy is invalid")
+		return invalid("date selection policy is invalid")
 	}
 	selection.FallbackText = sanitizeCalendarText(selection.FallbackText, 240)
 	if selection.NoMatchBehavior == "fallback_text" && selection.FallbackText == "" {
-		return errors.New("date selection fallback text is required")
+		return invalid("date selection fallback text is required")
 	}
 	if selection.Mode == "custom_range" && (!validISODate(selection.CustomStartDate) || !validISODate(selection.CustomEndDate) || selection.CustomEndDate < selection.CustomStartDate) {
-		return errors.New("date selection custom range is invalid")
+		return invalid("date selection custom range is invalid")
 	}
 	return nil
 }
@@ -222,38 +221,38 @@ func (weatherSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (
 	c.Latitude = math.Round(c.Latitude*10000) / 10000
 	c.Longitude = math.Round(c.Longitude*10000) / 10000
 	if c.LocationLabel == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180 {
-		return nil, errors.New("weather location is invalid")
+		return nil, invalid("weather location is invalid")
 	}
 	c.Timezone = weatherTimezone(c.Timezone)
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
-		return nil, errors.New("weather timezone is invalid")
+		return nil, invalid("weather timezone is invalid")
 	}
 	if c.Units == "" {
 		c.Units = "metric"
 	}
 	if c.Units != "metric" && c.Units != "imperial" {
-		return nil, errors.New("weather units are invalid")
+		return nil, invalid("weather units are invalid")
 	}
 	if c.ForecastDays == 0 {
 		c.ForecastDays = 5
 	}
 	if c.ForecastDays < 1 || c.ForecastDays > 7 {
-		return nil, errors.New("weather forecast days must be between 1 and 7")
+		return nil, invalid("weather forecast days must be between 1 and 7")
 	}
 	if c.RefreshIntervalSeconds == 0 {
 		c.RefreshIntervalSeconds = 1800
 	}
 	if c.RefreshIntervalSeconds < 300 || c.RefreshIntervalSeconds > 21600 {
-		return nil, errors.New("weather refresh interval must be between 300 and 21600 seconds")
+		return nil, invalid("weather refresh interval must be between 300 and 21600 seconds")
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 24
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 168 {
-		return nil, errors.New("weather staleness limit must be between 1 and 168 hours")
+		return nil, invalid("weather staleness limit must be between 1 and 168 hours")
 	}
 	if !validWeatherContact(c.Contact) {
-		return nil, errors.New("weather contact must be an email address or HTTPS URL")
+		return nil, invalid("weather contact must be an email address or HTTPS URL")
 	}
 	return c, nil
 }
@@ -305,7 +304,7 @@ func (s *Service) refreshWeather(ctx context.Context, id uuid.UUID, c WeatherSou
 	response, err := s.sourceHTTPClient().Do(request)
 	diagnostics := DataSourceDiagnostics{DataSourceID: id, ParseStatus: "failed"}
 	if err != nil {
-		return TypedRecordData{}, diagnostics, "", nil, false, err
+		return TypedRecordData{}, diagnostics, "", nil, false, unreachable(err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusNotModified {
@@ -316,15 +315,15 @@ func (s *Service) refreshWeather(ctx context.Context, id uuid.UUID, c WeatherSou
 	category := fmt.Sprintf("http_%d", response.StatusCode)
 	diagnostics.HTTPResultCategory = &category
 	if response.StatusCode != http.StatusOK {
-		return TypedRecordData{}, diagnostics, "", nil, false, errors.New("weather service returned an unsuccessful status")
+		return TypedRecordData{}, diagnostics, "", nil, false, invalid("weather service returned an unsuccessful status")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, s.cfg.SourceFetch.MaximumBytes+1))
 	if err != nil || int64(len(body)) > s.cfg.SourceFetch.MaximumBytes {
-		return TypedRecordData{}, diagnostics, "", nil, false, errors.New("weather response could not be read")
+		return TypedRecordData{}, diagnostics, "", nil, false, invalid("weather response could not be read")
 	}
 	var forecast metForecast
 	if err = json.Unmarshal(body, &forecast); err != nil {
-		return TypedRecordData{}, diagnostics, "", nil, false, errors.New("weather response is invalid")
+		return TypedRecordData{}, diagnostics, "", nil, false, invalid("weather response is invalid")
 	}
 	data, err := normalizeWeatherForecast(forecast, c)
 	if err != nil {
@@ -370,7 +369,7 @@ func parseHTTPExpiry(header http.Header) *time.Time {
 
 func normalizeWeatherForecast(forecast metForecast, c WeatherSourceConfig) (TypedRecordData, error) {
 	if len(forecast.Properties.Timeseries) == 0 {
-		return TypedRecordData{}, errors.New("weather response contains no forecast")
+		return TypedRecordData{}, invalid("weather response contains no forecast")
 	}
 	location, _ := time.LoadLocation(c.Timezone)
 	unitTemperature, unitWind, unitPrecipitation := "°C", "m/s", "mm"

@@ -7,7 +7,6 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -34,49 +33,49 @@ func (p transitSourceProvider) Normalize(ctx context.Context, raw json.RawMessag
 	for _, candidate := range []*string{&c.StaticURL, &c.TripUpdatesURL} {
 		*candidate = strings.TrimSpace(*candidate)
 		if _, err := p.service.validateSourceURL(ctx, *candidate); err != nil {
-			return nil, errors.New("transit feed URL is invalid")
+			return nil, invalid("transit feed URL is invalid")
 		}
 	}
 	c.ServiceAlertsURL = strings.TrimSpace(c.ServiceAlertsURL)
 	if c.ServiceAlertsURL != "" {
 		if _, err := p.service.validateSourceURL(ctx, c.ServiceAlertsURL); err != nil {
-			return nil, errors.New("transit alerts URL is invalid")
+			return nil, invalid("transit alerts URL is invalid")
 		}
 	}
 	c.StopIDs = normalizeStringList(c.StopIDs, 20, 80)
 	c.RouteIDs = normalizeStringList(c.RouteIDs, 50, 80)
 	if len(c.StopIDs) < 1 {
-		return nil, errors.New("transit requires one to twenty stop IDs")
+		return nil, invalid("transit requires one to twenty stop IDs")
 	}
 	if c.Timezone == "" {
 		c.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
-		return nil, errors.New("transit timezone is invalid")
+		return nil, invalid("transit timezone is invalid")
 	}
 	if c.MaximumDepartures == 0 {
 		c.MaximumDepartures = 40
 	}
 	if c.MaximumDepartures < 1 || c.MaximumDepartures > 200 {
-		return nil, errors.New("transit maximum departures is invalid")
+		return nil, invalid("transit maximum departures is invalid")
 	}
 	if c.RealtimeRefreshSeconds == 0 {
 		c.RealtimeRefreshSeconds = 60
 	}
 	if c.RealtimeRefreshSeconds < 30 || c.RealtimeRefreshSeconds > 300 {
-		return nil, errors.New("transit realtime refresh must be between 30 and 300 seconds")
+		return nil, invalid("transit realtime refresh must be between 30 and 300 seconds")
 	}
 	if c.StaticRefreshHours == 0 {
 		c.StaticRefreshHours = 24
 	}
 	if c.StaticRefreshHours < 6 || c.StaticRefreshHours > 168 {
-		return nil, errors.New("transit static refresh must be between 6 and 168 hours")
+		return nil, invalid("transit static refresh must be between 6 and 168 hours")
 	}
 	if c.StalenessLimitMinutes == 0 {
 		c.StalenessLimitMinutes = 30
 	}
 	if c.StalenessLimitMinutes < 2 || c.StalenessLimitMinutes > 1440 {
-		return nil, errors.New("transit staleness limit is invalid")
+		return nil, invalid("transit staleness limit is invalid")
 	}
 	return c, nil
 }
@@ -90,20 +89,20 @@ func (p capAlertsSourceProvider) Normalize(ctx context.Context, raw json.RawMess
 	}
 	c.URL = strings.TrimSpace(c.URL)
 	if _, err := p.service.validateSourceURL(ctx, c.URL); err != nil {
-		return nil, errors.New("CAP alerts URL is invalid")
+		return nil, invalid("CAP alerts URL is invalid")
 	}
 	if c.FeedMode == "" {
 		c.FeedMode = "auto"
 	}
 	if c.FeedMode != "auto" && c.FeedMode != "cap" && c.FeedMode != "index" {
-		return nil, errors.New("CAP feed mode is invalid")
+		return nil, invalid("CAP feed mode is invalid")
 	}
 	c.PreferredLanguage = sanitizeCalendarText(c.PreferredLanguage, 35)
 	if c.MinimumSeverity == "" {
 		c.MinimumSeverity = "minor"
 	}
 	if severityRank(c.MinimumSeverity) < 0 {
-		return nil, errors.New("CAP minimum severity is invalid")
+		return nil, invalid("CAP minimum severity is invalid")
 	}
 	c.IncludeAreaKeywords = normalizeStringList(c.IncludeAreaKeywords, 20, 80)
 	c.ExcludeAreaKeywords = normalizeStringList(c.ExcludeAreaKeywords, 20, 80)
@@ -111,19 +110,19 @@ func (p capAlertsSourceProvider) Normalize(ctx context.Context, raw json.RawMess
 		c.MaximumAlerts = 50
 	}
 	if c.MaximumAlerts < 1 || c.MaximumAlerts > 200 {
-		return nil, errors.New("CAP maximum alerts is invalid")
+		return nil, invalid("CAP maximum alerts is invalid")
 	}
 	if c.RefreshIntervalSeconds == 0 {
 		c.RefreshIntervalSeconds = 300
 	}
 	if c.RefreshIntervalSeconds < 60 || c.RefreshIntervalSeconds > 21600 {
-		return nil, errors.New("CAP refresh interval is invalid")
+		return nil, invalid("CAP refresh interval is invalid")
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 24
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 168 {
-		return nil, errors.New("CAP staleness limit is invalid")
+		return nil, invalid("CAP staleness limit is invalid")
 	}
 	return c, nil
 }
@@ -137,7 +136,7 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 	}
 	c.LocationLabel = sanitizeCalendarText(c.LocationLabel, 120)
 	if c.LocationLabel == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180 {
-		return nil, errors.New("air quality location is invalid")
+		return nil, invalid("air quality location is invalid")
 	}
 	c.Latitude = float64(int(c.Latitude*10000+.5)) / 10000
 	c.Longitude = float64(int(c.Longitude*10000+.5)) / 10000
@@ -145,13 +144,13 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 		c.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
-		return nil, errors.New("air quality timezone is invalid")
+		return nil, invalid("air quality timezone is invalid")
 	}
 	if c.AQIStandard == "" {
-		return nil, errors.New("air quality index standard must be selected")
+		return nil, invalid("air quality index standard must be selected")
 	}
 	if c.AQIStandard != "us" && c.AQIStandard != "european" {
-		return nil, errors.New("air quality index standard is invalid")
+		return nil, invalid("air quality index standard is invalid")
 	}
 	allowed := map[string]bool{"pm2_5": true, "pm10": true, "ozone": true, "nitrogen_dioxide": true, "alder_pollen": true, "birch_pollen": true, "grass_pollen": true, "mugwort_pollen": true, "olive_pollen": true, "ragweed_pollen": true}
 	c.Pollutants = normalizeStringList(c.Pollutants, 10, 40)
@@ -160,33 +159,33 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 	}
 	for _, pollutant := range c.Pollutants {
 		if !allowed[pollutant] {
-			return nil, errors.New("air quality pollutant is invalid")
+			return nil, invalid("air quality pollutant is invalid")
 		}
 	}
 	if c.ForecastHours == 0 {
 		c.ForecastHours = 48
 	}
 	if c.ForecastHours < 1 || c.ForecastHours > 168 {
-		return nil, errors.New("air quality forecast hours is invalid")
+		return nil, invalid("air quality forecast hours is invalid")
 	}
 	if c.RefreshIntervalSeconds == 0 {
 		c.RefreshIntervalSeconds = 3600
 	}
 	if c.RefreshIntervalSeconds < 900 || c.RefreshIntervalSeconds > 21600 {
-		return nil, errors.New("air quality refresh interval is invalid")
+		return nil, invalid("air quality refresh interval is invalid")
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 24
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 168 {
-		return nil, errors.New("air quality staleness limit is invalid")
+		return nil, invalid("air quality staleness limit is invalid")
 	}
 	base, err := url.Parse(strings.TrimSpace(p.service.cfg.AirQualityBaseURL))
 	if err != nil || base.Scheme == "" || base.Host == "" {
-		return nil, errors.New("installation air quality endpoint is invalid")
+		return nil, invalid("installation air quality endpoint is invalid")
 	}
 	if strings.EqualFold(base.Hostname(), "air-quality-api.open-meteo.com") && !c.NonCommercialAccepted {
-		return nil, errors.New("hosted Open-Meteo use requires noncommercial acknowledgement")
+		return nil, invalid("hosted Open-Meteo use requires noncommercial acknowledgement")
 	}
 	return c, nil
 }
@@ -247,7 +246,7 @@ func (s *Service) refreshTransit(ctx context.Context, id uuid.UUID, c TransitSou
 	var updates gtfs.FeedMessage
 	if err = proto.Unmarshal(realtimeBody, &updates); err != nil {
 		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, errors.New("GTFS Realtime trip updates are malformed")
+		return TypedDatasetPayload{}, diagnostics, invalid("GTFS Realtime trip updates are malformed")
 	}
 	departures := normalizeTransitDepartures(updates.GetEntity(), static, c, now)
 	if len(previewDates) > 0 && previewDates[0] != "" {
@@ -301,7 +300,7 @@ func (s *Service) RefreshTransitPreview(ctx context.Context, c TransitSourceConf
 func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 	reader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil || len(reader.File) > 200 {
-		return gtfsStaticData{}, errors.New("GTFS Static archive is invalid")
+		return gtfsStaticData{}, invalid("GTFS Static archive is invalid")
 	}
 	result := gtfsStaticData{Stops: map[string]map[string]string{}, Routes: map[string]map[string]string{}, Trips: map[string]map[string]string{}, StopTimes: map[string]map[string]map[string]string{}}
 	for _, file := range reader.File {
@@ -311,12 +310,12 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		}
 		stream, openErr := file.Open()
 		if openErr != nil {
-			return result, openErr
+			return result, asInvalid(openErr)
 		}
 		rows, readErr := csv.NewReader(io.LimitReader(stream, 16<<20)).ReadAll()
 		stream.Close()
 		if readErr != nil || len(rows) < 1 || len(rows) > 500000 {
-			return result, errors.New("GTFS Static table is invalid")
+			return result, invalid("GTFS Static table is invalid")
 		}
 		header := map[string]int{}
 		for index, value := range rows[0] {
@@ -349,7 +348,7 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		}
 	}
 	if len(result.Stops) == 0 || len(result.Trips) == 0 {
-		return result, errors.New("GTFS Static archive is missing required tables")
+		return result, invalid("GTFS Static archive is missing required tables")
 	}
 	return result, nil
 }
@@ -605,16 +604,16 @@ func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfi
 	category := "network_error"
 	diagnostics := DataSourceDiagnostics{ParseStatus: "fetch_failed", HTTPResultCategory: &category}
 	if err != nil {
-		return TypedDatasetPayload{}, diagnostics, err
+		return TypedDatasetPayload{}, diagnostics, unreachable(err)
 	}
 	defer response.Body.Close()
 	category = fmt.Sprintf("http_%d", response.StatusCode)
 	if response.StatusCode != http.StatusOK {
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality service returned an unsuccessful status")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality service returned an unsuccessful status")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, s.cfg.SourceFetch.MaximumBytes+1))
 	if err != nil || int64(len(body)) > s.cfg.SourceFetch.MaximumBytes {
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality response is too large")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality response is too large")
 	}
 	var payload struct {
 		Current      map[string]any    `json:"current"`
@@ -624,7 +623,7 @@ func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfi
 	}
 	if json.Unmarshal(body, &payload) != nil {
 		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality response is invalid")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality response is invalid")
 	}
 	current := map[string]string{"location": c.LocationLabel}
 	units := map[string]string{}
@@ -709,12 +708,12 @@ func (s *Service) fetchLiveSource(ctx context.Context, rawURL, accept string) ([
 	request.Header.Set("User-Agent", "Tilecast-Source-Refresh/1")
 	response, err := s.sourceHTTPClient().Do(request)
 	if err != nil {
-		return nil, "network_error", err
+		return nil, "network_error", unreachable(err)
 	}
 	defer response.Body.Close()
 	category := fmt.Sprintf("http_%d", response.StatusCode)
 	if response.StatusCode != http.StatusOK {
-		return nil, category, errors.New("source returned an unsuccessful status")
+		return nil, category, invalid("source returned an unsuccessful status")
 	}
 	limit := s.cfg.SourceFetch.MaximumBytes
 	if strings.Contains(accept, "zip") && limit < 32<<20 {
@@ -722,7 +721,7 @@ func (s *Service) fetchLiveSource(ctx context.Context, rawURL, accept string) ([
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil || int64(len(body)) > limit {
-		return nil, category, errors.New("source response is too large")
+		return nil, category, invalid("source response is too large")
 	}
 	return body, category, nil
 }
