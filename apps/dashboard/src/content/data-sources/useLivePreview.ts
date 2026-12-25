@@ -65,7 +65,23 @@ export function useLivePreview<Result>({
   };
 }
 
-/** Whether an address is complete enough to be worth reading. */
+/**
+ * Whether an address is complete enough to be worth reading. The Server decides
+ * whether it may be read, so a local `http://` address counts too.
+ */
 export function isCompleteUrl(value: string | undefined) {
-  return /^https:\/\/.+\..+/.test((value ?? "").trim());
+  let url: URL;
+  try {
+    url = new URL((value ?? "").trim());
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+  return (
+    /[^.]\.[^.]/.test(url.hostname) ||
+    url.hostname.startsWith("[") ||
+    url.hostname === "localhost" ||
+    url.port !== "" ||
+    url.pathname !== "/"
+  );
 }
