@@ -200,6 +200,27 @@ describe("rendezvous", () => {
     });
   });
 
+  it("holds the envelope when the Player does not acknowledge it", async () => {
+    const id = newId();
+    // A socket that is never accepted reads nothing and answers no close
+    // frame, like a Player whose network dropped without closing.
+    const silent = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
+      headers: { Upgrade: "websocket", Authorization: `Rendezvous ${id}` },
+    });
+    expect(silent.status).toBe(101);
+
+    const response = await put(id, JSON.stringify(envelope));
+    expect(response.status).toBe(202);
+    expect(await response.json()).toEqual({ data: { delivered: false } });
+
+    const second = await put(id, JSON.stringify(envelope));
+    expect(second.status).toBe(409);
+
+    const player = await connect(id);
+    expect((await player.closed).code).toBe(1000);
+    expect(player.messages).toEqual([JSON.stringify(envelope)]);
+  }, 15_000);
+
   it("replaces an older Player connection", async () => {
     const id = newId();
     const first = await connect(id);
