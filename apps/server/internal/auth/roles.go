@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -324,10 +325,10 @@ var roleKeyCleaner = regexp.MustCompile(`[^a-z0-9]+`)
 func normalizeRoleInput(input RoleInput) (RoleInput, CapabilitySet, error) {
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
-	if len(input.Name) < 2 || len(input.Name) > 60 {
+	if length := utf8.RuneCountInString(input.Name); length < 2 || length > 60 {
 		return input, nil, &RoleValidationError{Reason: "name must be between 2 and 60 characters"}
 	}
-	if len(input.Description) > 280 {
+	if utf8.RuneCountInString(input.Description) > 280 {
 		return input, nil, &RoleValidationError{Reason: "description must be 280 characters or fewer"}
 	}
 	for _, key := range BuiltinRoleKeys {

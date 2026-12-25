@@ -8,6 +8,7 @@ import (
 	"math"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -83,7 +84,7 @@ func validatePlacement(p Placement, canvas Canvas) error {
 	if p.Type != "widget" && p.Type != "asset" && p.Type != "playlistZone" && p.Type != "primitive" {
 		return errors.New("type is invalid")
 	}
-	if name := strings.TrimSpace(p.Name); name == "" || len(name) > 120 {
+	if name := strings.TrimSpace(p.Name); name == "" || utf8.RuneCountInString(name) > 120 {
 		return errors.New("name must be between 1 and 120 characters")
 	}
 	if !insideCanvas(p, canvas) {

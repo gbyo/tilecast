@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -15,7 +16,7 @@ import (
 
 func cleanOrganizationName(name string, max int) (string, error) {
 	name = strings.TrimSpace(name)
-	if name == "" || len(name) > max {
+	if name == "" || utf8.RuneCountInString(name) > max {
 		return "", fmt.Errorf("name must be between 1 and %d characters", max)
 	}
 	return name, nil
@@ -61,7 +62,7 @@ func (s *Service) CreateFolder(ctx context.Context, userID uuid.UUID, parentID *
 	if err != nil {
 		return ContentFolder{}, err
 	}
-	if len(strings.TrimSpace(description)) > 500 {
+	if utf8.RuneCountInString(strings.TrimSpace(description)) > 500 {
 		return ContentFolder{}, errors.New("description must be 500 characters or fewer")
 	}
 	id := uuid.New()
@@ -153,7 +154,7 @@ func (s *Service) CreateCollection(ctx context.Context, userID uuid.UUID, name, 
 	if err != nil {
 		return ContentCollection{}, err
 	}
-	if len(strings.TrimSpace(description)) > 500 {
+	if utf8.RuneCountInString(strings.TrimSpace(description)) > 500 {
 		return ContentCollection{}, errors.New("description must be 500 characters or fewer")
 	}
 	id := uuid.New()
@@ -167,7 +168,7 @@ func (s *Service) UpdateCollection(ctx context.Context, id uuid.UUID, name, desc
 	if err != nil {
 		return ContentCollection{}, err
 	}
-	if len(strings.TrimSpace(description)) > 500 {
+	if utf8.RuneCountInString(strings.TrimSpace(description)) > 500 {
 		return ContentCollection{}, errors.New("description must be 500 characters or fewer")
 	}
 	var v ContentCollection

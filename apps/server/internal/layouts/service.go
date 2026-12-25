@@ -11,6 +11,7 @@ import (
 	"image/jpeg"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -87,10 +88,10 @@ func defaultDocument(orientation string, width, height int) Document {
 
 func validateDetails(name, description, orientation string, width, height int) error {
 	name = strings.TrimSpace(name)
-	if len(name) < 1 || len(name) > 180 {
+	if name == "" || utf8.RuneCountInString(name) > 180 {
 		return errors.New("layout name must be between 1 and 180 characters")
 	}
-	if len(description) > 2000 {
+	if utf8.RuneCountInString(description) > 2000 {
 		return errors.New("layout description must be at most 2000 characters")
 	}
 	return ValidateDocument(defaultDocument(orientation, width, height))
