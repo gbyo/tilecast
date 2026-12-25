@@ -11,7 +11,7 @@ Release verification is in
 Status: Publicly available (maintainer-approved launch; full qualification pending). The Supervisor, its state, its management protocol,
 `tilecast-admin`, the Debian package, the bootstrap installer, release
 verification with TUF and Sigstore, and the first-run setup code exist.
-The production TUF root and the signed 1.6.0 release inventory exist.
+The production TUF root and the signed 1.7.0 release inventory exist.
 Studio can guide first-run setup and show system status, configuration,
 resources, and maintenance jobs. Owners can repair, restart, and change
 mail relay settings and network settings. Network changes are transactions
@@ -22,7 +22,7 @@ Phase 6 adds adoption of a Container installation, the return to
 Container, and restore onto a fresh host. See
 [Managed adoption and recovery](tilecast-managed-adoption.md) and
 [Phase 6 qualification](tilecast-managed-phase6-qualification.md).
-Tilecast 1.6.0 includes signed Managed packages and both Server image
+Tilecast 1.7.0 includes signed Managed packages and both Server image
 architectures. The public installer uses the pinned release on approved hosts. The maintainer approved availability before the remaining release qualification was completed. See [Phase 7 qualification](tilecast-managed-phase7-qualification.md) for the outstanding scenarios.
 
 ## Components
