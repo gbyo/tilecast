@@ -289,7 +289,9 @@
       "list": "{{list}} गुम है। सर्वर के /install-airplay.sh इंस्टॉलर को रूट के रूप में चलाएँ।",
       "h264Decoder": "एक H.264 डिकोडर",
       "and": "और"
-    }
+    },
+    "started": "AirPlay सत्र शुरू हुआ।",
+    "ended": "AirPlay सत्र समाप्त हुआ।"
   },
   "liveStream": {
     "title": "लाइव स्ट्रीम · {{name}}",

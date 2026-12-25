@@ -3,12 +3,14 @@ package media
 import (
 	"context"
 	"encoding/json"
+	"reflect"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
+	"github.com/tilecast/tilecast/packages/config-schema/go/configschema"
 )
 
 // The manual_records adapter projects a bounded, Studio-maintained table of rows into a
@@ -58,6 +60,7 @@ func manualRecordsPayload(definition contentdefs.DataSourceDefinition, configura
 	}
 
 	rows := manualRecordsRows(configuration)
+	itemFields := manualRecordsItemFields(definition.ConfigurationSchema)
 	records := make([]TypedRecord, 0, len(rows))
 	var boundary *time.Time
 	for index, row := range rows {
@@ -80,6 +83,12 @@ func manualRecordsPayload(definition contentdefs.DataSourceDefinition, configura
 		}
 		values := make(map[string]string, len(definition.OutputSchema.Fields))
 		for _, field := range definition.OutputSchema.Fields {
+			if item, ok := itemFields[field.Key]; ok && !manualRecordsFieldShown(item, row) {
+				// A value the editor hides, such as the date of a weekly row, is
+				// left over from an earlier choice and means nothing now.
+				values[field.Key] = ""
+				continue
+			}
 			values[field.Key] = manualObjectValueString(row[field.Key])
 		}
 		records = append(records, TypedRecord{ID: "row-" + strconv.Itoa(index+1), Values: values})
@@ -100,6 +109,58 @@ func manualRecordsPayload(definition contentdefs.DataSourceDefinition, configura
 		Visible:      len(records),
 		NextBoundary: boundary,
 	}
+}
+
+// manualRecordsItemFields indexes the row fields of the records group by key.
+func manualRecordsItemFields(schema contentdefs.ConfigurationSchema) map[string]configschema.Field {
+	fields := map[string]configschema.Field{}
+	for _, field := range schema.Fields {
+		if field.Key != manualRecordsField {
+			continue
+		}
+		for _, item := range field.ItemFields {
+			fields[item.Key] = item
+		}
+	}
+	return fields
+}
+
+// manualRecordsFieldShown applies a row field's ui.visibleWhen rules to the row,
+// as Studio does when it shows the row's controls.
+func manualRecordsFieldShown(field configschema.Field, row map[string]any) bool {
+	var rules []any
+	switch typed := field.UI["visibleWhen"].(type) {
+	case map[string]any:
+		rules = []any{typed}
+	case []any:
+		rules = typed
+	}
+	matches := func(expected, actual any) bool {
+		if list, ok := expected.([]any); ok {
+			for _, item := range list {
+				if reflect.DeepEqual(item, actual) {
+					return true
+				}
+			}
+			return false
+		}
+		return reflect.DeepEqual(expected, actual)
+	}
+	for _, raw := range rules {
+		rule, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		key, _ := rule["key"].(string)
+		actual := row[key]
+		if expected, ok := rule["equals"]; ok && !matches(expected, actual) {
+			return false
+		}
+		if unexpected, ok := rule["notEquals"]; ok && matches(unexpected, actual) {
+			return false
+		}
+	}
+	return true
 }
 
 // manualRecordsRows coerces the repeating-group value into row maps. The definition

@@ -168,7 +168,8 @@
       "restore": "Restaurar",
       "sectionLabel": "Organización del contenido",
       "selectLoaded": "Seleccionar cargados",
-      "tagChange": "Cambio de etiquetas"
+      "tagChange": "Cambio de etiquetas",
+      "organized": "Contenido seleccionado organizado."
     },
     "organizer": {
       "collectionCreateError": "No se pudo crear la colección",
@@ -186,7 +187,9 @@
       "tagCreated": "Etiqueta creada",
       "tagHint": "Las etiquetas son rótulos de colores para filtrar rápido. Un archivo puede tener varias etiquetas.",
       "tagLabel": "Nombre de la etiqueta",
-      "tagTitle": "Crear etiqueta"
+      "tagTitle": "Crear etiqueta",
+      "nameUpdated": "Nombre actualizado.",
+      "itemDeleted": "Elemento eliminado."
     },
     "preview": {
       "unavailable": "Vista previa no disponible"
@@ -266,7 +269,8 @@
       "chooseFolder": "Elige una carpeta",
       "destinationOption": "Subir a {{name}}",
       "chooseFolderFirst": "Elige primero una carpeta de destino.",
-      "noWritableFolder": "No hay ninguna carpeta disponible para subir archivos. Pide a un administrador que te dé acceso a una."
+      "noWritableFolder": "No hay ninguna carpeta disponible para subir archivos. Pide a un administrador que te dé acceso a una.",
+      "processingStarted": "{{name}} se ha subido. El procesamiento ha comenzado."
     },
     "website": {
       "advancedSettings": "Ajustes avanzados del sitio web",

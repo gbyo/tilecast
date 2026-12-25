@@ -9,6 +9,8 @@ means that the harness or this record does not cover it yet.
 
 **Public availability decision (2026-12-11):** The maintainer approved the signed 1.6.0 release for public installation on the eight supported Debian and Ubuntu targets before full qualification. The readiness model is `enabled`. This is acceptance of the outstanding qualification risk, not a passing gate report. No VM, update, adoption, or security test result below was changed. The release installer remains pinned and all existing cryptographic verification stays required.
 
+**Public release change (2026-12-24):** The maintainer approved the signed 1.7.0 release as the public installation on the same eight targets. It replaces 1.6.0. No qualification scenario ran on the 1.7.0 artifacts, and the outstanding qualification risk stays accepted.
+
 The original Phase 7 run below predated the published 1.6.0 release and did not dispatch a release, publish TUF metadata, move image aliases, change the default installer, or submit a catalog package.
 
 ## Commits and artifacts

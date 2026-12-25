@@ -289,7 +289,9 @@
       "list": "{{list}} ontbreekt. Voer het /install-airplay.sh-installatieprogramma van de server uit als root.",
       "h264Decoder": "een H.264-decoder",
       "and": "en"
-    }
+    },
+    "started": "AirPlay-sessie gestart.",
+    "ended": "AirPlay-sessie beëindigd."
   },
   "liveStream": {
     "title": "Livestream · {{name}}",

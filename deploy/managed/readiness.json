@@ -8,10 +8,10 @@
     "enabled": "One maintainer-approved release is the public Tilecast Managed installation. Qualification evidence is tracked separately; the website serves the pinned bootstrap on the approved hosts."
   },
   "launch": {
-    "version": "1.6.0",
+    "version": "1.7.0",
     "installer": {
       "name": "tilecast-managed-install.sh",
-      "sha256": "bd6c37079970fc50e848aecfd4f2c1d7c57358a57d1de48951ee22e305e0f2d9"
+      "sha256": "f9ecca5977160e8fc54ef2f35a38185bc8eba6563d569f7965c260e14258c02c"
     },
     "platforms": [
       "debian-12-amd64",
@@ -24,10 +24,10 @@
       "ubuntu-24.04-arm64"
     ],
     "approvedBy": ["gbyo"],
-    "approvedAt": "2026-12-11",
+    "approvedAt": "2026-12-24",
     "decision": "maintainer-approved",
     "qualificationRecord": "docs/tilecast-managed-phase7-qualification.md",
-    "reason": "Maintainer approved public availability of the signed 1.6.0 release before completion of the full release qualification matrix. Historical VM tests are not release qualification."
+    "reason": "Maintainer approved public availability of the signed 1.7.0 release before completion of the full release qualification matrix. Historical VM tests are not release qualification."
   },
   "platforms": [
     {

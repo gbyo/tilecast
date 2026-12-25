@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { suggestFieldMapping } from "@tilecast/widget-kit";
+import { visibleAuthoringFields } from "@tilecast/widget-sdk";
 import { Plus, Trash2, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/client";
@@ -93,7 +94,7 @@ export function DefinitionForm({
 
   return (
     <div className="grid gap-4">
-      {fields.map((field) => (
+      {visibleAuthoringFields(fields, value).map((field) => (
         <DefinitionControl
           key={field.key}
           field={field}
