@@ -1,6 +1,7 @@
 package media
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/csv"
@@ -19,6 +20,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/encoding/htmlindex"
 )
 
 const structuredMaxItems = 200
@@ -252,12 +254,15 @@ func (s *Service) fetchStructured(ctx context.Context, provider string, c Struct
 }
 
 type feedDocument struct {
+	XMLName xml.Name
 	Channel struct {
 		Title string     `xml:"title"`
 		Items []feedItem `xml:"item"`
 	} `xml:"channel"`
 	Title   string     `xml:"title"`
 	Entries []feedItem `xml:"entry"`
+	// RSS 1.0 lists its items next to the channel.
+	Items []feedItem `xml:"item"`
 }
 type feedItem struct {
 	Title string `xml:"title"`
@@ -279,6 +284,7 @@ type feedItem struct {
 	PubDate   string `xml:"pubDate"`
 	Published string `xml:"published"`
 	Updated   string `xml:"updated"`
+	Date      string `xml:"http://purl.org/dc/elements/1.1/ date"`
 	GUID      string `xml:"guid"`
 	ID        string `xml:"id"`
 	Enclosure struct {
@@ -295,14 +301,37 @@ type feedItem struct {
 	} `xml:"http://search.yahoo.com/mrss/ content"`
 }
 
+// newXMLDecoder reads feed XML in the encoding it declares and accepts the
+// named HTML character references that feeds use, such as "&nbsp;".
+func newXMLDecoder(body []byte) *xml.Decoder {
+	decoder := xml.NewDecoder(bytes.NewReader(bytes.TrimPrefix(body, []byte(csvByteOrderMark))))
+	decoder.Entity = xml.HTMLEntity
+	decoder.CharsetReader = func(label string, input io.Reader) (io.Reader, error) {
+		encoding, err := htmlindex.Get(label)
+		if err != nil {
+			return nil, fmt.Errorf("unsupported feed encoding %q", label)
+		}
+		return encoding.NewDecoder().Reader(input), nil
+	}
+	return decoder
+}
+
 func parseFeed(body []byte, c StructuredSourceConfig) ([]StructuredRecord, error) {
 	var d feedDocument
-	if err := xml.Unmarshal(body, &d); err != nil {
+	if err := newXMLDecoder(body).Decode(&d); err != nil {
 		return nil, err
 	}
+	// A sign-in or error page can be well-formed XML. It is not a feed with
+	// no items, and must not replace the cached ones.
+	if root := d.XMLName.Local; root != "rss" && root != "feed" && root != "RDF" {
+		return nil, errors.New("response is not an RSS or Atom feed")
+	}
 	items := d.Channel.Items
-	source := d.Channel.Title
 	if len(items) == 0 {
+		items = d.Items
+	}
+	source := d.Channel.Title
+	if len(items) == 0 && d.XMLName.Local == "feed" {
 		items = d.Entries
 		source = d.Title
 	}
@@ -338,14 +367,14 @@ func parseFeed(body []byte, c StructuredSourceConfig) ([]StructuredRecord, error
 		if image == "" && (strings.HasPrefix(strings.ToLower(item.MediaContent.Type), "image/") || strings.EqualFold(item.MediaContent.Medium, "image")) {
 			image = item.MediaContent.URL
 		}
-		date := firstNonempty(item.PubDate, item.Published, item.Updated)
+		date := firstNonempty(item.PubDate, item.Published, item.Updated, item.Date)
 		id := firstNonempty(item.GUID, item.ID, link, item.Title+date)
 		stableID := stableRecordID(id)
 		if seen[stableID] {
 			continue
 		}
 		seen[stableID] = true
-		records = append(records, StructuredRecord{ID: stableID, Title: sanitizeCalendarText(item.Title, 240), Date: normalizeRecordDate(date), Author: sanitizeCalendarText(firstNonempty(item.Author.Name, item.Author.Text, item.Creator), 160), Description: sanitizeCalendarText(description, 500), Source: sanitizeCalendarText(source, 160), ImageURL: safeRemoteRecordURL(image), Link: safeRemoteRecordURL(link)})
+		records = append(records, StructuredRecord{ID: stableID, Title: markupText(item.Title, 240), Date: normalizeRecordDate(date), Author: markupText(firstNonempty(item.Author.Name, item.Author.Text, item.Creator), 160), Description: markupText(description, 500), Source: markupText(source, 160), ImageURL: safeRemoteRecordURL(image), Link: safeRemoteRecordURL(link)})
 	}
 	return applyStructuredOptions(records, c), nil
 }

@@ -378,11 +378,14 @@ type CalendarEvent struct {
 }
 
 type CalendarPreparedData struct {
-	Events          []CalendarEvent `json:"events"`
-	CachedAt        time.Time       `json:"cachedAt"`
-	StaleAt         time.Time       `json:"staleAt"`
-	UsingCachedData bool            `json:"usingCachedData"`
-	Unavailable     bool            `json:"unavailable"`
+	Events []CalendarEvent `json:"events"`
+	// FeedsCachedAt is when each calendar that failed in the last refresh was
+	// last read. Its events come from that time.
+	FeedsCachedAt   map[string]time.Time `json:"feedsCachedAt,omitempty"`
+	CachedAt        time.Time            `json:"cachedAt"`
+	StaleAt         time.Time            `json:"staleAt"`
+	UsingCachedData bool                 `json:"usingCachedData"`
+	Unavailable     bool                 `json:"unavailable"`
 }
 
 type CalendarPlayerConfig struct {

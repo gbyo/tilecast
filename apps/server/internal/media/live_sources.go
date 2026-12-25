@@ -2,6 +2,7 @@ package media
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/csv"
@@ -313,14 +314,18 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		if openErr != nil {
 			return result, openErr
 		}
-		rows, readErr := csv.NewReader(io.LimitReader(stream, 16<<20)).ReadAll()
+		input := bufio.NewReader(io.LimitReader(stream, 16<<20))
+		if mark, _ := input.Peek(len(csvByteOrderMark)); string(mark) == csvByteOrderMark {
+			_, _ = input.Discard(len(mark))
+		}
+		rows, readErr := csv.NewReader(input).ReadAll()
 		stream.Close()
 		if readErr != nil || len(rows) < 1 || len(rows) > 500000 {
 			return result, errors.New("GTFS Static table is invalid")
 		}
 		header := map[string]int{}
 		for index, value := range rows[0] {
-			header[value] = index
+			header[strings.TrimSpace(value)] = index
 		}
 		value := func(row []string, key string) string {
 			if index, ok := header[key]; ok && index < len(row) {
@@ -344,7 +349,7 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 				if result.StopTimes[trip] == nil {
 					result.StopTimes[trip] = map[string]map[string]string{}
 				}
-				result.StopTimes[trip][stop] = map[string]string{"departure": value(row, "departure_time"), "headsign": value(row, "stop_headsign")}
+				result.StopTimes[trip][stop] = map[string]string{"departure": value(row, "departure_time"), "headsign": value(row, "stop_headsign"), "sequence": strings.TrimSpace(value(row, "stop_sequence"))}
 			}
 		}
 	}
@@ -352,6 +357,17 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		return result, errors.New("GTFS Static archive is missing required tables")
 	}
 	return result, nil
+}
+
+// stopAt returns the stop at one position of a trip. An update may name its
+// stop by position only.
+func (d gtfsStaticData) stopAt(tripID string, sequence uint32) string {
+	for stopID, stopTime := range d.StopTimes[tripID] {
+		if value, err := strconv.ParseUint(stopTime["sequence"], 10, 32); err == nil && uint32(value) == sequence {
+			return stopID
+		}
+	}
+	return ""
 }
 
 // gtfsColor returns a GTFS route color, six hexadecimal digits without a "#",
@@ -384,6 +400,9 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 		}
 		for _, stopUpdate := range update.GetStopTimeUpdate() {
 			stopID := stopUpdate.GetStopId()
+			if stopID == "" && stopUpdate.StopSequence != nil {
+				stopID = static.stopAt(tripID, stopUpdate.GetStopSequence())
+			}
 			if !stopFilter[stopID] {
 				continue
 			}
@@ -394,7 +413,7 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 			predicted := time.Unix(event.GetTime(), 0)
 			scheduled := predicted.Add(-time.Duration(event.GetDelay()) * time.Second)
 			if event.GetTime() == 0 {
-				scheduled = parseGTFSTime(now.In(location), static.StopTimes[tripID][stopID]["departure"], location)
+				scheduled = scheduledDeparture(update.GetTrip().GetStartDate(), static.StopTimes[tripID][stopID]["departure"], now.In(location), location)
 				predicted = scheduled.Add(time.Duration(event.GetDelay()) * time.Second)
 			}
 			if predicted.Before(now.Add(-2 * time.Minute)) {
@@ -457,7 +476,56 @@ func normalizeTransitAlerts(entities []*gtfs.FeedEntity, c TransitSourceConfig, 
 	return result
 }
 
-func (s *Service) refreshCAPAlerts(ctx context.Context, c CAPAlertsSourceConfig, previewDates ...string) (TypedDatasetPayload, DataSourceDiagnostics, error) {
+// capAlertsPayload is the cached form of a CAP source. RecordLinks names the
+// index link each alert came from.
+type capAlertsPayload struct {
+	TypedDatasetPayload
+	RecordLinks map[string]string `json:"recordLinks,omitempty"`
+}
+
+func (s *Service) cachedCAPAlerts(ctx context.Context, assetID uuid.UUID) capAlertsPayload {
+	var cached capAlertsPayload
+	if assetID == uuid.Nil || s.db == nil {
+		return cached
+	}
+	var payload []byte
+	if err := s.db.QueryRow(ctx, `SELECT cached_payload FROM data_source_refresh_states WHERE data_source_id=$1`, assetID).Scan(&payload); err != nil ||
+		json.Unmarshal(payload, &cached) != nil {
+		return capAlertsPayload{}
+	}
+	return cached
+}
+
+// keepCAPAlerts returns the cached alerts whose link the index still lists but
+// could not be read now, without those that expired.
+func keepCAPAlerts(cached capAlertsPayload, unread map[string]bool, now time.Time) []TypedRecord {
+	kept := []TypedRecord{}
+	for _, dataset := range cached.Datasets {
+		for _, record := range dataset.Records {
+			expires := parseFlexibleTime(record.Values["expires"])
+			if unread[cached.RecordLinks[record.ID]] && (expires.IsZero() || expires.After(now)) {
+				kept = append(kept, record)
+			}
+		}
+	}
+	return kept
+}
+
+// xmlRoot is the local name of a document's root element, or "".
+func xmlRoot(body []byte) string {
+	decoder := newXMLDecoder(body)
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return ""
+		}
+		if start, ok := token.(xml.StartElement); ok {
+			return start.Name.Local
+		}
+	}
+}
+
+func (s *Service) refreshCAPAlerts(ctx context.Context, assetID uuid.UUID, c CAPAlertsSourceConfig, previewDates ...string) (capAlertsPayload, DataSourceDiagnostics, error) {
 	now := time.Now().UTC()
 	if len(previewDates) > 0 {
 		now = previewTimeOrNow(previewDates[0], "UTC", now).UTC()
@@ -465,37 +533,74 @@ func (s *Service) refreshCAPAlerts(ctx context.Context, c CAPAlertsSourceConfig,
 	body, category, err := s.fetchLiveSource(ctx, c.URL, "application/xml")
 	diagnostics := DataSourceDiagnostics{ParseStatus: "fetch_failed", HTTPResultCategory: &category}
 	if err != nil {
-		return TypedDatasetPayload{}, diagnostics, err
+		return capAlertsPayload{}, diagnostics, err
 	}
-	documents := [][]byte{body}
-	if c.FeedMode == "index" || (c.FeedMode == "auto" && !bytes.Contains(body, []byte("<alert"))) {
-		links := extractFeedLinks(body)
+	documents := []capDocument{{body: body}}
+	unread := map[string]bool{}
+	root := xmlRoot(body)
+	if c.FeedMode == "index" || (c.FeedMode == "auto" && root != "alert") {
+		if root != "feed" && root != "rss" && root != "RDF" {
+			// A sign-in or error page has no alerts to report, which is not
+			// the same as an all-clear.
+			diagnostics.ParseStatus = "parse_failed"
+			return capAlertsPayload{}, diagnostics, errors.New("CAP source is neither an alert nor a feed")
+		}
 		documents = nil
-		for _, link := range links[:min(len(links), 20)] {
-			resolved, resolveErr := resolveURL(c.URL, link)
-			if resolveErr != nil {
-				continue
+		remaining := 20
+		for _, links := range extractEntryLinks(body) {
+			failed := []string{}
+			found := false
+			for _, link := range links[:min(len(links), remaining)] {
+				resolved, resolveErr := resolveURL(c.URL, link)
+				if resolveErr != nil {
+					continue
+				}
+				remaining--
+				child, childCategory, fetchErr := s.fetchLiveSource(ctx, resolved, "application/xml")
+				if fetchErr != nil {
+					category = childCategory
+					failed = append(failed, resolved)
+					continue
+				}
+				found = found || xmlRoot(child) == "alert"
+				documents = append(documents, capDocument{link: resolved, body: child})
 			}
-			child, _, fetchErr := s.fetchLiveSource(ctx, resolved, "application/xml")
-			if fetchErr == nil {
-				documents = append(documents, child)
+			// An entry can also link to a web page, which need not be readable.
+			if !found {
+				for _, link := range failed {
+					unread[link] = true
+				}
 			}
 		}
+		if len(documents) == 0 && len(unread) > 0 {
+			return capAlertsPayload{}, diagnostics, errors.New("no CAP alert in the feed could be read")
+		}
 	}
-	records, parseErr := normalizeCAPDocuments(documents, c, now)
-	if parseErr != nil {
-		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, parseErr
+	diagnostics.ParseStatus = "success"
+	var cached capAlertsPayload
+	var kept []TypedRecord
+	if len(unread) > 0 {
+		cached = s.cachedCAPAlerts(ctx, assetID)
+		kept = keepCAPAlerts(cached, unread, now)
+		diagnostics.ParseStatus = "partial"
+		category = "partial_failure"
+	}
+	records, recordLinks := normalizeCAPDocuments(documents, kept, c, now)
+	for _, record := range records {
+		if link := cached.RecordLinks[record.ID]; link != "" && recordLinks[record.ID] == "" {
+			recordLinks[record.ID] = link
+		}
 	}
 	stale := now.Add(time.Duration(c.StalenessLimitHours) * time.Hour)
-	diagnostics.ParseStatus = "success"
 	diagnostics.AvailableItemCount = len(records)
 	diagnostics.CacheUpdatedAt, diagnostics.CacheExpiresAt = &now, &stale
-	return TypedDatasetPayload{Datasets: []TypedDataset{{ID: "alerts", Kind: "records", Fields: capAlertFields(), Records: records, CachedAt: &now, StaleAt: &stale}}}, diagnostics, nil
+	payload := TypedDatasetPayload{Datasets: []TypedDataset{{ID: "alerts", Kind: "records", Fields: capAlertFields(), Records: records, CachedAt: &now, StaleAt: &stale}}}
+	return capAlertsPayload{TypedDatasetPayload: payload, RecordLinks: recordLinks}, diagnostics, nil
 }
 
 func (s *Service) RefreshCAPPreview(ctx context.Context, c CAPAlertsSourceConfig, previewDates ...string) (TypedDatasetPayload, DataSourceDiagnostics, error) {
-	return s.refreshCAPAlerts(ctx, c, previewDates...)
+	payload, diagnostics, err := s.refreshCAPAlerts(ctx, uuid.Nil, c, previewDates...)
+	return payload.TypedDatasetPayload, diagnostics, err
 }
 
 type capAlertXML struct {
@@ -524,27 +629,55 @@ type capInfoXML struct {
 	Areas       []string `xml:"area>areaDesc"`
 }
 
-func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time.Time) ([]TypedRecord, error) {
+// capDocument is one CAP message and the index link it came from, if any.
+type capDocument struct {
+	link string
+	body []byte
+}
+
+// normalizeCAPDocuments returns the alerts in force and the link of each. kept
+// holds cached alerts that could not be read again.
+func normalizeCAPDocuments(documents []capDocument, kept []TypedRecord, c CAPAlertsSourceConfig, now time.Time) ([]TypedRecord, map[string]string) {
 	active := map[string]TypedRecord{}
-	cancelled := map[string]bool{}
+	statuses := map[string]string{}
+	links := map[string]string{}
+	for _, record := range kept {
+		// The filters can have changed since the alert was read.
+		if severityRank(record.Values["severity"]) >= severityRank(c.MinimumSeverity) && areaAllowed(record.Values["area"], c.IncludeAreaKeywords, c.ExcludeAreaKeywords) {
+			active[record.ID] = record
+		}
+	}
+	// An exercise does not end or replace an actual alert.
+	ended := map[string]bool{}
+	end := func(alert capAlertXML) {
+		for _, reference := range strings.Fields(alert.References) {
+			if parts := strings.Split(reference, ","); len(parts) > 1 {
+				ended[alert.Status+"\x00"+parts[1]] = true
+			}
+		}
+	}
 	for _, document := range documents {
 		var alert capAlertXML
-		if err := xml.Unmarshal(document, &alert); err != nil || alert.Identifier == "" {
+		if err := newXMLDecoder(document.body).Decode(&alert); err != nil || alert.Identifier == "" {
 			continue
 		}
 		if alert.Scope != "Public" || (alert.Status != "Actual" && alert.Status != "Exercise") {
 			continue
 		}
 		if alert.MsgType == "Cancel" {
-			for _, reference := range strings.Fields(alert.References) {
-				parts := strings.Split(reference, ",")
-				if len(parts) > 1 {
-					cancelled[parts[1]] = true
-				}
-			}
+			end(alert)
 			continue
 		}
 		info := chooseCAPInfo(alert.Infos, c.PreferredLanguage)
+		effective := parseFlexibleTime(info.Effective)
+		if !effective.IsZero() && effective.After(now) {
+			continue
+		}
+		// An update replaces the alerts it names, also when a filter below
+		// leaves the update itself out.
+		if alert.MsgType == "Update" {
+			end(alert)
+		}
 		if severityRank(strings.ToLower(info.Severity)) < severityRank(c.MinimumSeverity) {
 			continue
 		}
@@ -552,27 +685,26 @@ func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time
 		if !expires.IsZero() && !expires.After(now) {
 			continue
 		}
-		effective := parseFlexibleTime(info.Effective)
-		if !effective.IsZero() && effective.After(now) {
-			continue
-		}
 		area := strings.Join(info.Areas, ", ")
 		if !areaAllowed(area, c.IncludeAreaKeywords, c.ExcludeAreaKeywords) {
 			continue
 		}
+		statuses[alert.Identifier] = alert.Status
+		links[alert.Identifier] = document.link
 		active[alert.Identifier] = TypedRecord{ID: alert.Identifier, Values: map[string]string{
 			"event": sanitizeCalendarText(info.Event, 240), "headline": sanitizeCalendarText(info.Headline, 500),
 			"description": sanitizeCalendarText(info.Description, 4096), "instruction": sanitizeCalendarText(info.Instruction, 4096),
 			"severity": strings.ToLower(info.Severity), "urgency": strings.ToLower(info.Urgency), "certainty": strings.ToLower(info.Certainty),
-			"effective": formatOptionalRFC3339(parseFlexibleTime(info.Effective)), "expires": formatOptionalRFC3339(expires),
+			"effective": formatOptionalRFC3339(effective), "expires": formatOptionalRFC3339(expires),
 			"sender": sanitizeCalendarText(alert.Sender, 240), "area": sanitizeCalendarText(area, 1000), "url": strings.TrimSpace(info.Web),
 		}}
 	}
 	result := []TypedRecord{}
 	for id, record := range active {
-		if !cancelled[id] {
-			result = append(result, record)
+		if ended[firstNonEmpty(statuses[id], "Actual")+"\x00"+id] {
+			continue
 		}
+		result = append(result, record)
 	}
 	sort.Slice(result, func(i, j int) bool {
 		left, right := severityRank(result[i].Values["severity"]), severityRank(result[j].Values["severity"])
@@ -581,7 +713,14 @@ func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time
 		}
 		return result[i].Values["effective"] > result[j].Values["effective"]
 	})
-	return result[:min(len(result), c.MaximumAlerts)], nil
+	result = result[:min(len(result), c.MaximumAlerts)]
+	recordLinks := map[string]string{}
+	for _, record := range result {
+		if link := links[record.ID]; link != "" {
+			recordLinks[record.ID] = link
+		}
+	}
+	return result, recordLinks
 }
 
 func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfig) (TypedDatasetPayload, DataSourceDiagnostics, error) {
@@ -757,6 +896,20 @@ func sliceSet(values []string) map[string]bool {
 	return result
 }
 
+// scheduledDeparture places a timetable time on its service day. A trip that
+// runs past midnight has times over 24:00 and still belongs to the day before,
+// so without a start date the nearer of the two days is used.
+func scheduledDeparture(startDate, raw string, now time.Time, location *time.Location) time.Time {
+	if day, err := time.ParseInLocation("20060102", startDate, location); err == nil {
+		return parseGTFSTime(day, raw, location)
+	}
+	today, yesterday := parseGTFSTime(now, raw, location), parseGTFSTime(now.AddDate(0, 0, -1), raw, location)
+	if now.Sub(yesterday).Abs() < today.Sub(now).Abs() {
+		return yesterday
+	}
+	return today
+}
+
 func parseGTFSTime(day time.Time, raw string, location *time.Location) time.Time {
 	parts := strings.Split(raw, ":")
 	if len(parts) != 3 {
@@ -789,29 +942,45 @@ func gtfsAlertActive(alert *gtfs.Alert, now time.Time) bool {
 	return false
 }
 
-func extractFeedLinks(body []byte) []string {
-	decoder := xml.NewDecoder(bytes.NewReader(body))
-	result := []string{}
+// extractEntryLinks returns the links of each entry of an Atom or RSS index.
+// The feed's own links, such as its home page, are not alerts.
+func extractEntryLinks(body []byte) [][]string {
+	decoder := newXMLDecoder(body)
+	result := [][]string{}
+	entry := false
 	for {
 		token, err := decoder.Token()
 		if err != nil {
 			break
 		}
+		if end, ok := token.(xml.EndElement); ok && (end.Name.Local == "entry" || end.Name.Local == "item") {
+			entry = false
+		}
 		start, ok := token.(xml.StartElement)
-		if !ok || start.Name.Local != "link" {
+		if !ok {
 			continue
 		}
+		if start.Name.Local == "entry" || start.Name.Local == "item" {
+			entry = true
+			result = append(result, nil)
+		}
+		if !entry || start.Name.Local != "link" {
+			continue
+		}
+		links := []string{}
 		for _, attr := range start.Attr {
 			if attr.Name.Local == "href" && attr.Value != "" {
-				result = append(result, attr.Value)
+				links = append(links, attr.Value)
 			}
 		}
 		var text string
 		if decoder.DecodeElement(&text, &start) == nil && strings.TrimSpace(text) != "" {
-			result = append(result, strings.TrimSpace(text))
+			links = append(links, strings.TrimSpace(text))
 		}
+		last := len(result) - 1
+		result[last] = normalizeStringList(append(result[last], links...), 50, 2048)
 	}
-	return normalizeStringList(result, 50, 2048)
+	return result
 }
 
 func resolveURL(base, reference string) (string, error) {
