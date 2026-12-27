@@ -175,6 +175,23 @@ describe("DefinitionForm date controls", () => {
     expect(document.querySelector('input[type="date"]')).toBeNull();
   });
 
+  it("shows a date only when the row's choice asks for one", () => {
+    const fields: ContentDefinitionField[] = [
+      { key: "day", label: "Day", control: "text" },
+      {
+        key: "date",
+        label: "Date",
+        control: "date",
+        ui: { visibleWhen: { key: "day", equals: "date" } },
+      },
+    ];
+    form(fields, { day: "friday", date: "2026-12-25" });
+    expect(screen.queryByRole("button", { name: "Date" })).toBeNull();
+    cleanup();
+    form(fields, { day: "date", date: "2026-12-25" });
+    expect(screen.getByRole("button", { name: "Date" })).toBeInTheDocument();
+  });
+
   it("shows stored instants in local time and saves datetime edits as RFC 3339", () => {
     const stored = "2026-09-23T16:30:00.000Z";
     const local = rfc3339ToLocalDateTime(stored);

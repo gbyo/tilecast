@@ -94,7 +94,8 @@
     "tagTitle": "Tag-driven playlist",
     "tagDescription": "Automatically include ready media that matches tags.",
     "creating": "Creating…",
-    "submit": "Create playlist"
+    "submit": "Create playlist",
+    "created": "Playlist created."
   },
   "details": {
     "kindTag": "Tag-driven playlist",

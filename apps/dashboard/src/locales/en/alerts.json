@@ -289,7 +289,9 @@
       "list": "Missing {{list}}. Run the server's /install-airplay.sh installer as root.",
       "h264Decoder": "an H.264 decoder",
       "and": "and"
-    }
+    },
+    "started": "AirPlay session started.",
+    "ended": "AirPlay session ended."
   },
   "liveStream": {
     "title": "Live stream · {{name}}",

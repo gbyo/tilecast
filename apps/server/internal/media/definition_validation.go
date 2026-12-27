@@ -28,8 +28,12 @@ func (normalizer definitionConfigNormalizer) Normalize(ctx context.Context, raw 
 		return nil, err
 	}
 	output, err := configschema.Normalize(ctx, normalizer.schema.Fields, input, definitionReferences{normalizer: normalizer})
+	var lookup *lookupError
+	if errors.As(err, &lookup) {
+		return nil, lookup.err
+	}
 	if err != nil {
-		return nil, err
+		return nil, asInvalid(err)
 	}
 	if err := normalizer.validateDataSourceFieldSelections(ctx, normalizer.schema.Fields, output); err != nil {
 		return nil, err
@@ -50,7 +54,7 @@ func (normalizer definitionConfigNormalizer) Normalize(ctx context.Context, raw 
 		code = strings.ToUpper(strings.TrimSpace(code))
 		currency, parseErr := currencydata.ParseISO(code)
 		if parseErr != nil || currency == currencydata.XXX {
-			return nil, fmt.Errorf("%s must be a recognized ISO 4217 currency code", field.Label)
+			return nil, invalidf("%s must be a recognized ISO 4217 currency code", field.Label)
 		}
 		if field.CurrencyConfigKey != "" {
 			output[field.CurrencyConfigKey] = currency.String()
@@ -118,7 +122,7 @@ func (validator *dataSourceSelectionValidator) walk(ctx context.Context, fields 
 		case "repeating_group":
 			items, ok := groupItems(current[field.Key])
 			if !ok {
-				return fmt.Errorf("%s is invalid", field.Label)
+				return invalidf("%s is invalid", field.Label)
 			}
 			for index, item := range items {
 				if err := validator.walk(ctx, field.ItemFields, item, fmt.Sprintf("%s%s[%d].", path, field.Key, index)); err != nil {
@@ -170,7 +174,7 @@ func (validator *dataSourceSelectionValidator) checkField(ctx context.Context, f
 			if selected == "" && !field.Required {
 				return nil
 			}
-			return fmt.Errorf("%s does not identify which Data Source supplies its fields", label)
+			return invalidf("%s does not identify which Data Source supplies its fields", label)
 		}
 	}
 	rawID, _ := current[key].(string)
@@ -186,7 +190,7 @@ func (validator *dataSourceSelectionValidator) checkField(ctx context.Context, f
 			return nil
 		}
 		if explicit {
-			return fmt.Errorf("%s references a Data Source that is not available to it", label)
+			return invalidf("%s references a Data Source that is not available to it", label)
 		}
 		return nil
 	}
@@ -199,10 +203,10 @@ func (validator *dataSourceSelectionValidator) checkField(ctx context.Context, f
 	}
 	selectedType, exists := types[selected]
 	if !exists {
-		return fmt.Errorf("%s references a field the Data Source does not expose", label)
+		return invalidf("%s references a field the Data Source does not expose", label)
 	}
 	if len(field.DataSourceFieldTypes) > 0 && !containsString(field.DataSourceFieldTypes, selectedType) {
-		return fmt.Errorf("%s requires a field of type %s", label, strings.Join(field.DataSourceFieldTypes, " or "))
+		return invalidf("%s requires a field of type %s", label, strings.Join(field.DataSourceFieldTypes, " or "))
 	}
 	return nil
 }
@@ -213,7 +217,7 @@ func (validator *dataSourceSelectionValidator) fieldTypes(ctx context.Context, r
 	}
 	id, err := uuid.Parse(rawID)
 	if err != nil {
-		return nil, errors.New("Data Source is invalid")
+		return nil, invalid("Data Source is invalid")
 	}
 	var provider string
 	var configuration json.RawMessage
@@ -221,11 +225,13 @@ func (validator *dataSourceSelectionValidator) fieldTypes(ctx context.Context, r
 	if validator.tx != nil {
 		rows = validator.tx
 	}
-	if err = rows.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
-		return nil, errors.New("Data Source is unavailable")
+	if err = rows.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); errors.Is(err, pgx.ErrNoRows) {
+		return nil, invalid("Data Source is unavailable")
+	} else if err != nil {
+		return nil, err
 	}
 	if _, _, ok := validator.service.dataSourceOutput(provider, configuration); !ok {
-		return nil, errors.New("Data Source provider is unknown")
+		return nil, invalid("Data Source provider is unknown")
 	}
 	types := map[string]string{}
 	for _, output := range validator.service.availableDataSourceFields(provider, configuration) {
@@ -234,6 +240,12 @@ func (validator *dataSourceSelectionValidator) fieldTypes(ctx context.Context, r
 	validator.cache[rawID] = types
 	return types, nil
 }
+
+// lookupError marks a failed read of the Server's own tables, so that the
+// shared normalizer's caller can tell it from a refused value.
+type lookupError struct{ err error }
+
+func (e *lookupError) Error() string { return e.err.Error() }
 
 // definitionReferences checks resource identifiers in Widget configuration
 // against the Server's tables for the shared configuration normalizer.
@@ -247,11 +259,13 @@ func (refs definitionReferences) DataSource(ctx context.Context, field contentde
 
 func (refs definitionReferences) MediaAsset(ctx context.Context, field contentdefs.FieldDefinition, id uuid.UUID) error {
 	var assetType string
-	if err := refs.normalizer.service.db.QueryRow(ctx, `SELECT type FROM assets WHERE id=$1 AND deleted_at IS NULL AND processing_status='ready'`, id).Scan(&assetType); err != nil {
-		return fmt.Errorf("%s references an unavailable media asset", field.Label)
+	if err := refs.normalizer.service.db.QueryRow(ctx, `SELECT type FROM assets WHERE id=$1 AND deleted_at IS NULL AND processing_status='ready'`, id).Scan(&assetType); errors.Is(err, pgx.ErrNoRows) {
+		return invalidf("%s references an unavailable media asset", field.Label)
+	} else if err != nil {
+		return &lookupError{err}
 	}
 	if len(field.MediaTypes) > 0 && !containsString(field.MediaTypes, assetType) {
-		return fmt.Errorf("%s references an incompatible media asset", field.Label)
+		return invalidf("%s references an incompatible media asset", field.Label)
 	}
 	return nil
 }
@@ -261,10 +275,10 @@ func (refs definitionReferences) Font(ctx context.Context, field contentdefs.Fie
 	// reference; this read only refuses early.
 	var exists bool
 	if err := refs.normalizer.service.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM font_families WHERE id=$1 AND deleted_at IS NULL)`, id).Scan(&exists); err != nil {
-		return err
+		return &lookupError{err}
 	}
 	if !exists {
-		return fmt.Errorf("%s references a font that is not in the font library", field.Label)
+		return invalidf("%s references a font that is not in the font library", field.Label)
 	}
 	return nil
 }
@@ -272,19 +286,21 @@ func (refs definitionReferences) Font(ctx context.Context, field contentdefs.Fie
 func (normalizer definitionConfigNormalizer) validateDataSource(ctx context.Context, id uuid.UUID, field contentdefs.FieldDefinition) error {
 	var provider string
 	var configuration json.RawMessage
-	if err := normalizer.service.db.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); err != nil {
-		return fmt.Errorf("%s references an unavailable Data Source", field.Label)
+	if err := normalizer.service.db.QueryRow(ctx, `SELECT provider,configuration FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, id).Scan(&provider, &configuration); errors.Is(err, pgx.ErrNoRows) {
+		return invalidf("%s references an unavailable Data Source", field.Label)
+	} else if err != nil {
+		return &lookupError{err}
 	}
 	kind, available, ok := normalizer.service.dataSourceOutput(provider, configuration)
 	if !ok {
-		return fmt.Errorf("%s references an unknown Data Source provider", field.Label)
+		return invalidf("%s references an unknown Data Source provider", field.Label)
 	}
 	if len(field.AcceptedDataSourceKinds) > 0 && !containsString(field.AcceptedDataSourceKinds, kind) {
-		return fmt.Errorf("%s requires a %s Data Source", field.Label, strings.Join(field.AcceptedDataSourceKinds, " or "))
+		return invalidf("%s requires a %s Data Source", field.Label, strings.Join(field.AcceptedDataSourceKinds, " or "))
 	}
 	for key, requiredType := range field.RequiredFields {
 		if available[key] != requiredType {
-			return fmt.Errorf("%s requires Data Source field %s of type %s", field.Label, key, requiredType)
+			return invalidf("%s requires Data Source field %s of type %s", field.Label, key, requiredType)
 		}
 	}
 	return nil

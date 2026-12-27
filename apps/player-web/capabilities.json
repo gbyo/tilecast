@@ -54,7 +54,7 @@
       "id": "offline.future_schedule_evaluation",
       "label": "Choosing future content schedules offline",
       "status": "conditional",
-      "note": "The browser can follow up to 30 minutes of Server decisions if it has verified and stored the required content."
+      "note": "The browser can follow up to 24 hours of Server decisions if it has verified and stored the required content."
     },
     {
       "id": "offline.persistent_media_cache",

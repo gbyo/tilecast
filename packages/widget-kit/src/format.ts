@@ -29,6 +29,12 @@ function dateFormat(
     try {
       return new Intl.DateTimeFormat(locale, options);
     } catch {
+      // The engine refuses the locale or the time zone. A refused locale must
+      // not move the time to another zone.
+    }
+    try {
+      return new Intl.DateTimeFormat("en-US", options);
+    } catch {
       return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
     }
   });

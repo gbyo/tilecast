@@ -1540,7 +1540,8 @@
       "restore": "恢复",
       "sectionLabel": "内容整理",
       "selectLoaded": "选择已加载项",
-      "tagChange": "标签更改"
+      "tagChange": "标签更改",
+      "organized": "所选内容已整理。"
     },
     "organizer": {
       "collectionCreateError": "无法创建集合",
@@ -1558,7 +1559,9 @@
       "tagCreated": "标签已创建",
       "tagHint": "标签是用于快速筛选的彩色标记。一个资源可以有多个标签。",
       "tagLabel": "标签名称",
-      "tagTitle": "创建标签"
+      "tagTitle": "创建标签",
+      "nameUpdated": "名称已更新。",
+      "itemDeleted": "项目已删除。"
     },
     "preview": {
       "unavailable": "预览不可用"
@@ -1634,7 +1637,8 @@
       "chooseFolder": "选择文件夹",
       "destinationOption": "上传到 {{name}}",
       "chooseFolderFirst": "请先选择上传目标文件夹。",
-      "noWritableFolder": "没有可上传的文件夹。请管理员授予您一个文件夹的访问权限。"
+      "noWritableFolder": "没有可上传的文件夹。请管理员授予您一个文件夹的访问权限。",
+      "processingStarted": "{{name}} 已上传，正在处理。"
     },
     "website": {
       "advancedSettings": "高级网站设置",

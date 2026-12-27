@@ -1030,7 +1030,8 @@
     "confirmBodyEmergency": "Deze noodovername wordt op de geselecteerde schermen en groepen weergegeven boven routinematige overnames. Alleen een expliciet einde met een reden houdt het tegen voordat het afloopt.",
     "endBodyEmergency": "Dit is een noodovername. Gepland afspelen of terugvallen wordt hervat. Voor het annuleringsrecord is een reden vereist.",
     "reasonLabelRequired": "Reden van annulering (verplicht)",
-    "endError": "De overname kon niet worden beëindigd"
+    "endError": "De overname kon niet worden beëindigd",
+    "ended": "Overname beëindigd."
   },
   "detail": {
     "loading": "Scherm laden…",
@@ -1357,7 +1358,10 @@
     "mapPositionPlaceCenter": "Plaats in het midden van de kaart",
     "mapPositionAriaLabel": "Kies schermpositie op de kaart",
     "mapPositionHint": "Klik op de kaart of sleep de markering om een exacte schermpositie in te stellen.",
-    "sectionPlayback": "Afspelen"
+    "sectionPlayback": "Afspelen",
+    "detailsSaved": "Schermgegevens opgeslagen.",
+    "screenEnabled": "Scherm ingeschakeld.",
+    "screenDisabled": "Scherm uitgeschakeld."
   },
   "preview": {
     "snapshotsTitle": "Geschiedenis van momentopnamen",

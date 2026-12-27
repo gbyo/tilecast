@@ -8754,7 +8754,12 @@ export interface components {
       /** @enum {string} */
       window: "24h" | "7d" | "30d";
       windowLabel: string;
-      /** Format: int64 */
+      /** @description IANA name of the organization's default time zone, which the bucket boundaries follow. */
+      timezone: string;
+      /**
+       * Format: int64
+       * @description Usual length of a bucket. A bucket that contains a clock change is an hour shorter or longer; the start of the next bucket is its end.
+       */
       bucketSeconds: number;
       screensTracked: number;
       screensWithDowntime: number;

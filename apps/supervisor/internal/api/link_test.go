@@ -372,7 +372,8 @@ func TestLinkJobsHideLocalIdentities(t *testing.T) {
 	}
 	h.fixture.WaitJob(t, local.ID)
 	_, _, raw := h.call(t, linkCall{method: http.MethodGet, path: "/v1/jobs?limit=5"})
-	if strings.Contains(string(raw), "4242") || strings.Contains(string(raw), "uid") || !strings.Contains(string(raw), `"local-administrator"`) {
+	// "4242" alone also matches the digits of a job's timestamps.
+	if strings.Contains(string(raw), "pid 4242") || strings.Contains(string(raw), "uid") || !strings.Contains(string(raw), `"local-administrator"`) {
 		t.Fatalf("jobs = %s", raw)
 	}
 	_, _, raw = h.call(t, linkCall{method: http.MethodGet, path: "/v1/status"})

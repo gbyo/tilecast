@@ -3,8 +3,6 @@ package media
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 )
@@ -20,24 +18,13 @@ import (
 //  4. every other key is rejected.
 //
 // It replaces the hand-written legacy normalizer of each migrated provider.
-// ConfigurationError reports a Widget configuration that its provider's
-// schema refuses. The HTTP layer maps it to 422 validation_failed.
-type ConfigurationError struct{ Err error }
-
-func (e *ConfigurationError) Error() string { return e.Err.Error() }
-func (e *ConfigurationError) Unwrap() error { return e.Err }
-
 type componentConfigNormalizer struct {
 	service    *Service
 	definition contentdefs.WidgetDefinition
 }
 
 func (normalizer componentConfigNormalizer) Normalize(ctx context.Context, raw json.RawMessage) (any, error) {
-	normalized, err := normalizer.normalize(ctx, raw)
-	if err != nil {
-		return nil, &ConfigurationError{Err: err}
-	}
-	return normalized, nil
+	return normalizer.normalize(ctx, raw)
 }
 
 func (normalizer componentConfigNormalizer) normalize(ctx context.Context, raw json.RawMessage) (any, error) {
@@ -46,7 +33,7 @@ func (normalizer componentConfigNormalizer) normalize(ctx context.Context, raw j
 		return nil, err
 	}
 	if input == nil {
-		return nil, errors.New("configuration must be an object")
+		return nil, invalid("configuration must be an object")
 	}
 	upgraded, _ := contentdefs.UpgradeAuthorConfiguration(normalizer.definition, input)
 	applyChartLegacyStyle(normalizer.definition.ID, input, upgraded)
@@ -63,14 +50,14 @@ func (normalizer componentConfigNormalizer) normalize(ctx context.Context, raw j
 			authored[key] = value
 		case contentdefs.IsDerivedConfigurationKey(normalizer.definition.ConfigurationSchema.Fields, key):
 			// Derived keys come from manifest projection, never a client.
-			return nil, fmt.Errorf("configuration contains unknown field %q", key)
+			return nil, invalidf("configuration contains unknown field %q", key)
 		case reads[key]:
 			if err := contentdefs.ComponentConfigLimitProblem(map[string]any{key: value}); err != nil {
-				return nil, fmt.Errorf("configuration field %q: %w", key, err)
+				return nil, invalidf("configuration field %q: %w", key, err)
 			}
 			retained[key] = value
 		default:
-			return nil, fmt.Errorf("configuration contains unknown field %q", key)
+			return nil, invalidf("configuration contains unknown field %q", key)
 		}
 	}
 	encoded, err := json.Marshal(authored)
@@ -134,21 +121,21 @@ func validateMigratedBounds(provider string, output map[string]any) error {
 		if number, ok := componentNumber(output["staticTarget"]); ok && number > 0 {
 			return nil
 		}
-		return errors.New("progress requires a positive target")
+		return invalid("progress requires a positive target")
 	case "chart":
 		if minimum, ok := componentNumber(output["minimum"]); ok {
 			if maximum, ok := componentNumber(output["maximum"]); ok {
 				if minimum >= maximum {
-					return errors.New("chart bounds are invalid")
+					return invalid("chart bounds are invalid")
 				}
 			}
 		}
 		if count := componentItems(output["series"]); count < 1 {
-			return errors.New("chart supports one to four series")
+			return invalid("chart supports one to four series")
 		}
 	case "metric":
 		if count := componentItems(output["metrics"]); count < 1 {
-			return errors.New("metrics requires at least one metric")
+			return invalid("metrics requires at least one metric")
 		}
 	}
 	return nil

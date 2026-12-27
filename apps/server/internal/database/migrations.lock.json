@@ -1063,7 +1063,13 @@
   },
   {
     "version": 182,
-    "file": "00182_marketplace_releases.sql",
+    "file": "00182_reproject_opening_hours.sql",
+    "owner": "core",
+    "sha256": "f30b6f955463da2fe4fca5ca9ae3b52032438f39a66125eea841b3403d6a0018"
+  },
+  {
+    "version": 183,
+    "file": "00183_marketplace_releases.sql",
     "owner": "core",
     "sha256": "d5d1e0257ce91a5bf0b979e81158bc66bd1003f872392610aca7f24f34348e3a"
   }

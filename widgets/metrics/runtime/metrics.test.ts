@@ -350,3 +350,28 @@ describe("Metrics rendering", () => {
     expect(text(".tc-empty-title")).toBe("Nothing yet");
   });
 });
+
+describe("Metrics percent values", () => {
+  it("reads a percent field as a ratio and other numbers as whole percent", async () => {
+    const { all } = await render(
+      { metrics: [item, { ...item, valueField: "done", precision: 0 }] },
+      documentWith([
+        {
+          id: "records",
+          kind: "records",
+          cache: { usingCachedData: false, unavailable: false },
+          fields: [...fields, { key: "done", label: "Done", type: "percent" }],
+          records: [
+            {
+              id: "a",
+              values: { ...values, done: { kind: "percent", number: 0.75 } },
+            },
+          ],
+        },
+      ]),
+    );
+    const shown = all("*").join(" ");
+    expect(shown).toContain("96.4%");
+    expect(shown).toContain("75%");
+  });
+});

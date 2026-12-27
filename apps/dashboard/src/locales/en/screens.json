@@ -1030,7 +1030,8 @@
     "confirmBodyEmergency": "This emergency Takeover is shown over routine Takeovers on the selected screens and groups. Only an explicit end with a reason stops it before it expires.",
     "endBodyEmergency": "This is an emergency Takeover. Scheduled or fallback playback will resume. A reason is required for the cancellation record.",
     "reasonLabelRequired": "Cancellation reason (required)",
-    "endError": "Takeover could not be ended"
+    "endError": "Takeover could not be ended",
+    "ended": "Takeover ended."
   },
   "detail": {
     "loading": "Loading screen…",
@@ -1357,7 +1358,10 @@
     "mapPositionPlaceCenter": "Place at map center",
     "mapPositionAriaLabel": "Choose screen position on map",
     "mapPositionHint": "Click the map or drag the marker to set an exact screen position.",
-    "sectionPlayback": "Playback"
+    "sectionPlayback": "Playback",
+    "detailsSaved": "Screen details saved.",
+    "screenEnabled": "Screen enabled.",
+    "screenDisabled": "Screen disabled."
   },
   "preview": {
     "snapshotsTitle": "Snapshot history",

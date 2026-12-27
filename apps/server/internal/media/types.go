@@ -72,6 +72,7 @@ var (
 	ErrInspectionFailed   = errors.New("media inspection failed")
 	ErrNotReady           = errors.New("media not ready")
 	ErrVariantUnavailable = errors.New("media variant unavailable")
+	ErrAssetInUse         = errors.New("asset is in use by a playlist, Layout, or shared configuration")
 	ErrDataSourceChanged  = errors.New("data source changed during the write")
 	// ErrWidgetPreviewStale reports a preview rendered from a Widget that has since been edited.
 	ErrWidgetPreviewStale = errors.New("widget changed after the preview was rendered")
@@ -378,11 +379,14 @@ type CalendarEvent struct {
 }
 
 type CalendarPreparedData struct {
-	Events          []CalendarEvent `json:"events"`
-	CachedAt        time.Time       `json:"cachedAt"`
-	StaleAt         time.Time       `json:"staleAt"`
-	UsingCachedData bool            `json:"usingCachedData"`
-	Unavailable     bool            `json:"unavailable"`
+	Events []CalendarEvent `json:"events"`
+	// FeedsCachedAt is when each calendar that failed in the last refresh was
+	// last read. Its events come from that time.
+	FeedsCachedAt   map[string]time.Time `json:"feedsCachedAt,omitempty"`
+	CachedAt        time.Time            `json:"cachedAt"`
+	StaleAt         time.Time            `json:"staleAt"`
+	UsingCachedData bool                 `json:"usingCachedData"`
+	Unavailable     bool                 `json:"unavailable"`
 }
 
 type CalendarPlayerConfig struct {

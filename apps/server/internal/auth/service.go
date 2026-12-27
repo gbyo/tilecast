@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/google/uuid"
@@ -550,10 +551,10 @@ func (s *Service) Logout(ctx context.Context, token string, userID uuid.UUID) er
 }
 
 func validateSetup(input SetupInput) error {
-	if len(input.OrganizationName) < 2 || len(input.OrganizationName) > 120 {
+	if length := utf8.RuneCountInString(input.OrganizationName); length < 2 || length > 120 {
 		return errors.New("organization name must be between 2 and 120 characters")
 	}
-	if len(input.OwnerName) < 2 || len(input.OwnerName) > 120 {
+	if length := utf8.RuneCountInString(input.OwnerName); length < 2 || length > 120 {
 		return errors.New("owner name must be between 2 and 120 characters")
 	}
 	if !usernamePattern.MatchString(input.Username) {

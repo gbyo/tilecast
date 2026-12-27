@@ -353,6 +353,21 @@ describe("GeometryController and MotionController", () => {
 describe("format", () => {
   const at = Date.parse("2026-09-28T14:05:09Z");
 
+  it("keeps the time zone when the engine refuses the locale", () => {
+    const options = {
+      locale: "not_a_locale",
+      timeZone: "America/New_York",
+      hourCycle: "h23",
+    } as const;
+    expect(timeParts(at, options)).toMatchObject({
+      hour: "10",
+      clock: { hours: 10, minutes: 5, seconds: 9 },
+    });
+    expect(formatTime(at, options)).toBe("10:05");
+    // Only an unknown zone falls back to UTC.
+    expect(formatTime(at, { ...options, timeZone: "Mars/Base" })).toBe("14:05");
+  });
+
   it("formats percent values as whole units, like the legacy renderer", () => {
     // Plain numbers carry 62 for 62%; typed percent fields carry the ratio 0.62.
     expect(formatNumber(62, { locale: "en-US", style: "percent" })).toBe("62%");

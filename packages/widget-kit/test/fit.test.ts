@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LitElement, html } from "lit";
 import { FitController } from "../src/index.js";
+import { sampleCharacters } from "../src/controllers/fit.js";
 
 class FitProbe extends LitElement {
   readonly fitter = new FitController(this, {
@@ -64,5 +65,20 @@ describe("FitController", () => {
     probe.remove();
     expect(sample?.isConnected).toBe(false);
     expect(probe.shadowRoot!.querySelector("[aria-hidden]")).toBeNull();
+  });
+
+  it("samples the characters the Widget shows", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const probe = new FitProbe();
+    document.body.append(probe);
+    await probe.updateComplete;
+    expect(probe.fitter.sampledText).toContain("Text");
+    expect(sampleCharacters("Привет мир 你好 你好")).toBe("Приветм你好");
   });
 });

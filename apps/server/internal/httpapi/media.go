@@ -1045,16 +1045,14 @@ func (s *server) mediaDiagnostics(w http.ResponseWriter, r *http.Request) {
 func (s *server) writeMediaError(w http.ResponseWriter, r *http.Request, err error) {
 	var dependency *media.DependencyError
 	var unavailable *media.PluginUnavailableError
-	var configuration *media.ConfigurationError
+	var validation *media.ValidationError
 	switch {
-	case errors.As(err, &configuration):
-		writeError(w, http.StatusUnprocessableEntity, "validation_failed", configuration.Error())
+	case errors.As(err, &validation):
+		writeError(w, http.StatusUnprocessableEntity, "validation_failed", validation.Error())
 	case errors.As(err, &dependency):
 		writeError(w, http.StatusConflict, "resource_in_use", dependency.Error())
 	case errors.As(err, &unavailable):
-		// The request is valid; the owning plugin is not installed. Checked
-		// before the text-matching cases below, which would otherwise decide
-		// the status from words in the message.
+		// The request is valid; the owning plugin is not installed.
 		writeError(w, http.StatusConflict, "plugin_not_installed", unavailable.Error())
 	case errors.Is(err, media.ErrNotFound), errors.Is(err, media.ErrOutOfScope):
 		writeError(w, http.StatusNotFound, "not_found", "The requested media resource was not found.")
@@ -1084,10 +1082,11 @@ func (s *server) writeMediaError(w http.ResponseWriter, r *http.Request, err err
 		writeError(w, http.StatusNotFound, "media_variant_unavailable", "The requested media variant is unavailable.")
 	case errors.Is(err, media.ErrNotReady):
 		writeError(w, http.StatusConflict, "media_not_ready", "This media asset is not ready.")
-	case strings.Contains(err.Error(), "in use by a playlist"):
+	case errors.Is(err, media.ErrAssetInUse):
 		writeError(w, http.StatusConflict, "asset_in_use", "This Content item is used by a playlist, Layout, or shared configuration and cannot be deleted.")
-	case strings.Contains(err.Error(), "must be") || strings.Contains(err.Error(), "only failed") || strings.Contains(err.Error(), "invalid") || strings.Contains(err.Error(), "outside the configured") || strings.Contains(err.Error(), "exceeds the configured") || strings.Contains(err.Error(), "requires a fallback") || strings.Contains(strings.ToLower(err.Error()), "source") || strings.Contains(err.Error(), "CSV") || strings.Contains(err.Error(), "JSON") || strings.Contains(err.Error(), "YouTube") || strings.Contains(err.Error(), "youtube.com") || strings.Contains(err.Error(), "calendar") || strings.Contains(err.Error(), "volume") || strings.Contains(err.Error(), "start time") || strings.Contains(err.Error(), "end time") || strings.Contains(err.Error(), "caption language") || strings.Contains(err.Error(), "failure behavior") || strings.Contains(err.Error(), "fixed duration"):
-		writeError(w, http.StatusUnprocessableEntity, "validation_failed", err.Error())
+	case errors.Is(err, media.ErrSourceUnreachable):
+		s.logger.Warn("source request failed", "error", err)
+		writeError(w, http.StatusUnprocessableEntity, "validation_failed", "The source could not be reached. Check its address and try again.")
 	default:
 		s.internalError(w, r, err)
 	}

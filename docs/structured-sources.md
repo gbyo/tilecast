@@ -4,7 +4,7 @@ Tilecast provides a native RSS / Atom Feed and native JSON, CSV, and Manual Tabl
 
 ## Providers
 
-- The Feed provider detects the feed form and parses supported RSS and Atom entries into one records contract. Title, date, author (including Dublin Core creators), description excerpt, HTTPS link, and safely discovered HTTPS enclosure images are normalized into typed records. Feed HTML is stripped and never rendered. Every fixed feed field declares its semantic role — title as headline, description as summary, date as published_at, source as source_name, plus author, link, and image — so feed-driven Widgets map by role instead of by column name.
+- The Feed provider detects the feed form and parses supported RSS and Atom entries into one records contract. Title, date, author (including Dublin Core creators), description excerpt, HTTPS link, and safely discovered HTTPS enclosure images are normalized into typed records. Feed HTML is stripped, its character references are decoded, and it is never rendered. The parser reads RSS 0.9x, 1.0, and 2.0 and Atom in the encoding that the XML declaration names. A response that is not a feed, such as a sign-in page, is a parse error. Every fixed feed field declares its semantic role — title as headline, description as summary, date as published_at, source as source_name, plus author, link, and image — so feed-driven Widgets map by role instead of by column name.
 - JSON selects a root array and scalar fields with RFC 6901 JSON Pointer. JavaScript, JMESPath functions, templates, expressions, and server-side scripts are not supported.
 - CSV accepts a public URL or an uploaded UTF-8 file. The parser detects comma, semicolon, tab, or pipe delimiters unless one is selected, requires a header row, validates every row width, and maps columns by exact header name.
 
@@ -50,7 +50,7 @@ Date-aware selection accepts ISO dates, RFC 3339 and supported date-time values,
 
 `current_week` uses `organization.first_day_of_week`, including its locale-derived CLDR choice, in Server previews and Player selection. An upgrade migration stores Monday only when an existing installation had no explicit weekday, preserving the prior Player's current-week boundary. Stored administrator choices remain unchanged; new installations use the Sunday registry default.
 
-Manual Table supports up to twelve typed columns and two hundred rows. Supported types are text, number, integer, percent, currency, boolean, date, datetime, and URL. Manual data is immediately ready after saving and does not run through the background refresh worker.
+Manual Table supports up to twelve typed columns and two hundred rows. Supported types are text, number, integer, percent, currency, boolean, date, datetime, and URL. A percent value is stored as a ratio, as in every Data Source: `0.75` is 75%. The Studio grid shows and accepts whole percent. Manual data is immediately ready after saving and does not run through the background refresh worker.
 
 Currency is semantic field data, not a locale default. Currency columns use explicit ISO 4217 codes, which stay attached to the field through preview and playback. New Menu Items sources ask for a price currency; Tilecast does not infer it from the organization's locale. Existing sources keep their saved configuration. A legacy currency field with no code remains readable and renders as a localized number without a currency symbol.
 

@@ -10,6 +10,8 @@ export const MAX_ENVELOPE_BYTES = 4096;
 export const CloseCode = {
   delivered: 1000,
   unexpectedMessage: 1003,
+  // Reported by the runtime for a connection that broke. Never sent.
+  abnormal: 1006,
   expired: 4408,
   replaced: 4409,
 } as const;

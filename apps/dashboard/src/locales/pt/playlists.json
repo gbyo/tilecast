@@ -99,7 +99,8 @@
     "tagTitle": "Playlist baseada em tags",
     "tagDescription": "Inclui automaticamente mídia pronta que corresponda às tags.",
     "creating": "Criando…",
-    "submit": "Criar lista de reprodução"
+    "submit": "Criar lista de reprodução",
+    "created": "Lista de reprodução criada."
   },
   "details": {
     "kindTag": "Playlist baseada em tags",

@@ -2,6 +2,7 @@ package media
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/csv"
@@ -34,49 +35,49 @@ func (p transitSourceProvider) Normalize(ctx context.Context, raw json.RawMessag
 	for _, candidate := range []*string{&c.StaticURL, &c.TripUpdatesURL} {
 		*candidate = strings.TrimSpace(*candidate)
 		if _, err := p.service.validateSourceURL(ctx, *candidate); err != nil {
-			return nil, errors.New("transit feed URL is invalid")
+			return nil, invalid("transit feed URL is invalid")
 		}
 	}
 	c.ServiceAlertsURL = strings.TrimSpace(c.ServiceAlertsURL)
 	if c.ServiceAlertsURL != "" {
 		if _, err := p.service.validateSourceURL(ctx, c.ServiceAlertsURL); err != nil {
-			return nil, errors.New("transit alerts URL is invalid")
+			return nil, invalid("transit alerts URL is invalid")
 		}
 	}
 	c.StopIDs = normalizeStringList(c.StopIDs, 20, 80)
 	c.RouteIDs = normalizeStringList(c.RouteIDs, 50, 80)
 	if len(c.StopIDs) < 1 {
-		return nil, errors.New("transit requires one to twenty stop IDs")
+		return nil, invalid("transit requires one to twenty stop IDs")
 	}
 	if c.Timezone == "" {
 		c.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
-		return nil, errors.New("transit timezone is invalid")
+		return nil, invalid("transit timezone is invalid")
 	}
 	if c.MaximumDepartures == 0 {
 		c.MaximumDepartures = 40
 	}
 	if c.MaximumDepartures < 1 || c.MaximumDepartures > 200 {
-		return nil, errors.New("transit maximum departures is invalid")
+		return nil, invalid("transit maximum departures is invalid")
 	}
 	if c.RealtimeRefreshSeconds == 0 {
 		c.RealtimeRefreshSeconds = 60
 	}
 	if c.RealtimeRefreshSeconds < 30 || c.RealtimeRefreshSeconds > 300 {
-		return nil, errors.New("transit realtime refresh must be between 30 and 300 seconds")
+		return nil, invalid("transit realtime refresh must be between 30 and 300 seconds")
 	}
 	if c.StaticRefreshHours == 0 {
 		c.StaticRefreshHours = 24
 	}
 	if c.StaticRefreshHours < 6 || c.StaticRefreshHours > 168 {
-		return nil, errors.New("transit static refresh must be between 6 and 168 hours")
+		return nil, invalid("transit static refresh must be between 6 and 168 hours")
 	}
 	if c.StalenessLimitMinutes == 0 {
 		c.StalenessLimitMinutes = 30
 	}
 	if c.StalenessLimitMinutes < 2 || c.StalenessLimitMinutes > 1440 {
-		return nil, errors.New("transit staleness limit is invalid")
+		return nil, invalid("transit staleness limit is invalid")
 	}
 	return c, nil
 }
@@ -90,20 +91,20 @@ func (p capAlertsSourceProvider) Normalize(ctx context.Context, raw json.RawMess
 	}
 	c.URL = strings.TrimSpace(c.URL)
 	if _, err := p.service.validateSourceURL(ctx, c.URL); err != nil {
-		return nil, errors.New("CAP alerts URL is invalid")
+		return nil, invalid("CAP alerts URL is invalid")
 	}
 	if c.FeedMode == "" {
 		c.FeedMode = "auto"
 	}
 	if c.FeedMode != "auto" && c.FeedMode != "cap" && c.FeedMode != "index" {
-		return nil, errors.New("CAP feed mode is invalid")
+		return nil, invalid("CAP feed mode is invalid")
 	}
 	c.PreferredLanguage = sanitizeCalendarText(c.PreferredLanguage, 35)
 	if c.MinimumSeverity == "" {
 		c.MinimumSeverity = "minor"
 	}
 	if severityRank(c.MinimumSeverity) < 0 {
-		return nil, errors.New("CAP minimum severity is invalid")
+		return nil, invalid("CAP minimum severity is invalid")
 	}
 	c.IncludeAreaKeywords = normalizeStringList(c.IncludeAreaKeywords, 20, 80)
 	c.ExcludeAreaKeywords = normalizeStringList(c.ExcludeAreaKeywords, 20, 80)
@@ -111,19 +112,19 @@ func (p capAlertsSourceProvider) Normalize(ctx context.Context, raw json.RawMess
 		c.MaximumAlerts = 50
 	}
 	if c.MaximumAlerts < 1 || c.MaximumAlerts > 200 {
-		return nil, errors.New("CAP maximum alerts is invalid")
+		return nil, invalid("CAP maximum alerts is invalid")
 	}
 	if c.RefreshIntervalSeconds == 0 {
 		c.RefreshIntervalSeconds = 300
 	}
 	if c.RefreshIntervalSeconds < 60 || c.RefreshIntervalSeconds > 21600 {
-		return nil, errors.New("CAP refresh interval is invalid")
+		return nil, invalid("CAP refresh interval is invalid")
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 24
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 168 {
-		return nil, errors.New("CAP staleness limit is invalid")
+		return nil, invalid("CAP staleness limit is invalid")
 	}
 	return c, nil
 }
@@ -137,7 +138,7 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 	}
 	c.LocationLabel = sanitizeCalendarText(c.LocationLabel, 120)
 	if c.LocationLabel == "" || c.Latitude < -90 || c.Latitude > 90 || c.Longitude < -180 || c.Longitude > 180 {
-		return nil, errors.New("air quality location is invalid")
+		return nil, invalid("air quality location is invalid")
 	}
 	c.Latitude = float64(int(c.Latitude*10000+.5)) / 10000
 	c.Longitude = float64(int(c.Longitude*10000+.5)) / 10000
@@ -145,13 +146,13 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 		c.Timezone = "UTC"
 	}
 	if _, err := time.LoadLocation(c.Timezone); err != nil {
-		return nil, errors.New("air quality timezone is invalid")
+		return nil, invalid("air quality timezone is invalid")
 	}
 	if c.AQIStandard == "" {
-		return nil, errors.New("air quality index standard must be selected")
+		return nil, invalid("air quality index standard must be selected")
 	}
 	if c.AQIStandard != "us" && c.AQIStandard != "european" {
-		return nil, errors.New("air quality index standard is invalid")
+		return nil, invalid("air quality index standard is invalid")
 	}
 	allowed := map[string]bool{"pm2_5": true, "pm10": true, "ozone": true, "nitrogen_dioxide": true, "alder_pollen": true, "birch_pollen": true, "grass_pollen": true, "mugwort_pollen": true, "olive_pollen": true, "ragweed_pollen": true}
 	c.Pollutants = normalizeStringList(c.Pollutants, 10, 40)
@@ -160,33 +161,33 @@ func (p airQualitySourceProvider) Normalize(_ context.Context, raw json.RawMessa
 	}
 	for _, pollutant := range c.Pollutants {
 		if !allowed[pollutant] {
-			return nil, errors.New("air quality pollutant is invalid")
+			return nil, invalid("air quality pollutant is invalid")
 		}
 	}
 	if c.ForecastHours == 0 {
 		c.ForecastHours = 48
 	}
 	if c.ForecastHours < 1 || c.ForecastHours > 168 {
-		return nil, errors.New("air quality forecast hours is invalid")
+		return nil, invalid("air quality forecast hours is invalid")
 	}
 	if c.RefreshIntervalSeconds == 0 {
 		c.RefreshIntervalSeconds = 3600
 	}
 	if c.RefreshIntervalSeconds < 900 || c.RefreshIntervalSeconds > 21600 {
-		return nil, errors.New("air quality refresh interval is invalid")
+		return nil, invalid("air quality refresh interval is invalid")
 	}
 	if c.StalenessLimitHours == 0 {
 		c.StalenessLimitHours = 24
 	}
 	if c.StalenessLimitHours < 1 || c.StalenessLimitHours > 168 {
-		return nil, errors.New("air quality staleness limit is invalid")
+		return nil, invalid("air quality staleness limit is invalid")
 	}
 	base, err := url.Parse(strings.TrimSpace(p.service.cfg.AirQualityBaseURL))
 	if err != nil || base.Scheme == "" || base.Host == "" {
-		return nil, errors.New("installation air quality endpoint is invalid")
+		return nil, invalid("installation air quality endpoint is invalid")
 	}
 	if strings.EqualFold(base.Hostname(), "air-quality-api.open-meteo.com") && !c.NonCommercialAccepted {
-		return nil, errors.New("hosted Open-Meteo use requires noncommercial acknowledgement")
+		return nil, invalid("hosted Open-Meteo use requires noncommercial acknowledgement")
 	}
 	return c, nil
 }
@@ -247,7 +248,7 @@ func (s *Service) refreshTransit(ctx context.Context, id uuid.UUID, c TransitSou
 	var updates gtfs.FeedMessage
 	if err = proto.Unmarshal(realtimeBody, &updates); err != nil {
 		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, errors.New("GTFS Realtime trip updates are malformed")
+		return TypedDatasetPayload{}, diagnostics, invalid("GTFS Realtime trip updates are malformed")
 	}
 	departures := normalizeTransitDepartures(updates.GetEntity(), static, c, now)
 	if len(previewDates) > 0 && previewDates[0] != "" {
@@ -301,7 +302,7 @@ func (s *Service) RefreshTransitPreview(ctx context.Context, c TransitSourceConf
 func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 	reader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil || len(reader.File) > 200 {
-		return gtfsStaticData{}, errors.New("GTFS Static archive is invalid")
+		return gtfsStaticData{}, invalid("GTFS Static archive is invalid")
 	}
 	result := gtfsStaticData{Stops: map[string]map[string]string{}, Routes: map[string]map[string]string{}, Trips: map[string]map[string]string{}, StopTimes: map[string]map[string]map[string]string{}}
 	for _, file := range reader.File {
@@ -311,16 +312,20 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 		}
 		stream, openErr := file.Open()
 		if openErr != nil {
-			return result, openErr
+			return result, asInvalid(openErr)
 		}
-		rows, readErr := csv.NewReader(io.LimitReader(stream, 16<<20)).ReadAll()
+		input := bufio.NewReader(io.LimitReader(stream, 16<<20))
+		if mark, _ := input.Peek(len(csvByteOrderMark)); string(mark) == csvByteOrderMark {
+			_, _ = input.Discard(len(mark))
+		}
+		rows, readErr := csv.NewReader(input).ReadAll()
 		stream.Close()
 		if readErr != nil || len(rows) < 1 || len(rows) > 500000 {
-			return result, errors.New("GTFS Static table is invalid")
+			return result, invalid("GTFS Static table is invalid")
 		}
 		header := map[string]int{}
 		for index, value := range rows[0] {
-			header[value] = index
+			header[strings.TrimSpace(value)] = index
 		}
 		value := func(row []string, key string) string {
 			if index, ok := header[key]; ok && index < len(row) {
@@ -344,14 +349,25 @@ func parseGTFSStatic(body []byte) (gtfsStaticData, error) {
 				if result.StopTimes[trip] == nil {
 					result.StopTimes[trip] = map[string]map[string]string{}
 				}
-				result.StopTimes[trip][stop] = map[string]string{"departure": value(row, "departure_time"), "headsign": value(row, "stop_headsign")}
+				result.StopTimes[trip][stop] = map[string]string{"departure": value(row, "departure_time"), "headsign": value(row, "stop_headsign"), "sequence": strings.TrimSpace(value(row, "stop_sequence"))}
 			}
 		}
 	}
 	if len(result.Stops) == 0 || len(result.Trips) == 0 {
-		return result, errors.New("GTFS Static archive is missing required tables")
+		return result, invalid("GTFS Static archive is missing required tables")
 	}
 	return result, nil
+}
+
+// stopAt returns the stop at one position of a trip. An update may name its
+// stop by position only.
+func (d gtfsStaticData) stopAt(tripID string, sequence uint32) string {
+	for stopID, stopTime := range d.StopTimes[tripID] {
+		if value, err := strconv.ParseUint(stopTime["sequence"], 10, 32); err == nil && uint32(value) == sequence {
+			return stopID
+		}
+	}
+	return ""
 }
 
 // gtfsColor returns a GTFS route color, six hexadecimal digits without a "#",
@@ -384,6 +400,9 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 		}
 		for _, stopUpdate := range update.GetStopTimeUpdate() {
 			stopID := stopUpdate.GetStopId()
+			if stopID == "" && stopUpdate.StopSequence != nil {
+				stopID = static.stopAt(tripID, stopUpdate.GetStopSequence())
+			}
 			if !stopFilter[stopID] {
 				continue
 			}
@@ -394,7 +413,7 @@ func normalizeTransitDepartures(entities []*gtfs.FeedEntity, static gtfsStaticDa
 			predicted := time.Unix(event.GetTime(), 0)
 			scheduled := predicted.Add(-time.Duration(event.GetDelay()) * time.Second)
 			if event.GetTime() == 0 {
-				scheduled = parseGTFSTime(now.In(location), static.StopTimes[tripID][stopID]["departure"], location)
+				scheduled = scheduledDeparture(update.GetTrip().GetStartDate(), static.StopTimes[tripID][stopID]["departure"], now.In(location), location)
 				predicted = scheduled.Add(time.Duration(event.GetDelay()) * time.Second)
 			}
 			if predicted.Before(now.Add(-2 * time.Minute)) {
@@ -457,7 +476,56 @@ func normalizeTransitAlerts(entities []*gtfs.FeedEntity, c TransitSourceConfig, 
 	return result
 }
 
-func (s *Service) refreshCAPAlerts(ctx context.Context, c CAPAlertsSourceConfig, previewDates ...string) (TypedDatasetPayload, DataSourceDiagnostics, error) {
+// capAlertsPayload is the cached form of a CAP source. RecordLinks names the
+// index link each alert came from.
+type capAlertsPayload struct {
+	TypedDatasetPayload
+	RecordLinks map[string]string `json:"recordLinks,omitempty"`
+}
+
+func (s *Service) cachedCAPAlerts(ctx context.Context, assetID uuid.UUID) capAlertsPayload {
+	var cached capAlertsPayload
+	if assetID == uuid.Nil || s.db == nil {
+		return cached
+	}
+	var payload []byte
+	if err := s.db.QueryRow(ctx, `SELECT cached_payload FROM data_source_refresh_states WHERE data_source_id=$1`, assetID).Scan(&payload); err != nil ||
+		json.Unmarshal(payload, &cached) != nil {
+		return capAlertsPayload{}
+	}
+	return cached
+}
+
+// keepCAPAlerts returns the cached alerts whose link the index still lists but
+// could not be read now, without those that expired.
+func keepCAPAlerts(cached capAlertsPayload, unread map[string]bool, now time.Time) []TypedRecord {
+	kept := []TypedRecord{}
+	for _, dataset := range cached.Datasets {
+		for _, record := range dataset.Records {
+			expires := parseFlexibleTime(record.Values["expires"])
+			if unread[cached.RecordLinks[record.ID]] && (expires.IsZero() || expires.After(now)) {
+				kept = append(kept, record)
+			}
+		}
+	}
+	return kept
+}
+
+// xmlRoot is the local name of a document's root element, or "".
+func xmlRoot(body []byte) string {
+	decoder := newXMLDecoder(body)
+	for {
+		token, err := decoder.Token()
+		if err != nil {
+			return ""
+		}
+		if start, ok := token.(xml.StartElement); ok {
+			return start.Name.Local
+		}
+	}
+}
+
+func (s *Service) refreshCAPAlerts(ctx context.Context, assetID uuid.UUID, c CAPAlertsSourceConfig, previewDates ...string) (capAlertsPayload, DataSourceDiagnostics, error) {
 	now := time.Now().UTC()
 	if len(previewDates) > 0 {
 		now = previewTimeOrNow(previewDates[0], "UTC", now).UTC()
@@ -465,37 +533,74 @@ func (s *Service) refreshCAPAlerts(ctx context.Context, c CAPAlertsSourceConfig,
 	body, category, err := s.fetchLiveSource(ctx, c.URL, "application/xml")
 	diagnostics := DataSourceDiagnostics{ParseStatus: "fetch_failed", HTTPResultCategory: &category}
 	if err != nil {
-		return TypedDatasetPayload{}, diagnostics, err
+		return capAlertsPayload{}, diagnostics, err
 	}
-	documents := [][]byte{body}
-	if c.FeedMode == "index" || (c.FeedMode == "auto" && !bytes.Contains(body, []byte("<alert"))) {
-		links := extractFeedLinks(body)
+	documents := []capDocument{{body: body}}
+	unread := map[string]bool{}
+	root := xmlRoot(body)
+	if c.FeedMode == "index" || (c.FeedMode == "auto" && root != "alert") {
+		if root != "feed" && root != "rss" && root != "RDF" {
+			// A sign-in or error page has no alerts to report, which is not
+			// the same as an all-clear.
+			diagnostics.ParseStatus = "parse_failed"
+			return capAlertsPayload{}, diagnostics, errors.New("CAP source is neither an alert nor a feed")
+		}
 		documents = nil
-		for _, link := range links[:min(len(links), 20)] {
-			resolved, resolveErr := resolveURL(c.URL, link)
-			if resolveErr != nil {
-				continue
+		remaining := 20
+		for _, links := range extractEntryLinks(body) {
+			failed := []string{}
+			found := false
+			for _, link := range links[:min(len(links), remaining)] {
+				resolved, resolveErr := resolveURL(c.URL, link)
+				if resolveErr != nil {
+					continue
+				}
+				remaining--
+				child, childCategory, fetchErr := s.fetchLiveSource(ctx, resolved, "application/xml")
+				if fetchErr != nil {
+					category = childCategory
+					failed = append(failed, resolved)
+					continue
+				}
+				found = found || xmlRoot(child) == "alert"
+				documents = append(documents, capDocument{link: resolved, body: child})
 			}
-			child, _, fetchErr := s.fetchLiveSource(ctx, resolved, "application/xml")
-			if fetchErr == nil {
-				documents = append(documents, child)
+			// An entry can also link to a web page, which need not be readable.
+			if !found {
+				for _, link := range failed {
+					unread[link] = true
+				}
 			}
 		}
+		if len(documents) == 0 && len(unread) > 0 {
+			return capAlertsPayload{}, diagnostics, errors.New("no CAP alert in the feed could be read")
+		}
 	}
-	records, parseErr := normalizeCAPDocuments(documents, c, now)
-	if parseErr != nil {
-		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, parseErr
+	diagnostics.ParseStatus = "success"
+	var cached capAlertsPayload
+	var kept []TypedRecord
+	if len(unread) > 0 {
+		cached = s.cachedCAPAlerts(ctx, assetID)
+		kept = keepCAPAlerts(cached, unread, now)
+		diagnostics.ParseStatus = "partial"
+		category = "partial_failure"
+	}
+	records, recordLinks := normalizeCAPDocuments(documents, kept, c, now)
+	for _, record := range records {
+		if link := cached.RecordLinks[record.ID]; link != "" && recordLinks[record.ID] == "" {
+			recordLinks[record.ID] = link
+		}
 	}
 	stale := now.Add(time.Duration(c.StalenessLimitHours) * time.Hour)
-	diagnostics.ParseStatus = "success"
 	diagnostics.AvailableItemCount = len(records)
 	diagnostics.CacheUpdatedAt, diagnostics.CacheExpiresAt = &now, &stale
-	return TypedDatasetPayload{Datasets: []TypedDataset{{ID: "alerts", Kind: "records", Fields: capAlertFields(), Records: records, CachedAt: &now, StaleAt: &stale}}}, diagnostics, nil
+	payload := TypedDatasetPayload{Datasets: []TypedDataset{{ID: "alerts", Kind: "records", Fields: capAlertFields(), Records: records, CachedAt: &now, StaleAt: &stale}}}
+	return capAlertsPayload{TypedDatasetPayload: payload, RecordLinks: recordLinks}, diagnostics, nil
 }
 
 func (s *Service) RefreshCAPPreview(ctx context.Context, c CAPAlertsSourceConfig, previewDates ...string) (TypedDatasetPayload, DataSourceDiagnostics, error) {
-	return s.refreshCAPAlerts(ctx, c, previewDates...)
+	payload, diagnostics, err := s.refreshCAPAlerts(ctx, uuid.Nil, c, previewDates...)
+	return payload.TypedDatasetPayload, diagnostics, err
 }
 
 type capAlertXML struct {
@@ -524,27 +629,55 @@ type capInfoXML struct {
 	Areas       []string `xml:"area>areaDesc"`
 }
 
-func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time.Time) ([]TypedRecord, error) {
+// capDocument is one CAP message and the index link it came from, if any.
+type capDocument struct {
+	link string
+	body []byte
+}
+
+// normalizeCAPDocuments returns the alerts in force and the link of each. kept
+// holds cached alerts that could not be read again.
+func normalizeCAPDocuments(documents []capDocument, kept []TypedRecord, c CAPAlertsSourceConfig, now time.Time) ([]TypedRecord, map[string]string) {
 	active := map[string]TypedRecord{}
-	cancelled := map[string]bool{}
+	statuses := map[string]string{}
+	links := map[string]string{}
+	for _, record := range kept {
+		// The filters can have changed since the alert was read.
+		if severityRank(record.Values["severity"]) >= severityRank(c.MinimumSeverity) && areaAllowed(record.Values["area"], c.IncludeAreaKeywords, c.ExcludeAreaKeywords) {
+			active[record.ID] = record
+		}
+	}
+	// An exercise does not end or replace an actual alert.
+	ended := map[string]bool{}
+	end := func(alert capAlertXML) {
+		for _, reference := range strings.Fields(alert.References) {
+			if parts := strings.Split(reference, ","); len(parts) > 1 {
+				ended[alert.Status+"\x00"+parts[1]] = true
+			}
+		}
+	}
 	for _, document := range documents {
 		var alert capAlertXML
-		if err := xml.Unmarshal(document, &alert); err != nil || alert.Identifier == "" {
+		if err := newXMLDecoder(document.body).Decode(&alert); err != nil || alert.Identifier == "" {
 			continue
 		}
 		if alert.Scope != "Public" || (alert.Status != "Actual" && alert.Status != "Exercise") {
 			continue
 		}
 		if alert.MsgType == "Cancel" {
-			for _, reference := range strings.Fields(alert.References) {
-				parts := strings.Split(reference, ",")
-				if len(parts) > 1 {
-					cancelled[parts[1]] = true
-				}
-			}
+			end(alert)
 			continue
 		}
 		info := chooseCAPInfo(alert.Infos, c.PreferredLanguage)
+		effective := parseFlexibleTime(info.Effective)
+		if !effective.IsZero() && effective.After(now) {
+			continue
+		}
+		// An update replaces the alerts it names, also when a filter below
+		// leaves the update itself out.
+		if alert.MsgType == "Update" {
+			end(alert)
+		}
 		if severityRank(strings.ToLower(info.Severity)) < severityRank(c.MinimumSeverity) {
 			continue
 		}
@@ -552,27 +685,26 @@ func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time
 		if !expires.IsZero() && !expires.After(now) {
 			continue
 		}
-		effective := parseFlexibleTime(info.Effective)
-		if !effective.IsZero() && effective.After(now) {
-			continue
-		}
 		area := strings.Join(info.Areas, ", ")
 		if !areaAllowed(area, c.IncludeAreaKeywords, c.ExcludeAreaKeywords) {
 			continue
 		}
+		statuses[alert.Identifier] = alert.Status
+		links[alert.Identifier] = document.link
 		active[alert.Identifier] = TypedRecord{ID: alert.Identifier, Values: map[string]string{
 			"event": sanitizeCalendarText(info.Event, 240), "headline": sanitizeCalendarText(info.Headline, 500),
 			"description": sanitizeCalendarText(info.Description, 4096), "instruction": sanitizeCalendarText(info.Instruction, 4096),
 			"severity": strings.ToLower(info.Severity), "urgency": strings.ToLower(info.Urgency), "certainty": strings.ToLower(info.Certainty),
-			"effective": formatOptionalRFC3339(parseFlexibleTime(info.Effective)), "expires": formatOptionalRFC3339(expires),
+			"effective": formatOptionalRFC3339(effective), "expires": formatOptionalRFC3339(expires),
 			"sender": sanitizeCalendarText(alert.Sender, 240), "area": sanitizeCalendarText(area, 1000), "url": strings.TrimSpace(info.Web),
 		}}
 	}
 	result := []TypedRecord{}
 	for id, record := range active {
-		if !cancelled[id] {
-			result = append(result, record)
+		if ended[firstNonEmpty(statuses[id], "Actual")+"\x00"+id] {
+			continue
 		}
+		result = append(result, record)
 	}
 	sort.Slice(result, func(i, j int) bool {
 		left, right := severityRank(result[i].Values["severity"]), severityRank(result[j].Values["severity"])
@@ -581,7 +713,14 @@ func normalizeCAPDocuments(documents [][]byte, c CAPAlertsSourceConfig, now time
 		}
 		return result[i].Values["effective"] > result[j].Values["effective"]
 	})
-	return result[:min(len(result), c.MaximumAlerts)], nil
+	result = result[:min(len(result), c.MaximumAlerts)]
+	recordLinks := map[string]string{}
+	for _, record := range result {
+		if link := links[record.ID]; link != "" {
+			recordLinks[record.ID] = link
+		}
+	}
+	return result, recordLinks
 }
 
 func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfig) (TypedDatasetPayload, DataSourceDiagnostics, error) {
@@ -605,16 +744,16 @@ func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfi
 	category := "network_error"
 	diagnostics := DataSourceDiagnostics{ParseStatus: "fetch_failed", HTTPResultCategory: &category}
 	if err != nil {
-		return TypedDatasetPayload{}, diagnostics, err
+		return TypedDatasetPayload{}, diagnostics, unreachable(err)
 	}
 	defer response.Body.Close()
 	category = fmt.Sprintf("http_%d", response.StatusCode)
 	if response.StatusCode != http.StatusOK {
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality service returned an unsuccessful status")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality service returned an unsuccessful status")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, s.cfg.SourceFetch.MaximumBytes+1))
 	if err != nil || int64(len(body)) > s.cfg.SourceFetch.MaximumBytes {
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality response is too large")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality response is too large")
 	}
 	var payload struct {
 		Current      map[string]any    `json:"current"`
@@ -624,7 +763,7 @@ func (s *Service) refreshAirQuality(ctx context.Context, c AirQualitySourceConfi
 	}
 	if json.Unmarshal(body, &payload) != nil {
 		diagnostics.ParseStatus = "parse_failed"
-		return TypedDatasetPayload{}, diagnostics, errors.New("air quality response is invalid")
+		return TypedDatasetPayload{}, diagnostics, invalid("air quality response is invalid")
 	}
 	current := map[string]string{"location": c.LocationLabel}
 	units := map[string]string{}
@@ -709,12 +848,12 @@ func (s *Service) fetchLiveSource(ctx context.Context, rawURL, accept string) ([
 	request.Header.Set("User-Agent", "Tilecast-Source-Refresh/1")
 	response, err := s.sourceHTTPClient().Do(request)
 	if err != nil {
-		return nil, "network_error", err
+		return nil, "network_error", unreachable(err)
 	}
 	defer response.Body.Close()
 	category := fmt.Sprintf("http_%d", response.StatusCode)
 	if response.StatusCode != http.StatusOK {
-		return nil, category, errors.New("source returned an unsuccessful status")
+		return nil, category, invalid("source returned an unsuccessful status")
 	}
 	limit := s.cfg.SourceFetch.MaximumBytes
 	if strings.Contains(accept, "zip") && limit < 32<<20 {
@@ -722,7 +861,7 @@ func (s *Service) fetchLiveSource(ctx context.Context, rawURL, accept string) ([
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil || int64(len(body)) > limit {
-		return nil, category, errors.New("source response is too large")
+		return nil, category, invalid("source response is too large")
 	}
 	return body, category, nil
 }
@@ -757,6 +896,20 @@ func sliceSet(values []string) map[string]bool {
 	return result
 }
 
+// scheduledDeparture places a timetable time on its service day. A trip that
+// runs past midnight has times over 24:00 and still belongs to the day before,
+// so without a start date the nearer of the two days is used.
+func scheduledDeparture(startDate, raw string, now time.Time, location *time.Location) time.Time {
+	if day, err := time.ParseInLocation("20060102", startDate, location); err == nil {
+		return parseGTFSTime(day, raw, location)
+	}
+	today, yesterday := parseGTFSTime(now, raw, location), parseGTFSTime(now.AddDate(0, 0, -1), raw, location)
+	if now.Sub(yesterday).Abs() < today.Sub(now).Abs() {
+		return yesterday
+	}
+	return today
+}
+
 func parseGTFSTime(day time.Time, raw string, location *time.Location) time.Time {
 	parts := strings.Split(raw, ":")
 	if len(parts) != 3 {
@@ -789,29 +942,45 @@ func gtfsAlertActive(alert *gtfs.Alert, now time.Time) bool {
 	return false
 }
 
-func extractFeedLinks(body []byte) []string {
-	decoder := xml.NewDecoder(bytes.NewReader(body))
-	result := []string{}
+// extractEntryLinks returns the links of each entry of an Atom or RSS index.
+// The feed's own links, such as its home page, are not alerts.
+func extractEntryLinks(body []byte) [][]string {
+	decoder := newXMLDecoder(body)
+	result := [][]string{}
+	entry := false
 	for {
 		token, err := decoder.Token()
 		if err != nil {
 			break
 		}
+		if end, ok := token.(xml.EndElement); ok && (end.Name.Local == "entry" || end.Name.Local == "item") {
+			entry = false
+		}
 		start, ok := token.(xml.StartElement)
-		if !ok || start.Name.Local != "link" {
+		if !ok {
 			continue
 		}
+		if start.Name.Local == "entry" || start.Name.Local == "item" {
+			entry = true
+			result = append(result, nil)
+		}
+		if !entry || start.Name.Local != "link" {
+			continue
+		}
+		links := []string{}
 		for _, attr := range start.Attr {
 			if attr.Name.Local == "href" && attr.Value != "" {
-				result = append(result, attr.Value)
+				links = append(links, attr.Value)
 			}
 		}
 		var text string
 		if decoder.DecodeElement(&text, &start) == nil && strings.TrimSpace(text) != "" {
-			result = append(result, strings.TrimSpace(text))
+			links = append(links, strings.TrimSpace(text))
 		}
+		last := len(result) - 1
+		result[last] = normalizeStringList(append(result[last], links...), 50, 2048)
 	}
-	return normalizeStringList(result, 50, 2048)
+	return result
 }
 
 func resolveURL(base, reference string) (string, error) {

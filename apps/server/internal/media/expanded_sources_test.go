@@ -261,3 +261,20 @@ func TestStructuredRecordValuesAddPictureOnlyWhenStored(t *testing.T) {
 		t.Fatalf("stored picture = %q", values["picture"])
 	}
 }
+
+func TestWeatherKeepsAnUnsetZoneApartFromAChosenUTC(t *testing.T) {
+	normalize := func(zone string) string {
+		t.Helper()
+		raw, _ := json.Marshal(map[string]any{"locationLabel": "Oslo", "latitude": 59.91, "longitude": 10.75, "timezone": zone, "contact": "ops@example.com"})
+		normalized, err := (weatherSourceProvider{}).Normalize(t.Context(), raw)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return normalized.(WeatherSourceConfig).Timezone
+	}
+	for zone, want := range map[string]string{"": "", "UTC": "Etc/UTC", "utc": "Etc/UTC", "Europe/Oslo": "Europe/Oslo"} {
+		if got := normalize(zone); got != want {
+			t.Errorf("zone %q saved as %q, want %q", zone, got, want)
+		}
+	}
+}

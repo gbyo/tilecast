@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { api } from "../api/client";
 import type {
-  UptimeBucket,
   UptimeReport,
   UptimeScreen,
   UptimeState,
@@ -248,9 +247,10 @@ function UptimeBody({ report }: { report: UptimeReport }) {
       icon: CircleHelp,
     },
   } satisfies ChartConfig;
-  const chartData = report.buckets.map((bucket) => ({
+  const chartData = report.buckets.map((bucket, index) => ({
     ...bucket,
     tick: Date.parse(bucket.start),
+    range: formatRange(report, index),
   }));
   const lastBucket = chartData.at(-1);
   if (lastBucket) {
@@ -315,7 +315,7 @@ function UptimeBody({ report }: { report: UptimeReport }) {
                 tickMargin={8}
                 interval="preserveStartEnd"
                 tickFormatter={(value: number) =>
-                  formatAxis(value, report.window)
+                  formatAxis(value, report.window, report.timezone)
                 }
               />
               <YAxis
@@ -333,13 +333,10 @@ function UptimeBody({ report }: { report: UptimeReport }) {
                 content={
                   <ChartTooltipContent
                     labelFormatter={(_label, payload) => {
-                      const start = readString(
-                        payload?.[0]?.payload as unknown,
-                        "start",
+                      return (
+                        readString(payload?.[0]?.payload as unknown, "range") ??
+                        report.windowLabel
                       );
-                      return typeof start === "string"
-                        ? formatRange(start, report.bucketSeconds)
-                        : report.windowLabel;
                     }}
                     formatter={(value, name) => {
                       const itemConfig =
@@ -417,12 +414,7 @@ function UptimeBody({ report }: { report: UptimeReport }) {
         </CollapsibleTrigger>
         <CollapsibleContent className="mt-3 divide-y divide-border">
           {report.screens.map((screen) => (
-            <ScreenRow
-              key={screen.screenId}
-              screen={screen}
-              bucketSeconds={report.bucketSeconds}
-              buckets={report.buckets}
-            />
+            <ScreenRow key={screen.screenId} screen={screen} report={report} />
           ))}
         </CollapsibleContent>
         {report.screens.length < report.screensTracked && (
@@ -462,12 +454,10 @@ function screenBreakdown(report: UptimeReport, t: TFunction<"activity">) {
 
 function ScreenRow({
   screen,
-  buckets,
-  bucketSeconds,
+  report,
 }: {
   screen: UptimeScreen;
-  buckets: UptimeBucket[];
-  bucketSeconds: number;
+  report: UptimeReport;
 }) {
   const { t } = useTranslation("activity");
   return (
@@ -496,11 +486,11 @@ function ScreenRow({
       >
         {screen.buckets.map((state, index) => (
           <span
-            key={buckets[index]?.start ?? index}
+            key={report.buckets[index]?.start ?? index}
             className={`min-w-0 flex-1 ${stateClass[state]}`}
             title={t("uptime.rowTitle", {
               state: t(stateLabelKeys[state]),
-              range: formatRange(buckets[index]?.start, bucketSeconds),
+              range: formatRange(report, index),
             })}
           />
         ))}
@@ -579,24 +569,41 @@ function readString(value: unknown, key: string): string | undefined {
   return typeof candidate === "string" ? candidate : undefined;
 }
 
-function formatRange(start: string | undefined, bucketSeconds: number) {
+// Buckets follow the organization's time zone, so their labels do too. In the
+// browser's zone, a daily bucket could carry the name of the day before.
+function formatRange(report: UptimeReport, index: number) {
+  const start = report.buckets[index]?.start;
   if (!start) return "";
+  const { bucketSeconds, timezone: timeZone } = report;
   const from = new Date(start);
-  const to = new Date(from.getTime() + bucketSeconds * 1000);
+  // A bucket with a clock change is not bucketSeconds long.
+  const next = report.buckets[index + 1]?.start;
+  const to = next
+    ? new Date(next)
+    : new Date(from.getTime() + bucketSeconds * 1000);
   return `${from.toLocaleString([], {
     month: "short",
     day: "numeric",
     hour: "numeric",
-  })}–${to.toLocaleTimeString([], { hour: "numeric" })}`;
+    timeZone,
+  })}–${to.toLocaleTimeString([], { hour: "numeric", timeZone })}`;
 }
 
-function formatAxis(start: string | number, window: UptimeWindow) {
+function formatAxis(
+  start: string | number,
+  window: UptimeWindow,
+  timeZone: string,
+) {
   const value = new Date(start);
   return window === "24h"
-    ? value.toLocaleTimeString([], { hour: "numeric" })
+    ? value.toLocaleTimeString([], { hour: "numeric", timeZone })
     : window === "7d"
-      ? value.toLocaleDateString([], { weekday: "short" })
-      : value.toLocaleDateString([], { month: "short", day: "numeric" });
+      ? value.toLocaleDateString([], { weekday: "short", timeZone })
+      : value.toLocaleDateString([], {
+          month: "short",
+          day: "numeric",
+          timeZone,
+        });
 }
 
 function formatPercent(value: number | null) {

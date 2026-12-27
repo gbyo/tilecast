@@ -2,7 +2,6 @@ package media
 
 import (
 	"encoding/json"
-	"errors"
 
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
@@ -45,7 +44,7 @@ func (p packageFeedProvider) Traits() plugin.DataSourceTraits {
 }
 
 func (p packageFeedProvider) NormalizeConfiguration(json.RawMessage) (json.RawMessage, error) {
-	return nil, errors.New(p.ExternalMessage("edit"))
+	return nil, invalid(p.ExternalMessage("edit"))
 }
 
 func (p packageFeedProvider) FieldsFromConfig(json.RawMessage) []plugin.DataSourceField {

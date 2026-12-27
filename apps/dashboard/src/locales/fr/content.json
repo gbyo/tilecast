@@ -168,7 +168,8 @@
       "sectionLabel": "Organisation du contenu",
       "selectLoaded": "Sélectionnez chargé",
       "tagChange": "Changement de balise",
-      "dialogTitle_many": "Organiser les éléments sélectionnés {{count}}"
+      "dialogTitle_many": "Organiser les éléments sélectionnés {{count}}",
+      "organized": "Contenu sélectionné organisé."
     },
     "organizer": {
       "collectionCreateError": "La collection n'a pas pu être créée",
@@ -186,7 +187,9 @@
       "tagCreated": "Balise créée",
       "tagHint": "Les balises sont des étiquettes colorées pour un filtrage rapide. Un actif peut avoir plusieurs balises.",
       "tagLabel": "Nom de la balise",
-      "tagTitle": "Créer une balise"
+      "tagTitle": "Créer une balise",
+      "nameUpdated": "Nom mis à jour.",
+      "itemDeleted": "Élément supprimé."
     },
     "preview": {
       "unavailable": "Aperçu indisponible"
@@ -266,7 +269,8 @@
       "destinationOption": "Télécharger sur {{name}}",
       "chooseFolderFirst": "Choisissez d'abord un dossier dans lequel télécharger.",
       "noWritableFolder": "Aucun dossier n'est disponible pour le téléchargement. Demandez à un administrateur de vous en donner accès.",
-      "activeCount_many": "{{count}} actif"
+      "activeCount_many": "{{count}} actif",
+      "processingStarted": "{{name}} importé. Le traitement a commencé."
     },
     "website": {
       "advancedSettings": "Paramètres avancés du site Web",

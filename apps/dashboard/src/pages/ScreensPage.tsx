@@ -717,7 +717,7 @@ export function ActiveTakeoverBanners({ canManage }: { canManage: boolean }) {
     onSuccess: async () => {
       setCanceling(null);
       setCancelReason("");
-      toast.add({ title: "Takeover ended.", type: "success" });
+      toast.add({ title: t("takeover.ended"), type: "success" });
       await queryClient.invalidateQueries({ queryKey: ["takeovers"] });
     },
   });
@@ -2935,7 +2935,7 @@ export function ScreenDetailPage() {
         auth.status?.csrfToken ?? "",
       ),
     onSuccess: async (updated) => {
-      toast.add({ title: "Screen details saved.", type: "success" });
+      toast.add({ title: t("detail.detailsSaved"), type: "success" });
       queryClient.setQueryData(screenQueries.detail(id).queryKey, updated);
       setEditingDetails(false);
       await queryClient.invalidateQueries({ queryKey: screenKeys.all });
@@ -2971,7 +2971,7 @@ export function ScreenDetailPage() {
       api.setScreenEnabled(id, enabled, auth.status?.csrfToken ?? ""),
     onSuccess: async (_result, enabled) => {
       toast.add({
-        title: enabled ? "Screen enabled." : "Screen disabled.",
+        title: enabled ? t("detail.screenEnabled") : t("detail.screenDisabled"),
         type: "success",
       });
       await queryClient.invalidateQueries({ queryKey: screenKeys.all });
@@ -3025,9 +3025,9 @@ export function ScreenDetailPage() {
       payload: Record<string, unknown>;
     }) =>
       api.createScreenCommand(id, type, payload, auth.status?.csrfToken ?? ""),
-    onSuccess: (_result, action) => {
+    onSuccess: () => {
       toast.add({
-        title: `Player command queued: ${action.type.replaceAll("_", " ")}.`,
+        title: t("detail.commandQueued"),
         type: "success",
       });
       void queryClient.invalidateQueries({

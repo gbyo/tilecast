@@ -370,6 +370,10 @@ func (s *Service) deliverEmail(ctx context.Context, policy Settings, address str
 	subject, body := composeEmail(policy, items, s.cfg.PublicURL)
 	from := mail.Address{Name: policy.FromName, Address: policy.FromAddress}
 	err := s.email.Send(ctx, Message{From: from, To: address, Subject: subject, Body: body, Category: items[0].category})
+	if interrupted(ctx, err) {
+		s.release(items)
+		return false
+	}
 	if err != nil {
 		s.failAll(ctx, items, err, errors.Is(err, ErrPermanent))
 		return false
@@ -384,10 +388,17 @@ func (s *Service) deliverWebhook(ctx context.Context, item pendingDelivery) bool
 		return false
 	}
 	target, err := s.resolveWebhook(ctx, item.target)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// The webhook was removed or turned off after the delivery was queued.
+		// That is not a failure worth retrying or worth alarming anyone about.
+		s.cancel(ctx, item, "The webhook was removed or turned off before the notification was sent.")
+		return false
+	}
 	if err != nil {
-		// The webhook was removed after the delivery was queued. That is not a
-		// failure worth retrying or worth alarming anyone about.
-		s.cancel(ctx, item, "The webhook was removed before the notification was sent.")
+		// The lookup failed, which says nothing about the webhook. Nothing was
+		// sent, so the row is due again without using up an attempt.
+		s.logger.Error("reading a notification webhook failed", "error", err)
+		s.release([]pendingDelivery{item})
 		return false
 	}
 	var data map[string]any
@@ -401,6 +412,10 @@ func (s *Service) deliverWebhook(ctx context.Context, item pendingDelivery) bool
 		return false
 	}
 	err = s.webhooks.Post(ctx, target, payload)
+	if interrupted(ctx, err) {
+		s.release([]pendingDelivery{item})
+		return false
+	}
 	s.recordWebhookResult(ctx, item.target, err)
 	if err != nil {
 		s.failAll(ctx, []pendingDelivery{item}, err, errors.Is(err, ErrPermanent))
@@ -418,7 +433,25 @@ func (s *Service) resolveWebhook(ctx context.Context, id string) (WebhookTarget,
 	return t, err
 }
 
+// interrupted reports whether a send ended because the Server is stopping. It
+// is not the receiver's failure, so it does not count as an attempt.
+func interrupted(ctx context.Context, err error) bool {
+	return ctx.Err() != nil && errors.Is(err, context.Canceled)
+}
+
+// resultTimeout bounds the writes that record the outcome of a send.
+const resultTimeout = 10 * time.Second
+
+// resultContext outlives the worker context. A send that finished just before
+// the Server stops must still be recorded, or the row stays pending and the
+// next worker sends it again.
+func resultContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), resultTimeout)
+}
+
 func (s *Service) recordWebhookResult(ctx context.Context, id string, err error) {
+	ctx, done := resultContext(ctx)
+	defer done()
 	message := ""
 	if err != nil {
 		message = truncate(err.Error(), 400)
@@ -431,6 +464,8 @@ func (s *Service) recordWebhookResult(ctx context.Context, id string, err error)
 }
 
 func (s *Service) markSent(ctx context.Context, items []pendingDelivery) {
+	ctx, done := resultContext(ctx)
+	defer done()
 	for _, item := range items {
 		if _, err := s.db.Exec(ctx, `
 			UPDATE notification_deliveries SET status='sent',sent_at=now(),attempts=attempts+1,last_error=''
@@ -448,8 +483,8 @@ func (s *Service) release(items []pendingDelivery) {
 	}
 	// The caller's context may already be cancelled, which is the usual reason
 	// to be here.
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
+	ctx, done := resultContext(context.Background())
+	defer done()
 	for _, item := range items {
 		if _, err := s.db.Exec(ctx, `
 			UPDATE notification_deliveries SET next_attempt_at=now()
@@ -463,6 +498,8 @@ func (s *Service) release(items []pendingDelivery) {
 // anything else is retried on a backoff until the attempt budget runs out, and
 // the last error is kept so the delivery log can explain the silence.
 func (s *Service) failAll(ctx context.Context, items []pendingDelivery, cause error, permanent bool) {
+	ctx, done := resultContext(ctx)
+	defer done()
 	message := truncate(cause.Error(), 400)
 	for _, item := range items {
 		attempts := item.attempts + 1
@@ -485,6 +522,8 @@ func (s *Service) failAll(ctx context.Context, items []pendingDelivery, cause er
 }
 
 func (s *Service) cancel(ctx context.Context, item pendingDelivery, reason string) {
+	ctx, done := resultContext(ctx)
+	defer done()
 	_, _ = s.db.Exec(ctx, `UPDATE notification_deliveries SET status='cancelled',last_error=$2 WHERE id=$1 AND status='pending' AND next_attempt_at=$3`, item.id, reason, item.lease)
 }
 

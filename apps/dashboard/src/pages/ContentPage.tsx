@@ -602,7 +602,7 @@ export function ContentPage() {
       updateQueue(localId, { state: "finalizing" });
       await api.completeUpload(sessionId, csrf, controller.signal);
       toast.add({
-        title: `${file.name} uploaded; processing started.`,
+        title: t("media.upload.processingStarted", { name: file.name }),
         type: "success",
       });
       updateQueue(localId, { state: "processing", uploadedBytes: file.size });
@@ -1557,7 +1557,7 @@ export function ManageOrganizationDialog({
                       onRename={async (name) => {
                         await row.rename(name);
                         toast.add({
-                          title: "Organization name updated.",
+                          title: t("media.organizer.nameUpdated"),
                           type: "success",
                         });
                         onChanged();
@@ -1565,7 +1565,7 @@ export function ManageOrganizationDialog({
                       onDelete={async () => {
                         await row.remove();
                         toast.add({
-                          title: "Organization item deleted.",
+                          title: t("media.organizer.itemDeleted"),
                           type: "success",
                         });
                         onChanged();
@@ -1697,7 +1697,7 @@ export function ContentOrganizer({
       setFolderId("");
       setTagId("");
       setCollectionId("");
-      toast.add({ title: "Selected content organized.", type: "success" });
+      toast.add({ title: t("media.organize.organized"), type: "success" });
       setOrganizing(false);
       onApplied();
     } catch (cause) {

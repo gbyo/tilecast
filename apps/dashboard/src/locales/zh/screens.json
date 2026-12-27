@@ -1002,7 +1002,8 @@
     "confirmBodyEmergency": "此紧急接管显示在所选屏幕和组上的常规接管之上。只有带有原因的明确结束才能在过期之前停止它。",
     "endBodyEmergency": "这是一次紧急接管。将恢复预定或回退播放。取消记录需要原因。",
     "reasonLabelRequired": "取消原因（必填）",
-    "endError": "接管无法结束"
+    "endError": "接管无法结束",
+    "ended": "接管已结束。"
   },
   "detail": {
     "loading": "加载屏幕...",
@@ -1329,7 +1330,10 @@
     "mapPositionPlaceCenter": "放置在地图中心",
     "mapPositionAriaLabel": "选择地图上的屏幕位置",
     "mapPositionHint": "单击地图或拖动标记以设置精确的屏幕位置。",
-    "sectionPlayback": "回放"
+    "sectionPlayback": "回放",
+    "detailsSaved": "屏幕详细信息已保存。",
+    "screenEnabled": "屏幕已启用。",
+    "screenDisabled": "屏幕已禁用。"
   },
   "preview": {
     "snapshotsTitle": "快照历史记录",

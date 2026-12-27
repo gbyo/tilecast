@@ -18812,6 +18812,7 @@ type UptimeBucket struct {
 
 // UptimeReport defines model for UptimeReport.
 type UptimeReport struct {
+	// BucketSeconds Usual length of a bucket. A bucket that contains a clock change is an hour shorter or longer; the start of the next bucket is its end.
 	BucketSeconds         int64               `json:"bucketSeconds"`
 	Buckets               []UptimeBucket      `json:"buckets"`
 	DownSeconds           int64               `json:"downSeconds"`
@@ -18822,11 +18823,14 @@ type UptimeReport struct {
 	ScreensTracked        int                 `json:"screensTracked"`
 	ScreensUnmeasured     int                 `json:"screensUnmeasured"`
 	ScreensWithDowntime   int                 `json:"screensWithDowntime"`
-	TrackedSeconds        int64               `json:"trackedSeconds"`
-	UpSeconds             int64               `json:"upSeconds"`
-	UptimePercent         *float32            `json:"uptimePercent"`
-	Window                UptimeReportWindow  `json:"window"`
-	WindowLabel           string              `json:"windowLabel"`
+
+	// Timezone IANA name of the organization's default time zone, which the bucket boundaries follow.
+	Timezone       string             `json:"timezone"`
+	TrackedSeconds int64              `json:"trackedSeconds"`
+	UpSeconds      int64              `json:"upSeconds"`
+	UptimePercent  *float32           `json:"uptimePercent"`
+	Window         UptimeReportWindow `json:"window"`
+	WindowLabel    string             `json:"windowLabel"`
 }
 
 // UptimeReportWindow defines model for UptimeReport.Window.

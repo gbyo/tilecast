@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -774,7 +775,7 @@ func validateSnapshotShape(snapshot Snapshot) error {
 			return fmt.Errorf("%w: content block %s is listed more than once", ErrInvalid, block.ID)
 		}
 		seenBlocks[block.ID] = true
-		if len(strings.TrimSpace(block.Name)) < 1 || len(block.Name) > 180 {
+		if strings.TrimSpace(block.Name) == "" || utf8.RuneCountInString(block.Name) > 180 {
 			return fmt.Errorf("%w: content block names must be between 1 and 180 characters", ErrInvalid)
 		}
 		if block.ContentType != "playlist" && block.ContentType != "layout" {
@@ -791,10 +792,10 @@ func validateSnapshotShape(snapshot Snapshot) error {
 }
 
 func validateCampaignMetadata(snapshot Snapshot) error {
-	if len(snapshot.Name) < 1 || len(snapshot.Name) > 180 {
+	if snapshot.Name == "" || utf8.RuneCountInString(snapshot.Name) > 180 {
 		return fmt.Errorf("%w: campaign name must be between 1 and 180 characters", ErrInvalid)
 	}
-	if len(snapshot.Description) > 2000 {
+	if utf8.RuneCountInString(snapshot.Description) > 2000 {
 		return fmt.Errorf("%w: campaign description is too long", ErrInvalid)
 	}
 	if snapshot.Timezone == "" {

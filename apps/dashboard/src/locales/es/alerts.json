@@ -299,7 +299,9 @@
       "list": "Faltan {{list}}. Ejecuta el instalador /install-airplay.sh del servidor como root.",
       "h264Decoder": "un decodificador H.264",
       "and": "y"
-    }
+    },
+    "started": "Sesión de AirPlay iniciada.",
+    "ended": "Sesión de AirPlay finalizada."
   },
   "liveStream": {
     "title": "Transmisión en vivo · {{name}}",

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"slices"
 
 	"github.com/google/uuid"
@@ -110,7 +109,7 @@ func (s *Service) lockWidgetDataSourcesInTx(ctx context.Context, tx pgx.Tx, prov
 			return err
 		}
 		if !exists {
-			return &ConfigurationError{Err: errors.New("the chosen Data Source is no longer available")}
+			return invalid("the chosen Data Source is no longer available")
 		}
 	}
 	if len(ids) == 0 {
@@ -133,7 +132,7 @@ func (s *Service) recheckWidgetFieldsInTx(ctx context.Context, tx pgx.Tx, provid
 		return err
 	}
 	if err := s.checkDataSourceFields(ctx, tx, definition.ConfigurationSchema.Fields, values); err != nil {
-		return &ConfigurationError{Err: err}
+		return err
 	}
 	return nil
 }

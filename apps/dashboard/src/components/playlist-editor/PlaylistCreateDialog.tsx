@@ -41,7 +41,7 @@ export function PlaylistCreateDialog({
     mutationFn: () =>
       api.createPlaylist({ name, description: "", sourceType }, csrf),
     onSuccess: (playlist) => {
-      toast.add({ title: "Playlist created.", type: "success" });
+      toast.add({ title: t("create.created"), type: "success" });
       onCreated(playlist.id);
     },
   });

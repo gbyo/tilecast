@@ -97,8 +97,13 @@ func (s *server) replaceDataSourceRows(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "data_source_changed", "The Data Source changed while these rows were being written. Retry the request.")
 		return
 	}
+	var validation *media.ValidationError
+	if errors.As(err, &validation) {
+		writeError(w, http.StatusUnprocessableEntity, "rows_invalid", validation.Error())
+		return
+	}
 	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "rows_invalid", err.Error())
+		s.writeMediaError(w, r, err)
 		return
 	}
 	if _, err := s.db.Exec(r.Context(), `

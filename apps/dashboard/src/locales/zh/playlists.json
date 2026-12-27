@@ -89,7 +89,8 @@
     "tagTitle": "标签驱动的播放列表",
     "tagDescription": "自动包含匹配标签的已准备好媒体。",
     "creating": "正在创建…",
-    "submit": "创建播放列表"
+    "submit": "创建播放列表",
+    "created": "播放列表已创建。"
   },
   "details": {
     "kindTag": "标签驱动的播放列表",

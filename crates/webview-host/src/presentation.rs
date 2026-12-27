@@ -685,7 +685,7 @@ impl PresentationEngine {
 
     /// The controller or environment failed; the session is dead. Returns
     /// whether the UI thread accepted a restart: repeated failures stop
-    /// restarting and leave the engine renderer-less for the operator.
+    /// restarting, and the caller starts the process again.
     pub fn renderer_fatal(&mut self, session: uuid::Uuid, reason: &str, now_ms: i64) -> bool {
         tracing::warn!(component = "presentation", event = "renderer_fatal", reason);
         let ui = self.renderer.as_ref().filter(|link| link.session == session).map(|link| link.port.ui());
@@ -702,7 +702,7 @@ impl PresentationEngine {
             tracing::error!(
                 component = "presentation",
                 event = "renderer_restart_abandoned",
-                reason = "the renderer failed repeatedly; restart the player"
+                reason = "the renderer failed repeatedly in this process"
             );
             return false;
         }
@@ -1465,9 +1465,19 @@ pub async fn run(context: Arc<DaemonContext>) {
                 return;
             }
             event = events.recv() => {
-                let Some(event) = event else { return };
-                if handle_event(&context, &ui, event).await {
-                    return;
+                let next = match event {
+                    Some(event) => handle_event(&context, &ui, event).await,
+                    // The UI thread ended without a report.
+                    None => AfterEvent::Relaunch,
+                };
+                match next {
+                    AfterEvent::Continue => {}
+                    AfterEvent::Stop => return,
+                    AfterEvent::Relaunch => {
+                        relaunch_after_delay(&context.shutdown, &context.restart_requested).await;
+                        ui.shutdown();
+                        return;
+                    }
                 }
             }
             _ = tick.tick() => {
@@ -1491,19 +1501,51 @@ pub async fn run(context: Arc<DaemonContext>) {
     }
 }
 
-/// Handles one UI event. Returns whether the task should stop.
-async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEvent) -> bool {
+/// What the presentation task does after a UI event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AfterEvent {
+    Continue,
+    /// The operator closed the window; the daemon keeps running without it.
+    Stop,
+    /// The renderer cannot come back in this process.
+    Relaunch,
+}
+
+/// How long the screen stays without a renderer before the process starts
+/// again. A driver reset or an engine update has time to finish, and a
+/// renderer that never starts costs one relaunch a minute at most.
+const RENDERER_RELAUNCH_DELAY: Duration = Duration::from_secs(60);
+
+/// Asks for a fresh copy of the process, as `restart_player_process` does.
+/// The server link stays up during the delay, and a shutdown that starts
+/// first keeps its own outcome.
+async fn relaunch_after_delay(
+    shutdown: &tokio_util::sync::CancellationToken,
+    restart_requested: &std::sync::atomic::AtomicBool,
+) {
+    tokio::select! {
+        () = shutdown.cancelled() => {}
+        () = tokio::time::sleep(RENDERER_RELAUNCH_DELAY) => {
+            tracing::warn!(component = "presentation", event = "renderer_relaunch_requested");
+            restart_requested.store(true, std::sync::atomic::Ordering::Release);
+            shutdown.cancel();
+        }
+    }
+}
+
+/// Handles one UI event.
+async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEvent) -> AfterEvent {
     let now_ms = context.now().unix_millis();
     match event {
         UiEvent::Session { session } => {
             lock(context).renderer_connected(session, ui.clone(), now_ms);
             maybe_clear_at_start(context, ui);
             context.manifest_wake.notify_one();
-            false
+            AfterEvent::Continue
         }
         UiEvent::Runtime(message) => {
             handle_runtime_message(context, ui, message, now_ms).await;
-            false
+            AfterEvent::Continue
         }
         UiEvent::Remote { event } => {
             let recovered = remote_web_recovered(&event);
@@ -1511,20 +1553,20 @@ async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEven
             if recovered {
                 maybe_clear_at_start(context, ui);
             }
-            false
+            AfterEvent::Continue
         }
         UiEvent::ConformanceMessage { .. } => {
             // The product bridge never emits harness messages; the
             // conformance runner owns its own UI thread.
             tracing::warn!(component = "presentation", event = "unexpected_conformance_message");
-            false
+            AfterEvent::Continue
         }
         UiEvent::ProcessFailed { kind } => {
             let mut engine = lock(context);
             if let Some(session) = engine.renderer_session() {
                 engine.renderer_process_failed(session, &kind);
             }
-            false
+            AfterEvent::Continue
         }
         UiEvent::Fatal { reason } => {
             if reason == crate::ui::WINDOW_CLOSED {
@@ -1532,14 +1574,14 @@ async fn handle_event(context: &Arc<DaemonContext>, ui: &UiHandle, event: UiEven
                 if let Some(session) = lock(context).renderer_session() {
                     lock(context).renderer_disconnected(session);
                 }
-                return true;
+                return AfterEvent::Stop;
             }
             let mut engine = lock(context);
             match engine.renderer_session() {
-                Some(session) if engine.renderer_fatal(session, &reason, now_ms) => false,
+                Some(session) if engine.renderer_fatal(session, &reason, now_ms) => AfterEvent::Continue,
                 _ => {
                     tracing::error!(component = "presentation", event = "renderer_unrecoverable");
-                    true
+                    AfterEvent::Relaunch
                 }
             }
         }
@@ -1689,6 +1731,42 @@ mod tests {
         let mut engine = engine;
         engine.renderer_connected(session, ui, 1_000);
         (engine, commands_rx, session)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_abandoned_renderer_relaunches_the_process_after_a_delay() {
+        let shutdown = tokio_util::sync::CancellationToken::new();
+        let restart = std::sync::atomic::AtomicBool::new(false);
+        let started = tokio::time::Instant::now();
+        relaunch_after_delay(&shutdown, &restart).await;
+        assert!(shutdown.is_cancelled());
+        assert!(restart.load(std::sync::atomic::Ordering::Acquire));
+        assert!(started.elapsed() >= RENDERER_RELAUNCH_DELAY);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_shutdown_during_the_relaunch_delay_stays_a_shutdown() {
+        let shutdown = tokio_util::sync::CancellationToken::new();
+        let restart = std::sync::atomic::AtomicBool::new(false);
+        shutdown.cancel();
+        relaunch_after_delay(&shutdown, &restart).await;
+        assert!(!restart.load(std::sync::atomic::Ordering::Acquire));
+    }
+
+    #[tokio::test]
+    async fn a_fourth_fatal_within_a_minute_abandons_the_renderer() {
+        let (mut engine, _commands, mut session) = test_engine();
+        for attempt in 0..3 {
+            let ui = engine.renderer.as_ref().expect("connected").port.ui();
+            assert!(engine.renderer_fatal(session, "gpu reset", 2_000 + attempt), "attempt {attempt}");
+            session = uuid::Uuid::new_v4();
+            let media = engine.media();
+            media.lock().expect("test fixture").bind_renderer(crate::media::RendererInstance { session });
+            engine.renderer_connected(session, ui, 2_000 + attempt);
+        }
+        assert!(!engine.renderer_fatal(session, "gpu reset", 3_000));
+        assert_eq!(engine.renderer_session(), None);
+        assert!(!engine.restart_renderer("command"), "only a new process brings the renderer back");
     }
 
     fn image_document(digest: &Sha256Digest) -> Value {

@@ -289,7 +289,9 @@
       "list": "{{list}} নেই। সার্ভারে root হিসেবে /install-airplay.sh চালান।",
       "h264Decoder": "একটি H.264 decoder",
       "and": "এবং"
-    }
+    },
+    "started": "AirPlay সেশন শুরু হয়েছে।",
+    "ended": "AirPlay সেশন শেষ হয়েছে।"
   },
   "liveStream": {
     "title": "লাইভ স্ট্রিম · {{name}}",

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -199,10 +200,10 @@ func (s *Service) ListGroups(ctx context.Context, search string, page, size int)
 	return out, members.Err()
 }
 func validateGroup(name, description string) error {
-	if n := len(strings.TrimSpace(name)); n < 1 || n > 180 {
+	if n := utf8.RuneCountInString(strings.TrimSpace(name)); n < 1 || n > 180 {
 		return errors.New("group name must be between 1 and 180 characters")
 	}
-	if len(description) > 2000 {
+	if utf8.RuneCountInString(description) > 2000 {
 		return errors.New("group description must be at most 2000 characters")
 	}
 	return nil
@@ -710,10 +711,10 @@ func (s *Service) validateInput(ctx context.Context, in Input) error {
 // platformCheck=false so it can report unsupported display-control screens as
 // data instead of failing on the first one.
 func (s *Service) validateInputFor(ctx context.Context, in Input, platformCheck bool) error {
-	if len(strings.TrimSpace(in.Name)) < 1 || len(in.Name) > 180 {
+	if strings.TrimSpace(in.Name) == "" || utf8.RuneCountInString(in.Name) > 180 {
 		return errors.New("schedule name must be between 1 and 180 characters")
 	}
-	if len(in.Description) > 2000 {
+	if utf8.RuneCountInString(in.Description) > 2000 {
 		return errors.New("schedule description must be at most 2000 characters")
 	}
 	if len(in.Targets) < 1 {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
-	"errors"
 	"io"
 	"sort"
 	"strconv"
@@ -247,10 +246,10 @@ func (s *Service) InspectStructured(ctx context.Context, provider string, raw js
 	c.URL = strings.TrimSpace(c.URL)
 	if provider == "csv" && c.UploadedContent != "" {
 		if len(c.UploadedContent) > int(s.cfg.SourceFetch.MaximumBytes) {
-			return StructuredInspection{}, errors.New("uploaded CSV exceeds the configured source size limit")
+			return StructuredInspection{}, invalid("uploaded CSV exceeds the configured source size limit")
 		}
 		if !utf8.ValidString(c.UploadedContent) {
-			return StructuredInspection{}, errors.New("uploaded CSV must use UTF-8 encoding")
+			return StructuredInspection{}, invalid("uploaded CSV must use UTF-8 encoding")
 		}
 	} else if _, err := s.validateSourceURL(ctx, c.URL); err != nil {
 		return StructuredInspection{}, err
@@ -267,7 +266,7 @@ func (s *Service) InspectStructured(ctx context.Context, provider string, raw js
 	case "rss", "atom", "feed":
 		return inspectFeed(provider, body)
 	}
-	return StructuredInspection{}, errors.New("this Data Source provider does not support field detection")
+	return StructuredInspection{}, invalid("this Data Source provider does not support field detection")
 }
 
 // InspectStructuredByID inspects an already-saved Source using its stored configuration.
@@ -283,12 +282,12 @@ func (s *Service) InspectStructuredByID(ctx context.Context, id uuid.UUID) (Stru
 	case "rss", "atom", "feed", "json", "csv":
 		return s.InspectStructured(ctx, raw.Provider, raw.Configuration)
 	}
-	return StructuredInspection{}, errors.New("this Data Source provider does not support field detection")
+	return StructuredInspection{}, invalid("this Data Source provider does not support field detection")
 }
 
 func inspectCSV(body []byte, c StructuredSourceConfig) (StructuredInspection, error) {
 	if !utf8.Valid(body) {
-		return StructuredInspection{}, errors.New("CSV must use UTF-8 encoding")
+		return StructuredInspection{}, invalid("CSV must use UTF-8 encoding")
 	}
 	text, _ := csvText(body)
 	delimiter := detectDelimiter(text)
@@ -303,10 +302,10 @@ func inspectCSV(body []byte, c StructuredSourceConfig) (StructuredInspection, er
 	// wide export makes noticeable, and neither buys anything: every row is visited once.
 	headers, err := reader.Read()
 	if err == io.EOF {
-		return StructuredInspection{}, errors.New("CSV contains no rows")
+		return StructuredInspection{}, invalid("CSV contains no rows")
 	}
 	if err != nil {
-		return StructuredInspection{}, err
+		return StructuredInspection{}, asInvalid(err)
 	}
 	inspection := StructuredInspection{
 		Provider:  "csv",
@@ -327,7 +326,7 @@ func inspectCSV(body []byte, c StructuredSourceConfig) (StructuredInspection, er
 		names = append(names, name)
 	}
 	if len(inspection.Fields) == 0 {
-		return StructuredInspection{}, errors.New("CSV header row contains no column names")
+		return StructuredInspection{}, invalid("CSV header row contains no column names")
 	}
 	for {
 		row, readErr := reader.Read()
@@ -335,7 +334,7 @@ func inspectCSV(body []byte, c StructuredSourceConfig) (StructuredInspection, er
 			break
 		}
 		if readErr != nil {
-			return StructuredInspection{}, readErr
+			return StructuredInspection{}, asInvalid(readErr)
 		}
 		inspection.RowCount++
 		for index, position := range columns {
@@ -357,11 +356,11 @@ func inspectJSON(body []byte) (StructuredInspection, error) {
 	decoder := json.NewDecoder(strings.NewReader(string(body)))
 	decoder.UseNumber()
 	if err := decoder.Decode(&document); err != nil {
-		return StructuredInspection{}, err
+		return StructuredInspection{}, asInvalid(err)
 	}
 	root, list, ok := findRecordList(document, "")
 	if !ok {
-		return StructuredInspection{}, errors.New("JSON response contains no array of records")
+		return StructuredInspection{}, invalid("JSON response contains no array of records")
 	}
 	inspection := StructuredInspection{
 		Provider:  "json",
@@ -405,7 +404,7 @@ func inspectJSON(body []byte) (StructuredInspection, error) {
 		}
 	}
 	if len(order) == 0 {
-		return StructuredInspection{}, errors.New("JSON records contain no scalar fields")
+		return StructuredInspection{}, invalid("JSON records contain no scalar fields")
 	}
 	names := []string{}
 	for _, pointer := range order {

@@ -74,9 +74,9 @@ describe("reading a timetable", () => {
 
 describe("the hours of a day", () => {
   it.each([
-    ["monday", null],
     ["date", "2026-12-25"],
     ["Friday", "2026-12-25"],
+    ["friday", "2026-12-25"],
   ])("reads the date of a row whose day is %j as %j", (day, date) => {
     const documents = structuredClone(fixture.documents) as unknown as Record<
       string,

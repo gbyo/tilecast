@@ -12,7 +12,9 @@
  * Text metrics change when a web font finishes loading, so the controller
  * also fits again then. WebKit sends no `loadingdone` for a face that a
  * script loaded, which is how library fonts arrive, so a hidden sample of
- * the Widget's font reports the change through its width.
+ * the Widget's font reports the change through its width. The sample holds
+ * the characters the Widget shows, because a face split by script loads only
+ * the part a text needs: Latin letters alone miss a Cyrillic or CJK face.
  *
  * Setting a custom property does not rerender the Lit host, so a fit
  * never loops. Content that still overflows at the minimum scale stays
@@ -26,11 +28,30 @@ const STEPS = 7;
 /** Marks an item that does not fit. The board styles hide it. */
 const LEFT_OUT = "data-tc-left-out";
 
+/** Letters and digits every sample holds, for faces that load whole. */
+const SAMPLE_BASE = "HamburgefonstivWQ 0123456789";
+/** The most characters of the Widget's own text that the sample holds. */
+const SAMPLE_CHARACTERS = 160;
+
+/** Each character of `text` once, without spaces, up to the sample limit. */
+export function sampleCharacters(text: string): string {
+  const seen = new Set<string>();
+  for (const character of text) {
+    if (seen.size >= SAMPLE_CHARACTERS) break;
+    if (!/\s/u.test(character)) seen.add(character);
+  }
+  return [...seen].join("");
+}
+
 /**
  * Text in the Widget's font, in a regular and a bold weight. It takes no
  * space, and its closed root keeps it out of the Widget's own text.
  */
-function createSample(): { box: HTMLElement; text: HTMLElement } {
+function createSample(): {
+  box: HTMLElement;
+  text: HTMLElement;
+  parts: HTMLElement[];
+} {
   const box = document.createElement("span");
   box.setAttribute("aria-hidden", "true");
   Object.assign(box.style, {
@@ -46,14 +67,15 @@ function createSample(): { box: HTMLElement; text: HTMLElement } {
     fontSize: "40px",
     whiteSpace: "nowrap",
   });
-  for (const weight of ["400", "700"]) {
+  const parts = ["400", "700"].map((weight) => {
     const part = document.createElement("span");
     part.style.fontWeight = weight;
-    part.textContent = "HamburgefonstivWQ 0123456789";
-    text.append(part);
-  }
+    part.textContent = SAMPLE_BASE;
+    return part;
+  });
+  text.append(...parts);
   box.attachShadow({ mode: "closed" }).append(text);
-  return { box, text };
+  return { box, text, parts };
 }
 
 export interface FitControllerOptions {
@@ -79,6 +101,8 @@ export interface FitControllerOptions {
 export class FitController implements ReactiveController {
   private observer: ResizeObserver | null = null;
   private sample: HTMLElement | null = null;
+  private sampleParts: HTMLElement[] = [];
+  private sampled = "";
   /** The last applied scale. */
   scale = 1;
   /** Fits run since creation; for tests and probes. */
@@ -108,6 +132,8 @@ export class FitController implements ReactiveController {
     this.observer = null;
     this.sample?.remove();
     this.sample = null;
+    this.sampleParts = [];
+    this.sampled = "";
   }
 
   private fonts(): FontFaceSet | null {
@@ -118,6 +144,7 @@ export class FitController implements ReactiveController {
 
   hostUpdated(): void {
     this.watchFont();
+    this.sampleText();
     this.fit();
   }
 
@@ -125,10 +152,29 @@ export class FitController implements ReactiveController {
   private watchFont(): void {
     const root = this.host.shadowRoot;
     if (!this.observer || this.sample || !root) return;
-    const { box, text } = createSample();
+    const { box, text, parts } = createSample();
     root.append(box);
     this.sample = box;
+    this.sampleParts = parts;
     this.observer.observe(text);
+  }
+
+  /** Put the characters the Widget now shows into the sample. */
+  private sampleText(): void {
+    if (this.sampleParts.length === 0) return;
+    const characters = sampleCharacters(
+      this.options.target()?.textContent ?? "",
+    );
+    if (characters === this.sampled) return;
+    this.sampled = characters;
+    for (const part of this.sampleParts) {
+      part.textContent = `${SAMPLE_BASE} ${characters}`;
+    }
+  }
+
+  /** The text the font sample holds. For tests. */
+  get sampledText(): string {
+    return this.sampleParts[0]?.textContent ?? "";
   }
 
   private overflows(target: HTMLElement): boolean {

@@ -1030,7 +1030,8 @@
     "reasonLabelRequired": "रद्द करने का कारण (आवश्यक)",
     "endError": "अधिग्रहण समाप्त नहीं किया जा सका",
     "startedSuspended_one": "अधिग्रहण शुरू हुआ। यह {{count}} स्क्रीन पर उच्च प्राथमिकता वाले अधिग्रहण के समाप्त होने की प्रतीक्षा कर रहा है।",
-    "startedSuspended_other": "अधिग्रहण शुरू हुआ। यह {{count}} स्क्रीन पर उच्च प्राथमिकता वाले अधिग्रहण के समाप्त होने की प्रतीक्षा कर रहा है।"
+    "startedSuspended_other": "अधिग्रहण शुरू हुआ। यह {{count}} स्क्रीन पर उच्च प्राथमिकता वाले अधिग्रहण के समाप्त होने की प्रतीक्षा कर रहा है।",
+    "ended": "अधिग्रहण समाप्त हुआ।"
   },
   "detail": {
     "loading": "स्क्रीन लोड हो रही है...",
@@ -1357,7 +1358,10 @@
     "airplayBetaEnabled": "AirPlay बीटा सक्षम है।",
     "airplayBetaDisabled": "AirPlay बीटा अक्षम है।",
     "airplayBetaSaveError": "AirPlay बीटा सेटिंग सहेजी नहीं जा सकी।",
-    "airplayBetaUnsavedPolicy": "AirPlay बदलने से पहले Player की अन्य सेटिंग में किए गए बदलाव सहेजें या छोड़ें।"
+    "airplayBetaUnsavedPolicy": "AirPlay बदलने से पहले Player की अन्य सेटिंग में किए गए बदलाव सहेजें या छोड़ें।",
+    "detailsSaved": "स्क्रीन विवरण सहेजे गए।",
+    "screenEnabled": "स्क्रीन सक्षम की गई।",
+    "screenDisabled": "स्क्रीन अक्षम की गई।"
   },
   "preview": {
     "snapshotsTitle": "स्नैपशॉट इतिहास",

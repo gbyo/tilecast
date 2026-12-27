@@ -21,6 +21,10 @@ import (
 // refresh state is rescheduled to the next boundary so signage updates without a Player round trip
 // and stays correct offline.
 func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error {
+	timezone, err := s.host.Organization.Timezone(ctx)
+	if err != nil {
+		return err
+	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
 		return err
@@ -60,7 +64,7 @@ func (s *Service) RebuildProjection(ctx context.Context, formID uuid.UUID) error
 
 	payload := plugin.TypedDatasetPayload{Datasets: []plugin.TypedDataset{}}
 	for _, view := range views {
-		dataset, err := s.projectView(ctx, tx, formID, view, specs, now, noteBoundary)
+		dataset, err := s.projectView(ctx, tx, formID, view, specs, now, timezone, noteBoundary)
 		if err != nil {
 			return err
 		}
@@ -137,7 +141,7 @@ func viewOutputKeys(view View, specs []FormFieldSpec) []string {
 
 // projectView builds one typed dataset for a saved view. noteBoundary is called with every future
 // display/expiry timestamp among candidate records so the caller can schedule the next rebuild.
-func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, specs []FormFieldSpec, now time.Time, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
+func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUID, view View, specs []FormFieldSpec, now time.Time, timezone *time.Location, noteBoundary func(*time.Time)) (plugin.TypedDataset, error) {
 	dataset := plugin.TypedDataset{ID: view.Key, Label: view.Name, Kind: "records", Records: []plugin.TypedRecord{}, Fields: []plugin.DataSourceField{}}
 	outputFields := viewOutputKeys(view, specs)
 	byKey := make(map[string]FormFieldSpec, len(specs))
@@ -210,7 +214,9 @@ func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUI
 			return c.values[field]
 		}
 	}
-	resolveTime := func(c candidate, field string) *time.Time {
+	// A date without a time begins at midnight in the organization's time zone. A response whose end
+	// is a date shows through that day, so its end is the midnight after it.
+	resolveTime := func(c candidate, field string, end bool) *time.Time {
 		switch field {
 		case "displayAt":
 			return c.displayAt
@@ -221,7 +227,10 @@ func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUI
 				if parsed, err := time.Parse(time.RFC3339, text); err == nil {
 					return &parsed
 				}
-				if parsed, err := time.Parse("2006-01-02", text); err == nil {
+				if parsed, err := time.ParseInLocation("2006-01-02", text, timezone); err == nil {
+					if end {
+						parsed = parsed.AddDate(0, 0, 1)
+					}
 					return &parsed
 				}
 			}
@@ -245,10 +254,10 @@ func (s *Service) projectView(ctx context.Context, q rowQuerier, formID uuid.UUI
 		// Record every future window boundary so the worker can reschedule a rebuild.
 		if view.TimeFilter.Enabled {
 			if view.TimeFilter.StartBeforeNow && view.TimeFilter.StartField != "" {
-				noteBoundary(resolveTime(c, view.TimeFilter.StartField))
+				noteBoundary(resolveTime(c, view.TimeFilter.StartField, false))
 			}
 			if view.TimeFilter.EndAfterNow && view.TimeFilter.EndField != "" {
-				noteBoundary(resolveTime(c, view.TimeFilter.EndField))
+				noteBoundary(resolveTime(c, view.TimeFilter.EndField, true))
 			}
 		}
 		if !passesFieldFilters(resolve, c, view.FieldFilters) {
@@ -334,18 +343,18 @@ func numericCompare(actual, expected string, greater bool) bool {
 	return a < b
 }
 
-func passesTimeFilter[T any](c T, filter TimeFilter, resolveTime func(T, string) *time.Time, now time.Time) bool {
+func passesTimeFilter[T any](c T, filter TimeFilter, resolveTime func(T, string, bool) *time.Time, now time.Time) bool {
 	if !filter.Enabled {
 		return true
 	}
 	if filter.StartBeforeNow && filter.StartField != "" {
-		start := resolveTime(c, filter.StartField)
+		start := resolveTime(c, filter.StartField, false)
 		if start != nil && start.After(now) {
 			return false
 		}
 	}
 	if filter.EndAfterNow && filter.EndField != "" {
-		end := resolveTime(c, filter.EndField)
+		end := resolveTime(c, filter.EndField, true)
 		if end != nil && !end.After(now) {
 			return false
 		}

@@ -56,14 +56,14 @@ func decodeConfig(raw json.RawMessage, target any) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
-		return err
+		return asInvalid(err)
 	}
 	var extra any
 	if err := decoder.Decode(&extra); err != io.EOF {
 		if err == nil {
-			return errors.New("configuration must contain one JSON object")
+			return invalid("configuration must contain one JSON object")
 		}
-		return err
+		return asInvalid(err)
 	}
 	return nil
 }
@@ -88,7 +88,7 @@ func (p youtubeWidgetProvider) Normalize(ctx context.Context, raw json.RawMessag
 	config.URL = strings.TrimSpace(config.URL)
 	u, err := url.Parse(config.URL)
 	if err != nil || u.Scheme != "https" {
-		return nil, errors.New("YouTube URL must use HTTPS")
+		return nil, invalid("YouTube URL must use HTTPS")
 	}
 	host := strings.ToLower(strings.TrimPrefix(u.Hostname(), "www."))
 	var videoID, playlistID string
@@ -99,50 +99,50 @@ func (p youtubeWidgetProvider) Normalize(ctx context.Context, raw json.RawMessag
 		videoID = u.Query().Get("v")
 		playlistID = u.Query().Get("list")
 	default:
-		return nil, errors.New("URL must use youtube.com or youtu.be")
+		return nil, invalid("URL must use youtube.com or youtu.be")
 	}
 	if strings.Contains(u.Path, "/playlist") || (playlistID != "" && videoID == "") {
 		config.Kind = "playlist"
 		config.VideoID = ""
 		config.PlaylistID = playlistID
 		if !youtubeIDPattern.MatchString(playlistID) {
-			return nil, errors.New("YouTube playlist URL is invalid")
+			return nil, invalid("YouTube playlist URL is invalid")
 		}
 	} else {
 		config.Kind = "video"
 		config.VideoID = videoID
 		config.PlaylistID = ""
 		if !youtubeIDPattern.MatchString(videoID) {
-			return nil, errors.New("YouTube video URL is invalid")
+			return nil, invalid("YouTube video URL is invalid")
 		}
 	}
 	if config.StartSeconds < 0 || config.StartSeconds > 86400 {
-		return nil, errors.New("start time must be between 0 and 86400 seconds")
+		return nil, invalid("start time must be between 0 and 86400 seconds")
 	}
 	if config.EndSeconds != nil && *config.EndSeconds <= config.StartSeconds {
-		return nil, errors.New("end time must be later than start time")
+		return nil, invalid("end time must be later than start time")
 	}
 	if config.Volume < 0 || config.Volume > 100 {
-		return nil, errors.New("volume must be between 0 and 100 percent")
+		return nil, invalid("volume must be between 0 and 100 percent")
 	}
 	if config.CaptionLanguage != "" && !regexp.MustCompile(`^[A-Za-z]{2,3}(?:-[A-Za-z]{2})?$`).MatchString(config.CaptionLanguage) {
-		return nil, errors.New("caption language must be a language code")
+		return nil, invalid("caption language must be a language code")
 	}
 	if config.FailureBehavior == "" {
 		config.FailureBehavior = "placeholder"
 	}
 	if config.FailureBehavior != "placeholder" && config.FailureBehavior != "fallback_image" && config.FailureBehavior != "skip" {
-		return nil, errors.New("failure behavior is invalid")
+		return nil, invalid("failure behavior is invalid")
 	}
 	if config.PlaylistPlaybackMode == "" {
 		config.PlaylistPlaybackMode = "until_end"
 	}
 	if config.PlaylistPlaybackMode != "until_end" && config.PlaylistPlaybackMode != "fixed_duration" {
-		return nil, errors.New("playlist playback mode is invalid")
+		return nil, invalid("playlist playback mode is invalid")
 	}
 	if config.PlaylistPlaybackMode == "fixed_duration" {
 		if config.FixedDurationSeconds == nil || *config.FixedDurationSeconds < 1 || *config.FixedDurationSeconds > 86400 {
-			return nil, errors.New("fixed duration must be between 1 and 86400 seconds")
+			return nil, invalid("fixed duration must be between 1 and 86400 seconds")
 		}
 	} else {
 		config.FixedDurationSeconds = nil
@@ -153,11 +153,11 @@ func (p youtubeWidgetProvider) Normalize(ctx context.Context, raw json.RawMessag
 			return nil, err
 		}
 		if !valid {
-			return nil, errors.New("fallback asset must be a ready image")
+			return nil, invalid("fallback asset must be a ready image")
 		}
 	}
 	if config.FailureBehavior == "fallback_image" && config.FallbackImageAssetID == nil {
-		return nil, errors.New("fallback image behavior requires a fallback image")
+		return nil, invalid("fallback image behavior requires a fallback image")
 	}
 	return config, nil
 }
@@ -171,7 +171,7 @@ func (p webDefinitionWidgetProvider) Normalize(ctx context.Context, raw json.Raw
 	if spec := p.definition.WebIntegration; spec != nil && spec.Transform == "canva_embed" {
 		u, parseErr := contentdefs.CanvaURL(stringConfigValue(configuration[spec.URLField]))
 		if parseErr != nil {
-			return nil, parseErr
+			return nil, asInvalid(parseErr)
 		}
 		canonical := u.String()
 		if u.Host == "canva.link" {
@@ -186,12 +186,12 @@ func (p webDefinitionWidgetProvider) Normalize(ctx context.Context, raw json.Raw
 		slideshow, _ := configuration["slideshow"].(bool)
 		playbackURL, playbackErr := contentdefs.CanvaPlaybackURL(canonical, slideshow)
 		if playbackErr != nil {
-			return nil, playbackErr
+			return nil, asInvalid(playbackErr)
 		}
 		configuration[spec.URLField] = playbackURL.String()
 	}
 	if _, _, err = contentdefs.WebPresentationURL(p.definition, configuration); err != nil {
-		return nil, err
+		return nil, asInvalid(err)
 	}
 	return configuration, nil
 }
@@ -206,13 +206,13 @@ func (s *Service) widgetProvider(name string) (configNormalizer, error) {
 	// manifest schema, including the migrated legacy providers.
 	if definition, ok := s.definitions.Widget(name); ok && definition.Component != nil && len(definition.ConfigurationSchema.Fields) > 0 {
 		if !definition.Availability.IsEnabled() {
-			return nil, errors.New(definition.Availability.Reason)
+			return nil, invalid(definition.Availability.Reason)
 		}
 		return componentConfigNormalizer{service: s, definition: definition}, nil
 	}
 	if definition, ok := s.definitions.Widget(name); ok && !definition.LegacyEditor {
 		if !definition.Availability.IsEnabled() {
-			return nil, errors.New(definition.Availability.Reason)
+			return nil, invalid(definition.Availability.Reason)
 		}
 		if definition.Runtime == "web" {
 			return webDefinitionWidgetProvider{service: s, definition: definition}, nil
@@ -225,7 +225,7 @@ func (s *Service) widgetProvider(name string) (configNormalizer, error) {
 	case "youtube":
 		return youtubeWidgetProvider{s}, nil
 	default:
-		return nil, errors.New("widget provider is not supported")
+		return nil, invalid("widget provider is not supported")
 	}
 }
 
@@ -241,7 +241,7 @@ func (s *Service) CreateWidgetForUser(ctx context.Context, user uuid.UUID, unres
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
 	if input.Name == "" || len(input.Name) > 180 || len(input.Description) > 2000 {
-		return Asset{}, errors.New("widget name or description is invalid")
+		return Asset{}, invalid("widget name or description is invalid")
 	}
 	if err := validatePreset(input.Provider, input.PresetID); err != nil {
 		return Asset{}, err
@@ -344,7 +344,7 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 		input.Provider = existing.Widget.Provider
 	}
 	if input.Provider != existing.Widget.Provider {
-		return Asset{}, errors.New("widget provider cannot be changed")
+		return Asset{}, invalid("widget provider cannot be changed")
 	}
 	// Updates keep their provider, so no installation lock is taken here:
 	// editing a preserved Widget cannot reactivate unavailable behavior
@@ -353,7 +353,7 @@ func (s *Service) UpdateWidget(ctx context.Context, id, user uuid.UUID, input Wi
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
 	if input.Name == "" || len(input.Name) > 180 || len(input.Description) > 2000 {
-		return Asset{}, errors.New("widget name or description is invalid")
+		return Asset{}, invalid("widget name or description is invalid")
 	}
 	if input.PresetID == nil {
 		input.PresetID = existing.Widget.PresetID
@@ -463,11 +463,11 @@ func (s *Service) StoreWidgetPreview(ctx context.Context, id, user uuid.UUID, da
 
 func validateWidgetPreview(data []byte) error {
 	if len(data) < 1 || len(data) > MaxWidgetPreviewBytes {
-		return fmt.Errorf("widget preview image must be between 1 and %d bytes", MaxWidgetPreviewBytes)
+		return invalidf("widget preview image must be between 1 and %d bytes", MaxWidgetPreviewBytes)
 	}
 	config, err := jpeg.DecodeConfig(bytes.NewReader(data))
 	if err != nil || config.Width != 960 || config.Height != 540 {
-		return errors.New("widget preview image must be a 960 by 540 JPEG")
+		return invalid("widget preview image must be a 960 by 540 JPEG")
 	}
 	return nil
 }
@@ -573,7 +573,7 @@ func validatePreset(provider string, presetID *string) error {
 		"schedule_departures": "agenda", "opening_hours": "table", "directory": "cards",
 	}
 	if allowed[*presetID] != provider {
-		return errors.New("widget preset is not compatible with the provider")
+		return invalid("widget preset is not compatible with the provider")
 	}
 	return nil
 }

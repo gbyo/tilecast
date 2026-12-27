@@ -162,7 +162,8 @@
       "restore": "Herstellen",
       "sectionLabel": "Inhoudelijke organisatie",
       "selectLoaded": "Selecteer geladen",
-      "tagChange": "Tagwijziging"
+      "tagChange": "Tagwijziging",
+      "organized": "Geselecteerde inhoud geordend."
     },
     "organizer": {
       "collectionCreateError": "De collectie kan niet worden gemaakt",
@@ -180,7 +181,9 @@
       "tagCreated": "Tag gemaakt",
       "tagHint": "Tags zijn gekleurde labels voor snelle filtering. Een asset kan meerdere tags hebben.",
       "tagLabel": "Tagnaam",
-      "tagTitle": "Label maken"
+      "tagTitle": "Label maken",
+      "nameUpdated": "Naam bijgewerkt.",
+      "itemDeleted": "Item verwijderd."
     },
     "preview": {
       "unavailable": "Voorbeeld niet beschikbaar"
@@ -258,7 +261,8 @@
       "chooseFolder": "Kies een map",
       "destinationOption": "Uploaden naar {{name}}",
       "chooseFolderFirst": "Kies eerst een map om naar te uploaden.",
-      "noWritableFolder": "Er is geen map beschikbaar om naar te uploaden. Vraag een beheerder om u toegang tot een account te geven."
+      "noWritableFolder": "Er is geen map beschikbaar om naar te uploaden. Vraag een beheerder om u toegang tot een account te geven.",
+      "processingStarted": "{{name}} geüpload. De verwerking is gestart."
     },
     "website": {
       "advancedSettings": "Geavanceerde website-instellingen",

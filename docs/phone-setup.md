@@ -62,7 +62,8 @@ not available, those methods continue to operate.
    `/screens/setup` on that address and keeps the fragment.
 6. Studio seals the server address and the installation ID for the Player key.
    Studio sends the envelope to the relay.
-7. The relay sends the envelope to the Player and closes the WebSocket.
+7. The relay sends the envelope to the Player. The Player closes the
+   WebSocket, and the relay then closes the slot.
 8. The Player opens the envelope. The Player then does the same steps as for a
    typed address: URL policy, identity read, installation ID check, and server
    confirmation.
@@ -201,6 +202,10 @@ The Player sends `GET /v2/rendezvous` with a WebSocket upgrade.
 
 - The relay sends one text message: the envelope. Then it closes with code
   `1000`.
+- The close frame from the Player tells the relay that the Player has the
+  envelope. If the connection breaks before the relay gets this frame, the
+  relay keeps the envelope and sends it on the next connection. Thus a Player
+  can get the same envelope two times.
 - The Player must send a WebSocket ping frame at intervals of 30 seconds or
   less. The runtime answers with a pong frame. It does not wake the Durable
   Object for a ping frame, and Cloudflare does not bill ping frames.
@@ -227,12 +232,16 @@ permits this request from all origins. The request carries no cookies.
 | `413`  | `envelope_too_large`           | The body is larger than 4096 bytes.                     |
 | `429`  | `rate_limited`                 | Too many requests from this client address.             |
 
+When a Player is connected, the relay waits a maximum of 5 seconds for the
+close frame from the Player. Without this frame, the answer is
+`"delivered":false`.
+
 A Player connection also gets `410`, `401`, or `429` with the same codes.
 
 ### Slot lifetime
 
 A setup code opens a slot when the relay first sees it. The slot accepts one
-envelope. The slot closes when the Player receives the envelope or revokes
+envelope. The slot closes when the Player confirms the envelope or revokes
 the code. The relay deletes the slot 60 minutes after it opens.
 
 The slot is longer than the Player wait limit. Thus one slot covers a full

@@ -79,6 +79,51 @@ describe("manual Data Source column keys", () => {
   }, 15_000);
 });
 
+describe("Manual Table percent cells", () => {
+  it("reads and takes whole percent for the ratio it stores", async () => {
+    vi.spyOn(api, "settings").mockResolvedValue({
+      values: { "organization.locale": "en-US" },
+    } as never);
+    const source = {
+      ...saved,
+      configuration: {
+        columns: [{ key: "done", label: "Done", type: "percent" }],
+        rows: [{ id: "row-1", values: { done: "0.4" } }],
+        dateSelection: { mode: "none" },
+      },
+    } as unknown as DataSourceDetail;
+    const update = vi.spyOn(api, "updateDataSource").mockResolvedValue(source);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ManualDataSourceEditor
+          dataSource={source}
+          csrf="csrf"
+          onClose={() => undefined}
+          onSaved={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    const cell = await screen.findByDisplayValue("40%");
+    fireEvent.focus(cell);
+    expect(cell).toHaveValue("40");
+    // The text stays as typed while it is not yet a complete number.
+    fireEvent.change(cell, { target: { value: "7." } });
+    expect(cell).toHaveValue("7.");
+    fireEvent.change(cell, { target: { value: "7.5" } });
+    fireEvent.blur(cell);
+    expect(cell).toHaveValue("7.5%");
+    fireEvent.click(screen.getByRole("button", { name: "Save Data Source" }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    const configuration = update.mock.calls[0]?.[1].configuration as {
+      rows: { values: Record<string, string> }[];
+    };
+    expect(configuration.rows[0]?.values).toEqual({ done: "0.075" });
+  }, 15_000);
+});
+
 describe("Manual Table simple list mode", () => {
   function setup() {
     vi.spyOn(api, "settings").mockResolvedValue({

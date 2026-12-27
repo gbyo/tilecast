@@ -25,7 +25,8 @@ import type {
   LayoutPlacement,
 } from "../api/types";
 import * as previewCapture from "../content/widgetPreviewCapture";
-import { createPrimitivePlacement, LayoutEditorPage } from "./LayoutEditorPage";
+import { createPrimitivePlacement } from "../components/layout-editor/layoutEditorHelpers";
+import { LayoutEditorPage } from "./LayoutEditorPage";
 
 // These tests exercise the pointer-drag move handler inside LayoutEditorPage,
 // specifically the "snap first, then clamp" ordering used when dragging a

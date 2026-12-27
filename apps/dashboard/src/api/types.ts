@@ -1059,6 +1059,8 @@ export type UptimeReport = {
   range: { from: string; to: string };
   window: UptimeWindow;
   windowLabel: string;
+  /** Organization time zone that the bucket boundaries follow. */
+  timezone: string;
   bucketSeconds: number;
   screensTracked: number;
   screensWithDowntime: number;

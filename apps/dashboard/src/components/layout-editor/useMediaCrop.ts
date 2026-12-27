@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 import type { Asset, LayoutDocument, LayoutPlacement } from "../../api/types";
-import { stillUrl } from "./LayoutPlacementView";
+import { stillUrl } from "./stillUrl";
 import { applyCrop, sameCrop, startCrop, type CropView } from "./mediaCrop";
 
 export interface CropSession {

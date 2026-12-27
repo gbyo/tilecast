@@ -16,7 +16,7 @@ import {
   flushLatestLayoutDraft,
   offsetPlacements,
   recentLayoutLibraryItems,
-} from "./LayoutEditorPage";
+} from "../components/layout-editor/layoutEditorHelpers";
 import {
   availablePlaylistZoneItems,
   isPlaylistZoneItem,

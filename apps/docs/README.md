@@ -135,6 +135,13 @@ writes each redirect as an HTML page that uses a meta refresh and a canonical
 link, not as an HTTP 301 response. Browsers and search engines follow it, but
 the server never sends the 301 status code.
 
+## JSON schemas
+
+`src/pages/schemas/` serves each `packages/*-schema/*-v*.json` file whose `$id`
+starts with `https://tilecast.org/schemas/`, at that address. A new schema
+version appears with the next site build. The build fails when two files have the
+same `$id`.
+
 ## Setup Advisor
 
 The page at `/setup/` is an interactive wizard that recommends a deployment and lists the guides to follow. It runs only in the browser and sends nothing anywhere.

@@ -70,11 +70,11 @@ type contributedSourceProvider struct {
 func (p contributedSourceProvider) Normalize(_ context.Context, raw json.RawMessage) (any, error) {
 	contribution, ok := p.service.contributedProvider(p.provider)
 	if !ok {
-		return nil, fmt.Errorf("data source provider %q is not registered", p.provider)
+		return nil, invalidf("data source provider %q is not registered", p.provider)
 	}
 	normalized, err := contribution.NormalizeConfiguration(raw)
 	if err != nil {
-		return nil, err
+		return nil, asInvalid(err)
 	}
 	var value any
 	if err := json.Unmarshal(normalized, &value); err != nil {
@@ -121,11 +121,11 @@ func ValidateContentAdapters(catalog *contentdefs.Catalog) error {
 func (s *Service) dataSourceProvider(name string) (configNormalizer, error) {
 	definition, ok := s.definitions.DataSource(name)
 	if !ok {
-		return nil, errors.New("data source provider is not supported")
+		return nil, invalid("data source provider is not supported")
 	}
 	factory, ok := dataSourceAdapterRegistry[definition.AdapterID]
 	if !ok {
-		return nil, fmt.Errorf("data source adapter %q is not registered", definition.AdapterID)
+		return nil, invalidf("data source adapter %q is not registered", definition.AdapterID)
 	}
 	return factory(s, name), nil
 }
@@ -194,7 +194,7 @@ func (s *Service) manualRefreshPayload(provider string, configuration any) (manu
 func (s *Service) ManualObjectPreview(ctx context.Context, provider string, raw json.RawMessage) (TypedDatasetPayload, error) {
 	definition, ok := s.definitions.DataSource(provider)
 	if !ok || definition.AdapterID != "manual_object" {
-		return TypedDatasetPayload{}, errors.New("data source provider is not a manual object")
+		return TypedDatasetPayload{}, invalid("data source provider is not a manual object")
 	}
 	normalizer, err := s.dataSourceProvider(provider)
 	if err != nil {
@@ -216,10 +216,10 @@ func (s *Service) CreateDataSource(ctx context.Context, user uuid.UUID, input Da
 	input.Name = strings.TrimSpace(input.Name)
 	input.Description = strings.TrimSpace(input.Description)
 	if input.Name == "" || len(input.Name) > 180 || len(input.Description) > 2000 {
-		return DataSource{}, errors.New("data source name or description is invalid")
+		return DataSource{}, invalid("data source name or description is invalid")
 	}
 	if external, ok := s.externallyManaged(input.Provider); ok {
-		return DataSource{}, errors.New(external.ExternalMessage("create"))
+		return DataSource{}, invalid(external.ExternalMessage("create"))
 	}
 	provider, err := s.dataSourceProvider(input.Provider)
 	if err != nil {
@@ -302,10 +302,10 @@ func (s *Service) updateDataSource(ctx context.Context, id, user uuid.UUID, inpu
 		input.Provider = existing.Provider
 	}
 	if input.Provider != existing.Provider {
-		return DataSource{}, errors.New("data source provider cannot be changed")
+		return DataSource{}, invalid("data source provider cannot be changed")
 	}
 	if external, ok := s.externallyManaged(existing.Provider); ok {
-		return DataSource{}, errors.New(external.ExternalMessage("update"))
+		return DataSource{}, invalid(external.ExternalMessage("update"))
 	}
 	// Preserve previously uploaded CSV content when the client omits it on update.
 	if input.Provider == "csv" {
@@ -337,7 +337,7 @@ func (s *Service) updateDataSource(ctx context.Context, id, user uuid.UUID, inpu
 	}
 	input.Name = strings.TrimSpace(input.Name)
 	if input.Name == "" || len(input.Name) > 180 || len(input.Description) > 2000 {
-		return DataSource{}, errors.New("data source name or description is invalid")
+		return DataSource{}, invalid("data source name or description is invalid")
 	}
 	encoded, _ := json.Marshal(configuration)
 	tx, err := s.db.Begin(ctx)
@@ -417,7 +417,7 @@ func validateManualCurrencyMetadata(columns, previous []ManualColumn) error {
 		if exists && legacy.Type == "currency" && legacy.Currency == "" {
 			continue
 		}
-		return fmt.Errorf("currency column %q requires an explicit ISO 4217 code", column.Label)
+		return invalidf("currency column %q requires an explicit ISO 4217 code", column.Label)
 	}
 	return nil
 }
@@ -445,7 +445,7 @@ func validateDefinitionCurrencyMetadata(
 		if previous != nil && previousCode == "" {
 			continue
 		}
-		return fmt.Errorf("%s requires an explicit ISO 4217 currency code", field.Label)
+		return invalidf("%s requires an explicit ISO 4217 currency code", field.Label)
 	}
 	return nil
 }
@@ -456,7 +456,7 @@ func (s *Service) DuplicateDataSource(ctx context.Context, id, user uuid.UUID) (
 		return DataSource{}, err
 	}
 	if external, ok := s.externallyManaged(existing.Provider); ok {
-		return DataSource{}, errors.New(external.ExternalMessage("duplicate"))
+		return DataSource{}, invalid(external.ExternalMessage("duplicate"))
 	}
 	return s.CreateDataSource(ctx, user, DataSourceInput{Provider: existing.Provider, Name: existing.Name + " copy", Description: existing.Description, Configuration: existing.Configuration})
 }
@@ -521,7 +521,7 @@ func (s *Service) StructuredPreviewOfSaved(ctx context.Context, id uuid.UUID, pr
 		return StructuredPreview{}, err
 	}
 	if saved.Provider != provider {
-		return StructuredPreview{}, errors.New("data source provider cannot be changed")
+		return StructuredPreview{}, invalid("data source provider cannot be changed")
 	}
 	if provider == "csv" {
 		raw = withStoredUpload(raw, saved.Configuration)
@@ -1010,7 +1010,7 @@ func (s *Service) DeleteDataSource(ctx context.Context, id, user uuid.UUID) erro
 	// publishes into it, and it goes with its instance or the plugin.
 	if existing, err := s.rawDataSource(ctx, id); err == nil {
 		if feed, ok := s.pluginFeed(existing.Provider); ok {
-			return &ConfigurationError{Err: errors.New(feed.ExternalMessage("delete"))}
+			return invalid(feed.ExternalMessage("delete"))
 		}
 	}
 	tx, err := s.db.Begin(ctx)
@@ -1104,7 +1104,7 @@ const MaxManualRowsPerWrite = 500
 // bound to them, and that is a decision for a person in Studio.
 func (s *Service) ReplaceManualRows(ctx context.Context, id, user uuid.UUID, rows []ManualRowWrite) (DataSource, error) {
 	if len(rows) > MaxManualRowsPerWrite {
-		return DataSource{}, fmt.Errorf("no more than %d rows in one write", MaxManualRowsPerWrite)
+		return DataSource{}, invalidf("no more than %d rows in one write", MaxManualRowsPerWrite)
 	}
 	existing, err := s.rawDataSource(ctx, id)
 	if err != nil {
@@ -1120,7 +1120,7 @@ func (s *Service) ReplaceManualRows(ctx context.Context, id, user uuid.UUID, row
 // against the newer configuration instead of reverting it.
 func (s *Service) replaceManualRowsFrom(ctx context.Context, existing DataSource, user uuid.UUID, rows []ManualRowWrite) (DataSource, error) {
 	if existing.Provider != "manual" {
-		return DataSource{}, fmt.Errorf("%s Data Sources cannot be written to; only a Manual Table can", existing.Provider)
+		return DataSource{}, invalidf("%s Data Sources cannot be written to; only a Manual Table can", existing.Provider)
 	}
 	var config ManualSourceConfig
 	if err := json.Unmarshal(existing.Configuration, &config); err != nil {
@@ -1136,7 +1136,7 @@ func (s *Service) replaceManualRowsFrom(ctx context.Context, existing DataSource
 		values := make(map[string]string, len(row.Values))
 		for key, value := range row.Values {
 			if !allowed[key] {
-				return DataSource{}, fmt.Errorf("row %d has no column %q in this Data Source", index+1, key)
+				return DataSource{}, invalidf("row %d has no column %q in this Data Source", index+1, key)
 			}
 			values[key] = value
 		}

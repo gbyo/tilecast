@@ -25,6 +25,11 @@ class ServerUrlPolicyTest {
         assertTrue(ServerUrlPolicy.normalize("ftp://192.168.1.2").isFailure)
         assertTrue(ServerUrlPolicy.normalize("https://example.com/path").isFailure)
     }
+    @Test fun acceptsIpv6OnlyOverHttps() {
+        assertEquals("https://[::1]:8443", ServerUrlPolicy.normalize("https://[::1]:8443/").getOrThrow().value)
+        assertEquals("https://[fd00::1]", ServerUrlPolicy.normalize("[fd00::1]").getOrThrow().value)
+        listOf("http://[::1]:8080", "http://[fe80::1]", "http://[fd00::1]").forEach { assertTrue(it, ServerUrlPolicy.normalize(it).isFailure) }
+    }
     @Test fun rejectsPublicNamesThatContainNumericLabels() {
         listOf("http://10.0.0.5.example.com", "http://10.1.2.3.nip.io", "http://example.10.0.0.5", "http://192.168.1.5.evil.test:8080").forEach {
             assertTrue(it, ServerUrlPolicy.normalize(it).isFailure)

@@ -133,6 +133,11 @@ A `restart_player_process` command shuts the Player down cleanly and
 starts one fresh copy of the same executable with the same arguments,
 except `--pair`. A relaunch resumes running. It never re-pairs.
 
+If the renderer fails, the Player starts it again. After more than three
+failures in 60 seconds, the Player stops these attempts, waits 60 seconds,
+and then starts a fresh copy of itself in the same way. The Player for
+macOS does the same.
+
 The next start detects an unclean previous shutdown. It runs an
 integrity check on the state database and marks stored content
 suspect before it presents anything. Recovery mode keeps private-file

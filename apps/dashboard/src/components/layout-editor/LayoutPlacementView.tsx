@@ -30,18 +30,9 @@ import type {
   LayoutPlacement,
   Playlist,
 } from "../../api/types";
-import { api } from "../../api/client";
 import { layoutShapeStyle, placementEffectStyle } from "./layoutPrimitiveStyle";
 import { LayoutText } from "./LayoutText";
-
-/**
- * A thumbnail is a small JPEG: it blurs at canvas size and turns transparency
- * black. Videos keep their poster.
- */
-export const stillUrl = (asset: Asset) =>
-  asset.type === "image" && asset.processingStatus === "ready"
-    ? api.assetPreviewUrl(asset.id)
-    : asset.thumbnailUrl;
+import { stillUrl } from "./stillUrl";
 
 export function LayoutPlacementView({
   item,

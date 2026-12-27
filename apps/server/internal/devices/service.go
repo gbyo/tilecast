@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -148,7 +149,7 @@ func validateMetadata(metadata DeviceMetadata) error {
 		"androidVersion": metadata.AndroidVersion, "playerVersion": metadata.PlayerVersion, "locale": metadata.Locale, "timezone": metadata.Timezone,
 	}
 	for name, value := range stringsToValidate {
-		if len(strings.TrimSpace(value)) < 1 || len(value) > 120 {
+		if strings.TrimSpace(value) == "" || utf8.RuneCountInString(value) > 120 {
 			return fmt.Errorf("%s must be between 1 and 120 characters", name)
 		}
 	}
@@ -428,7 +429,7 @@ func (s *Service) ApprovePairingWithOptions(ctx context.Context, id, userID uuid
 
 func (s *Service) RejectPairing(ctx context.Context, id, userID uuid.UUID, reason string) error {
 	reason = strings.TrimSpace(reason)
-	if len(reason) > 500 {
+	if utf8.RuneCountInString(reason) > 500 {
 		return errors.New("rejection reason must not exceed 500 characters")
 	}
 	tx, err := s.db.Begin(ctx)

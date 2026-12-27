@@ -23,6 +23,7 @@ import {
   useDataSourceDraft,
   type DataSourceEditorProps,
 } from "./useDataSourceDraft";
+import { savedWeatherConfiguration } from "./weatherTimezone";
 
 const weatherUnitOptions = [
   { value: "imperial", labelKey: "dataSources.options.imperial" },
@@ -44,12 +45,13 @@ export function WeatherDataSourceEditor(props: DataSourceEditorProps) {
   } = useDataSourceDraft<WeatherSourceConfig>(props, "weather", () => ({
     name: dataSource?.name ?? "",
     description: dataSource?.description ?? "",
-    configuration: (dataSource?.configuration as
-      WeatherSourceConfig | undefined) ?? {
+    configuration: savedWeatherConfiguration(
+      dataSource?.configuration as WeatherSourceConfig | undefined,
+    ) ?? {
       locationLabel: "",
       latitude: 0,
       longitude: 0,
-      timezone: "UTC",
+      timezone: "",
       units: "metric",
       forecastDays: 5,
       contact: "",

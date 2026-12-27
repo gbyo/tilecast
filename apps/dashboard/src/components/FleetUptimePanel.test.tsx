@@ -32,6 +32,7 @@ const report = (overrides: Partial<UptimeReport> = {}): UptimeReport => ({
   range: { from: "2026-07-24T12:00:00Z", to: "2026-07-25T12:00:00Z" },
   window: "24h",
   windowLabel: "Last 24 hours",
+  timezone: "UTC",
   bucketSeconds: 3600,
   screensTracked: 2,
   screensWithDowntime: 1,
@@ -129,6 +130,32 @@ describe("FleetUptimePanel", () => {
     // A player that has not reported state yet is counted, not hidden.
     expect(disclosure.textContent).toBe(
       "Per screen · 3 screens · 1 with downtime · 1 not measured yet",
+    );
+  });
+
+  it("labels daily buckets with the organization's days and real lengths", async () => {
+    const bucket = report().buckets[0]!;
+    vi.spyOn(api, "fleetUptime").mockResolvedValue(
+      report({
+        window: "30d",
+        timezone: "America/Los_Angeles",
+        bucketSeconds: 86_400,
+        // The clocks go back on November 1, so that day lasts 25 hours.
+        buckets: [
+          { ...bucket, start: "2026-11-01T07:00:00Z" },
+          { ...bucket, start: "2026-11-02T08:00:00Z" },
+        ],
+      }),
+    );
+    renderPanel();
+    await userEvent.click(
+      await screen.findByRole("button", { name: /^Per screen · / }),
+    );
+    expect(screen.getAllByTitle(/Nov 1, 12\sAM–12\sAM/).length).toBeGreaterThan(
+      0,
+    );
+    expect(screen.getAllByTitle(/Nov 2, 12\sAM–12\sAM/).length).toBeGreaterThan(
+      0,
     );
   });
 
