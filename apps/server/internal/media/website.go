@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -151,10 +152,10 @@ func (s *Service) normalizeWebsite(ctx context.Context, in WebsiteInput) (Websit
 	if !in.URLTemplatesEnabled && websitePlaceholder.MatchString(in.URL) {
 		return in, invalid("enable URL variables before using Website placeholders")
 	}
-	if len(in.Name) < 1 || len(in.Name) > 180 {
+	if in.Name == "" || utf8.RuneCountInString(in.Name) > 180 {
 		return in, invalid("name must be between 1 and 180 characters")
 	}
-	if len(in.Description) > 2000 {
+	if utf8.RuneCountInString(in.Description) > 2000 {
 		return in, invalid("description must be at most 2000 characters")
 	}
 	if len(in.URL) < 1 || len(in.URL) > 2048 {

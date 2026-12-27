@@ -185,8 +185,8 @@ func TestChunkThatOutlivesItsCancellationLeavesNoFile(t *testing.T) {
 func TestLongAccentedFilenameFinalizes(t *testing.T) {
 	service, _, owner, content := uploadPoolService(t, 2)
 	ctx := context.Background()
-	// Byte 180 falls inside a two-byte character.
-	name := "a" + strings.Repeat("é", 120) + ".png"
+	// The limit is 180 characters, not bytes.
+	name := "a" + strings.Repeat("é", 200) + ".png"
 	upload, err := service.CreateUpload(ctx, owner, FullAccess(owner), nil, name, "image/png", int64(len(content)))
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestLongAccentedFilenameFinalizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "a" + strings.Repeat("é", 89); asset.Name != want {
+	if want := "a" + strings.Repeat("é", 179); asset.Name != want {
 		t.Fatalf("name = %q", asset.Name)
 	}
 }

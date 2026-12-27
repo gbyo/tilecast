@@ -198,6 +198,15 @@ export function resolveProgressData(
     target = toFiniteNumber(usable.values[config.targetField]);
   } else if (config.staticTarget !== null) {
     target = Number.isFinite(config.staticTarget) ? config.staticTarget : null;
+    // A percent field carries a ratio (0.75 is 75%), and its goal is typed in
+    // whole percent. A goal of 1 or less is already a ratio.
+    if (
+      target !== null &&
+      target > 1 &&
+      usable.fields[config.valueField]?.type === "percent"
+    ) {
+      target /= 100;
+    }
   }
   if (target === null || target <= 0) return failure("invalid_target");
   const percent = (current / target) * 100;
@@ -217,6 +226,23 @@ export function resolveProgressData(
   });
 }
 
+/** A current or target value in the author's number format. */
+function formatProgressValue(
+  value: number,
+  field: WidgetField | undefined,
+  config: ProgressConfig,
+  locale: string,
+): string {
+  const style: NumericDisplayStyle = config.format;
+  const ratio = style === "percent" && field?.type === "percent";
+  return formatDisplayNumber(ratio ? value * 100 : value, {
+    locale,
+    style,
+    currency: field?.currency,
+    precision: config.precision,
+  });
+}
+
 /**
  * Render the resolved values with the Widget locale. Kept outside the
  * element so tests assert the same strings Players show.
@@ -233,13 +259,12 @@ export function progressDisplay(
   locale: string,
   timeZone?: string,
 ): { label: string; valueText: string; percentText: string } {
-  const style: NumericDisplayStyle = config.format;
-  const valueText = formatDisplayNumber(values.current, {
+  const valueText = formatProgressValue(
+    values.current,
+    values.valueField,
+    config,
     locale,
-    style,
-    currency: values.valueField?.currency,
-    precision: config.precision,
-  });
+  );
   let label = config.label;
   if (values.labelValue) {
     const mapped = formatWidgetValue(values.labelValue, values.labelField, {
@@ -533,12 +558,12 @@ export class TilecastProgressWidget extends TilecastWidgetElement<
     const view = {
       label: display.label,
       valueText: display.valueText,
-      targetText: formatDisplayNumber(data.target, {
-        locale: this.context.locale,
-        style: this.config.format,
-        currency: data.valueField?.currency,
-        precision: this.config.precision,
-      }),
+      targetText: formatProgressValue(
+        data.target,
+        data.valueField,
+        this.config,
+        this.context.locale,
+      ),
       percentText: display.percentText,
       percent: data.percent,
       complete: data.complete,

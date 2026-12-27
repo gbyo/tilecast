@@ -166,6 +166,26 @@ type nwsProperties struct {
 	Ends            *time.Time `json:"ends"`
 	Status          string     `json:"status"`
 	MessageType     string     `json:"messageType"`
+	References      []struct {
+		ID         string `json:"@id"`
+		Identifier string `json:"identifier"`
+	} `json:"references"`
+}
+
+// replaces lists the identifiers of the alerts this one updates.
+func (a nwsProperties) replaces() []string {
+	if !strings.EqualFold(a.MessageType, "Update") {
+		return nil
+	}
+	ids := []string{}
+	for _, reference := range a.References {
+		for _, id := range []string{reference.Identifier, reference.ID} {
+			if id = bounded(id, 2048); id != "" {
+				ids = append(ids, id)
+			}
+		}
+	}
+	return ids
 }
 
 // bounded trims the alert text an activation stores to its column limits.
@@ -182,7 +202,13 @@ func (a nwsProperties) bounded() nwsProperties {
 	return a
 }
 
+// nwsAlertActive reports whether an alert is in force. The feed also lists
+// alerts that were cancelled or replaced by another one. Those keep their
+// original end and carry the urgency "Past".
 func nwsAlertActive(alert nwsProperties, now time.Time) bool {
+	if alert.Urgency == "Past" {
+		return false
+	}
 	end := alertEnd(alert)
 	return end == nil || end.After(now)
 }
@@ -205,6 +231,14 @@ func alertExpiry(alert nwsProperties, now time.Time, maxMinutes int) time.Time {
 		return maximum
 	}
 	return *candidate
+}
+
+// earliest is at, bounded by limit.
+func earliest(at *time.Time, limit time.Time) time.Time {
+	if at == nil || at.After(limit) {
+		return limit
+	}
+	return *at
 }
 
 func bounded(value string, limit int) string {

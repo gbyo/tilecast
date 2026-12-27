@@ -283,7 +283,7 @@ A plugin implements only the interfaces it needs. Forms does not implement
 | `BackgroundJobs`       | `Allowed` gates automatic workers; an explicit operator action never checks it.                                                                                |
 | `Instance`             | Read-only installation facts such as `PublicURL` for identifying upstream requests.                                                                            |
 | `Screens`              | `PairedPlatforms` counts screens by platform.                                                                                                                  |
-| `Organization`         | `ID` returns the installation's organization.                                                                                                                  |
+| `Organization`         | `ID` returns the installation's organization. `Timezone` returns its time zone.                                                                                |
 | `Clock`                | The server clock. Tests replace it.                                                                                                                            |
 | `Logger`               | A structured logger with the plugin identifier.                                                                                                                |
 | `DataSources`          | The plugin's own Data Source rows, bound to its contributed provider. See below.                                                                               |

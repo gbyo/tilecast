@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -358,7 +359,7 @@ func (p *Plugin) changeDay(w http.ResponseWriter, r *http.Request) error {
 	if body.Closed == (body.DayType != "") {
 		return plugin.Invalidf("choose a day type, or close school for the day")
 	}
-	if len(body.Label) > 60 {
+	if utf8.RuneCountInString(body.Label) > 60 {
 		return plugin.Invalidf("the name of the day is longer than 60 characters")
 	}
 	return p.writeChange(w, r, "bell_schedule.day_changed", func(config Config, changes map[string]DayChange, date string) error {
