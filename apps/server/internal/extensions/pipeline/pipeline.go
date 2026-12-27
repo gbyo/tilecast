@@ -87,6 +87,9 @@ var (
 	// that no longer matches a fresh resolution, or for an installation
 	// that was removed or replaced while the update was prepared.
 	ErrDigestMismatch = errors.New("update check expired")
+	// ErrReviewExpired answers an install confirmation for a release that is
+	// no longer the one offered.
+	ErrReviewExpired = errors.New("install review expired")
 	// ErrSourceConflict answers a repository already bound to another
 	// package.
 	ErrSourceConflict = errors.New("repository is already bound to another package")
@@ -510,9 +513,18 @@ func (s *Service) provenance(ctx context.Context, repo github.Repository, digest
 // pulls and verifies the artifact, and activates it. An installed
 // package answers ErrAlreadyInstalled: updates go through ApplyUpdate.
 func (s *Service) InstallCustom(ctx context.Context, repoURL string, userID uuid.UUID) (installer.InstalledPackage, error) {
+	return s.InstallReviewedCustom(ctx, repoURL, "", userID)
+}
+
+// InstallReviewedCustom is InstallCustom bound to the digest the install
+// review showed. An empty digest binds nothing.
+func (s *Service) InstallReviewedCustom(ctx context.Context, repoURL, digest string, userID uuid.UUID) (installer.InstalledPackage, error) {
 	resolution, err := s.ResolveCustom(ctx, repoURL)
 	if err != nil {
 		return installer.InstalledPackage{}, err
+	}
+	if digest != "" && resolution.Digest != digest {
+		return installer.InstalledPackage{}, ErrReviewExpired
 	}
 	if _, err := s.installer.Get(ctx, resolution.Manifest.PackageID); err == nil {
 		return installer.InstalledPackage{}, ErrAlreadyInstalled
@@ -816,6 +828,14 @@ func (s *Service) resolveMarketplace(ctx context.Context, packageID string) (Res
 // the published manifest against the listing. Marketplace installs keep
 // no custom source: the catalog is the update plane.
 func (s *Service) InstallMarketplace(ctx context.Context, packageID string, userID uuid.UUID) (installer.InstalledPackage, error) {
+	return s.InstallReviewedMarketplace(ctx, packageID, "", userID)
+}
+
+// InstallReviewedMarketplace is InstallMarketplace bound to the digest the
+// install review showed. A release published after the review changes what the
+// listing offers, so a different digest answers ErrReviewExpired. An empty
+// digest binds nothing.
+func (s *Service) InstallReviewedMarketplace(ctx context.Context, packageID, digest string, userID uuid.UUID) (installer.InstalledPackage, error) {
 	if _, err := s.installer.Get(ctx, packageID); err == nil {
 		return installer.InstalledPackage{}, ErrAlreadyInstalled
 	} else if !errors.Is(err, installer.ErrNotFound) {
@@ -824,6 +844,9 @@ func (s *Service) InstallMarketplace(ctx context.Context, packageID string, user
 	resolution, contributions, err := s.resolveMarketplace(ctx, packageID)
 	if err != nil {
 		return installer.InstalledPackage{}, err
+	}
+	if digest != "" && resolution.Digest != digest {
+		return installer.InstalledPackage{}, ErrReviewExpired
 	}
 	installed, err := s.installer.Activate(ctx, Activation(resolution, resolution.Manifest, contributions, userID))
 	if err != nil {
@@ -1009,6 +1032,9 @@ func mapActivationError(err error) error {
 // to a verified resolution. The listing carries identity and version for
 // the cross-check; the published manifest supplies the rest.
 func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (Resolution, error) {
+	if listing.Withdrawn {
+		return Resolution{}, fmt.Errorf("%w: the publisher took every release down", ErrNoPublishedPackage)
+	}
 	repo, err := github.ParseRepositoryURL(listing.Repository)
 	if err != nil {
 		return Resolution{}, ErrNotGitHub

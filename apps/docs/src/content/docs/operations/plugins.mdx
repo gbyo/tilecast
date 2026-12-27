@@ -56,7 +56,7 @@ The built-in catalog includes:
 
 **Explore** also shows marketplace listings next to the built-in plugins. Each listing names its publisher and version, states which Tilecast releases it supports, and links to its source repository. The Tilecast project reviews every plugin before it is listed, but not each new version; a listing is not a security review of the package.
 
-Your server checks for new versions of listed plugins about once an hour, and offers the newest version it can run. When a newer version needs a later Tilecast release, you get the latest version that works with yours, and the plugin's page says what the newer one requires. Nothing installs or updates until an Owner or Administrator approves it.
+Your server checks for new versions of listed plugins about once an hour, and offers the newest version it can run. When a newer version needs a later Tilecast release, you get the latest version that works with yours, and the plugin's page says what the newer one requires. Nothing installs or updates until an Owner or Administrator approves it. Servers on Tilecast 1.7.0 or earlier offer only the version named in the catalog, and show no version history.
 
 Only an Owner or Administrator can install a listing, from its page, after reading what it adds and which releases it supports. Installed listings appear under **Extension packages** on the Installed tab. If a refresh fails, Studio says so and keeps showing the last available catalog. An Owner or Administrator can fetch the catalog again from the notice.
 
@@ -64,7 +64,7 @@ See the [marketplace contract](https://github.com/gbyo/tilecast/blob/main/docs/m
 
 ## Custom repositories
 
-An Owner or Administrator can add a package from any public GitHub repository with **Add from GitHub** on the **Explore** page. Studio looks up the repository's latest published release, or the newest earlier one your server can run, and shows a review before anything installs: the package identity and version, what it contains, the server capabilities it requests (network hosts, background jobs, storage, Studio interface), the pinned artifact digest, and the release provenance that verified it. Installing binds the repository to the package, so update checks re-resolve that same repository.
+An Owner or Administrator can add a package from any public GitHub repository with **Add from GitHub** on the **Explore** page. Studio looks up the repository's latest published release. If your server can't run it, Studio looks through up to ten earlier releases for one it can; if none fits, the review shows the latest release as incompatible. It then shows a review before anything installs: the package identity and version, what it contains, the server capabilities it requests (network hosts, background jobs, storage, Studio interface), the pinned artifact digest, and the release provenance that verified it. Installing binds the repository to the package, so update checks re-resolve that same repository.
 
 Custom entries are operator-chosen, not curated. Tilecast verifies the release provenance before installing, but adding a repository is still a trust decision: read the review and only install repositories you trust.
 

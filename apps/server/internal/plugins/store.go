@@ -285,7 +285,15 @@ func (s *Service) Store(ctx context.Context) (Store, error) {
 func appendMarketplaceItems(items []StoreEntry, versions map[string]string, listings []catalog.Listing) []StoreEntry {
 	for _, listing := range listings {
 		installedVersion, ok := versions[listing.PackageID]
+		// A withdrawn listing has nothing to install. An installed one stays,
+		// so it can still be managed.
+		if listing.Withdrawn && !ok {
+			continue
+		}
 		entry := marketplaceEntry(listing, installedVersion, ok)
+		if listing.Withdrawn {
+			entry.Version, entry.UpdateAvailable = installedVersion, false
+		}
 		items = append(items, StoreEntry{
 			PackageID:   listing.PackageID,
 			Source:      StoreSource{Kind: StoreSourceMarketplace, CatalogID: MarketplaceCatalogID},

@@ -38,8 +38,15 @@ The server accepts a release only when these conditions are true:
 
 The server records the digest of an accepted release and does not read that
 release again. A tag that moves later does not change the artifact that
-installs. If the publisher deletes a release, the server removes the release
-from the history. Installed packages do not change.
+installs. A release that returns under the same tag keeps its digest.
+
+If the publisher deletes a release, the server removes the release from the
+history. Installed packages do not change. If the publisher deletes every
+accepted release, the server does not offer the listing, not even the version
+that the catalog names. The entry stays only where the package is installed.
+
+The server reads every page of the release list, up to 1,000 releases. If it
+cannot read the full list, it keeps the stored history.
 
 The server offers the newest accepted release that it supports. It supports a
 release when the Tilecast range includes the server and the server knows the
@@ -51,6 +58,11 @@ checks it again on each refresh for 24 hours after its publication, because
 the release workflow can still publish the artifact. After that, the server
 checks it one time each day. One refresh checks at most 10 releases of a
 listing. The newest releases go first, and later refreshes check the others.
+The server does not store a release tag longer than 256 characters.
+
+Refreshes of one listing run one at a time. A refresh of one listing stops
+after 2 minutes, or after 20 seconds in an update check. It keeps each result
+that it stored.
 
 The `version`, `tilecastRange`, `oci`, and `digest` of a listing apply in two
 cases. Tilecast 1.7.0 and earlier servers install exactly that version. Later servers
@@ -215,14 +227,18 @@ Widgets at `/plugins/` and `/widgets/`. A listing page has the address
 - `apps/docs/src/catalog/marketplace/`, the verified package snapshot.
 
 The `tilecast-public-catalog` command writes the snapshot. It reads the
-releases of each listing and selects the release that a server on the current
-Stable version offers. The website shows that version and the full history.
+releases of each listing and selects the newest release that supports the
+current Stable version. The website shows that version and the full history.
+A server on the current Stable version can offer an older one, because it
+selects with its own rules. Servers through 1.7.0 offer the version that the
+catalog names.
+
 The command resolves the release with the install pipeline of the server, and
-it verifies the release
-provenance, the pinned digest, and each nested definition. It applies the
-artwork rules above and saves each image, so the website serves the image
-itself. It does not run package code. If the command cannot verify a package,
-it keeps the previous record only when the digest is the same.
+it verifies the release provenance, the pinned digest, and each nested
+definition. It applies the artwork rules above and saves each image, so the
+website serves the image itself. It does not run package code. If the command
+cannot verify a package, it keeps the previous record only when the digest and
+the repository are the same, with the release history of the current run.
 
 The website has no connection to an installation. It cannot show a custom
 repository, and it cannot install a package.
@@ -244,7 +260,8 @@ first and then the releases of the listed repositories:
   The call fetches now and answers the cache status.
 - Update check: `POST /api/v1/packages/{packageId}/update-check` reads the
   catalog and the releases of that package only. It answers
-  `upstream_unavailable` when it cannot read the newest release.
+  `upstream_unavailable` when it cannot read a release that is newer than the
+  newest one the server supports.
 
 A repository that does not answer keeps its history and does not fail the
 refresh of the other listings. `TILECAST_GITHUB_TOKEN` is optional and raises

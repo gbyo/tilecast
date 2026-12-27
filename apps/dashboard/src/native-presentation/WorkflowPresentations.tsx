@@ -494,7 +494,10 @@ export function PackageReviewPresentation() {
       onConfirm={(adoptLegacy) => {
         const onSuccess = () => presentation?.close();
         if (mode === "install") {
-          packages.install.mutate({ packageId: id }, { onSuccess });
+          packages.install.mutate(
+            { packageId: id, digest: review.digest },
+            { onSuccess },
+          );
         } else {
           packages.applyUpdate.mutate(
             { packageId: id, digest: review.digest, adoptLegacy },

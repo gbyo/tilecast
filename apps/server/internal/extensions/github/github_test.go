@@ -265,3 +265,36 @@ func TestReleases(t *testing.T) {
 		t.Fatalf("releases = %+v", releases)
 	}
 }
+
+func TestReleasesReadsEveryPage(t *testing.T) {
+	pages := 0
+	failSecond := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		pages++
+		if r.URL.Query().Get("page") == "1" {
+			one := `{"tag_name":"v2","published_at":"2026-02-01T00:00:00Z"}`
+			_, _ = w.Write([]byte("[" + strings.Repeat(one+",", releasesPerPage-1) + one + "]"))
+			return
+		}
+		if failSecond {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte(`[{"tag_name":"v1","published_at":"2026-01-01T00:00:00Z"}]`))
+	}))
+	defer server.Close()
+	client, err := NewClient(server.URL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := Repository{Owner: "example", Name: "tilecast-scoreboard"}
+	releases, err := client.Releases(context.Background(), repo)
+	if err != nil || len(releases) != releasesPerPage+1 || releases[releasesPerPage].Tag != "v1" || pages != 2 {
+		t.Fatalf("read %d releases in %d pages: %v", len(releases), pages, err)
+	}
+	// A partial list would read as withdrawn releases.
+	failSecond = true
+	if releases, err := client.Releases(context.Background(), repo); err == nil {
+		t.Fatalf("answered %d releases of a partial list", len(releases))
+	}
+}

@@ -3644,7 +3644,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited. */
+    /** @description Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited. */
     post: operations["installStorePackage"];
     delete?: never;
     options?: never;
@@ -29605,6 +29605,8 @@ export interface operations {
            * @description Custom repository URL. Omit for marketplace listings.
            */
           repository?: string;
+          /** @description Artifact digest the install review showed. Omit to install what the server resolves. */
+          digest?: string;
         };
       };
     };
@@ -29641,7 +29643,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description package_mismatch, package_installed, contribution_collision, or source_conflict */
+      /** @description package_mismatch, package_installed, contribution_collision, source_conflict, or install_review_expired */
       409: {
         headers: {
           [name: string]: unknown;

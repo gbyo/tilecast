@@ -60,6 +60,7 @@ const listing = (extra = {}): CatalogSources["listings"][number] => ({
 });
 
 const record = (extra = {}): CatalogSources["packages"][string] => ({
+  repository: "https://github.com/acme/board",
   version: "1.2.3",
   tilecastRange: ">=1.6.0",
   digest,
@@ -251,6 +252,17 @@ test("shows only pictures this website saved for the listed address", () => {
   for (const { detail } of catalog.plugins)
     for (const url of [detail.iconUrl, ...detail.screenshots.map((s) => s.url)])
       assert.ok(!url || url.startsWith("/"), `${url} is not on this website`);
+});
+
+test("ignores a record read from another repository", () => {
+  const { plugins } = buildCatalog(
+    only({
+      listings: [listing({ repository: "https://github.com/other/board" })],
+      packages: { "acme.board": record({ version: "9.9.9" }) },
+    }),
+    assets,
+  );
+  assert.equal(plugins[0].detail.version, "1.2.3");
 });
 
 test("never lists a package the Marketplace does not", () => {

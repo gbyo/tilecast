@@ -890,6 +890,10 @@ ID change even when the contribution path stays the same. A review that
 could not read the artifact omits `id`, and Studio then compares by type
 and path only.
 
+`POST /api/v1/plugin-store/{packageId}/install` can carry the `digest` that
+the review showed. If the server now resolves a different artifact, it answers
+`install_review_expired` and installs nothing.
+
 `POST /api/v1/packages/{packageId}/update` takes the digest the check
 approved, re-resolves fresh, and activates only when the digest still
 matches. A stale digest answers `update_check_expired`: check again and

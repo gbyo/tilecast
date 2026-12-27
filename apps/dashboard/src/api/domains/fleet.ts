@@ -238,17 +238,21 @@ export function resolveMarketplacePackage(
 }
 
 /**
- * Install the store entry. A marketplace entry installs with no body; a
- * custom entry installs when the body names its repository.
+ * Install the store entry. A custom entry installs when the body names its
+ * repository. `digest` is the artifact the install review showed; the server
+ * refuses the install when it would activate another one.
  */
 export function installStorePackage(
   packageId: string,
   csrfToken: string,
-  repository?: string,
+  { repository, digest }: { repository?: string; digest?: string } = {},
 ): Promise<InstalledPackage> {
   return apiPost("/api/v1/plugin-store/{packageId}/install", {
     params: { path: { packageId } },
-    body: repository === undefined ? undefined : { repository },
+    body:
+      repository === undefined && digest === undefined
+        ? undefined
+        : { repository, digest },
     csrfToken,
   });
 }

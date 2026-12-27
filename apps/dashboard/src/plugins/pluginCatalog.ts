@@ -239,11 +239,15 @@ export function usePackageLifecycle(csrfToken: string) {
     mutationFn: ({
       packageId,
       repository,
+      digest,
     }: {
       packageId: string;
       repository?: string;
-    }) => api.installStorePackage(packageId, csrfToken, repository),
+      digest?: string;
+    }) => api.installStorePackage(packageId, csrfToken, { repository, digest }),
     onSuccess: () => settleContent(),
+    // A refused install can mean the offer changed, so read it again.
+    onError: () => settle(),
   });
   const checkUpdate = useMutation({
     mutationFn: (packageId: string) =>

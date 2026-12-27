@@ -76,6 +76,11 @@ export function PluginStoreDetailPage() {
     });
   };
 
+  const review =
+    reviewMarketplaceMutation.data?.packageId === data.packageId
+      ? reviewMarketplaceMutation.data
+      : undefined;
+
   const installExternal = () => {
     packages.install.reset();
     packages.install.mutate(
@@ -83,6 +88,7 @@ export function PluginStoreDetailPage() {
         packageId: data.packageId,
         repository:
           data.source.kind === "custom" ? data.source.repository : undefined,
+        digest: review?.digest,
       },
       { onSuccess: () => reviewMarketplaceMutation.reset() },
     );
@@ -95,11 +101,6 @@ export function PluginStoreDetailPage() {
     reviewMarketplaceMutation.reset();
     reviewMarketplaceMutation.mutate(data.packageId);
   };
-
-  const review =
-    reviewMarketplaceMutation.data?.packageId === data.packageId
-      ? reviewMarketplaceMutation.data
-      : undefined;
 
   return (
     <StoreDetail

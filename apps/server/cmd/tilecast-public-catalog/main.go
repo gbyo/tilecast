@@ -3,7 +3,9 @@
 // its artwork.
 //
 // It reads marketplace/catalog.json and the GitHub releases of each listed
-// repository, and picks the release a current Stable server offers. It resolves
+// repository, and picks the newest release that supports the current Stable
+// version. A published server can offer an older one, because it selects with
+// its own rules. It resolves
 // that release with the code a Tilecast server uses to install one: release
 // provenance, the OCI digest, the package manifest, and each nested definition are all verified.
 // It fetches artwork under the server's artwork rules. It runs no package
@@ -54,9 +56,12 @@ type snapshot struct {
 	Packages      map[string]packageRecord `json:"packages"`
 }
 
-// packageRecord is one verified package: the release a current Stable server
-// offers, and the history around it.
+// packageRecord is one verified package: the newest release that supports the
+// current Stable version, and the history around it.
 type packageRecord struct {
+	// Repository is where the record came from. A listing that moved to
+	// another repository does not use it.
+	Repository    string                     `json:"repository"`
 	Version       string                     `json:"version"`
 	TilecastRange string                     `json:"tilecastRange"`
 	Digest        string                     `json:"digest"`
@@ -225,7 +230,13 @@ func write(ctx context.Context, document catalog.Document, out string, resolve r
 		cancel()
 		if err != nil {
 			report(listing.PackageID, err)
-			if kept, ok := previous.Packages[listing.PackageID]; ok && kept.Digest == listing.Digest {
+			kept, ok := previous.Packages[listing.PackageID]
+			// The artifact is the same, so what was read from it still holds.
+			// The release history is this run's, so a withdrawn release does
+			// not come back. An older record names no repository.
+			if ok && kept.Digest == listing.Digest && (kept.Repository == "" || kept.Repository == listing.Repository) {
+				kept.Repository, kept.Version, kept.TilecastRange = listing.Repository, listing.Version, listing.TilecastRange
+				kept.Releases = releaseRecords(listing)
 				next.Packages[listing.PackageID] = kept
 			}
 			continue
@@ -263,16 +274,9 @@ func buildRecord(ctx context.Context, listing catalog.Listing, resolve resolvePa
 	}
 	files := map[string][]byte{}
 	record := packageRecord{
-		Version: listing.Version, TilecastRange: listing.TilecastRange,
-		Digest: listing.Digest, Releases: []release{}, Capabilities: capabilities,
+		Repository: listing.Repository, Version: listing.Version, TilecastRange: listing.TilecastRange,
+		Digest: listing.Digest, Releases: releaseRecords(listing), Capabilities: capabilities,
 		Contributions: []contribution{}, Widgets: []widget{}, Artwork: artwork{Screenshots: []image{}},
-	}
-	for _, one := range listing.Releases {
-		record.Releases = append(record.Releases, release{
-			Version: one.Version, Tag: one.Tag, PublishedAt: one.PublishedAt,
-			TilecastRange: one.TilecastRange, ManifestAPI: one.ManifestAPI, OCI: one.OCI, Digest: one.Digest,
-			URL: catalog.ReleaseURL(listing.Repository, one.Tag),
-		})
 	}
 	for _, item := range resolved.contributions {
 		record.Contributions = append(record.Contributions, contribution{Kind: item.Kind, ID: item.ID, Path: item.Path})
@@ -305,6 +309,18 @@ func buildRecord(ctx context.Context, listing catalog.Listing, resolve resolvePa
 		}
 	}
 	return record, files, nil
+}
+
+func releaseRecords(listing catalog.Listing) []release {
+	out := make([]release, 0, len(listing.Releases))
+	for _, one := range listing.Releases {
+		out = append(out, release{
+			Version: one.Version, Tag: one.Tag, PublishedAt: one.PublishedAt,
+			TilecastRange: one.TilecastRange, ManifestAPI: one.ManifestAPI, OCI: one.OCI, Digest: one.Digest,
+			URL: catalog.ReleaseURL(listing.Repository, one.Tag),
+		})
+	}
+	return out
 }
 
 func readWidget(item packages.NestedContribution, dir string, files map[string][]byte) (widget, error) {

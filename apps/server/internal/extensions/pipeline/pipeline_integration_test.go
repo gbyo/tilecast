@@ -690,7 +690,17 @@ func testInstallMarketplace(t *testing.T, serverVersion string) {
 	if err != nil || !resolution.Compatible || resolution.Trust != installer.TrustVerified {
 		t.Fatalf("marketplace resolution = %+v, %v", resolution, err)
 	}
-	installed, err := f.service.InstallMarketplace(ctx, pipelinePID, f.userID)
+	// A release published after the review is not installed in its place, and
+	// a listing whose releases were all taken down installs nothing.
+	if _, err := f.service.InstallReviewedMarketplace(ctx, pipelinePID, "sha256:"+strings.Repeat("0", 64), f.userID); !errors.Is(err, ErrReviewExpired) {
+		t.Fatalf("err = %v, want ErrReviewExpired", err)
+	}
+	f.listing.Withdrawn = true
+	if _, err := f.service.InstallMarketplace(ctx, pipelinePID, f.userID); !errors.Is(err, ErrNoPublishedPackage) {
+		t.Fatalf("err = %v, want ErrNoPublishedPackage", err)
+	}
+	f.listing.Withdrawn = false
+	installed, err := f.service.InstallReviewedMarketplace(ctx, pipelinePID, resolution.Digest, f.userID)
 	if err != nil {
 		t.Fatal(err)
 	}

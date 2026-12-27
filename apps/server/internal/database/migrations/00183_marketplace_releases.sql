@@ -3,7 +3,8 @@
 -- The release history of each Marketplace listing, read from the GitHub
 -- releases of the listed repository. The digest is recorded when a release is
 -- first verified, so a tag that moves later never changes what installs. A row
--- with a problem holds no version: that release could not be verified.
+-- with a problem holds no version: that release could not be verified. A
+-- withdrawn row is a verified release that the publisher took down.
 CREATE TABLE marketplace_release_cache (
     organization_id uuid NOT NULL
         REFERENCES organization_settings(id)
@@ -22,6 +23,7 @@ CREATE TABLE marketplace_release_cache (
     digest text NOT NULL DEFAULT '',
     problem text NOT NULL DEFAULT ''
         CHECK (char_length(problem) BETWEEN 0 AND 512),
+    withdrawn boolean NOT NULL DEFAULT false,
     checked_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (organization_id, package_id, tag),
     CHECK ((version = '') = (problem <> ''))

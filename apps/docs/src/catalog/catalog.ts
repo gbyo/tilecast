@@ -187,7 +187,9 @@ interface MarketplaceListing {
 
 /** What tilecast-public-catalog verified about a package. */
 interface PackageRecord {
-  /** The release a server on the current Stable version offers. */
+  /** Where the record was read. It applies only to a listing that names it. */
+  repository: string;
+  /** The newest release that supports the current Stable version. */
   version: string;
   tilecastRange: string;
   digest: string;
@@ -513,7 +515,8 @@ function verifiedPackage(
   listing: MarketplaceListing,
   sources: CatalogSources,
 ): PackageRecord | null {
-  return sources.packages[listing.packageId] ?? null;
+  const record = sources.packages[listing.packageId];
+  return record?.repository === listing.repository ? record : null;
 }
 
 /** Whether a Widget is one a person can add. */

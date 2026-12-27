@@ -142,33 +142,42 @@ func (c *Client) Repo(ctx context.Context, repo Repository) (string, error) {
 	return body.DefaultBranch, nil
 }
 
-// maxReleases is how many releases one listing request answers, the most
-// GitHub serves on a page.
-const maxReleases = 100
+const (
+	// releasesPerPage is the most releases GitHub serves on a page.
+	releasesPerPage = 100
+	// maxReleasePages bounds one listing.
+	maxReleasePages = 10
+)
 
-// Releases lists the newest published releases, newest first, without drafts
-// and prereleases. A repository with none answers an empty list.
+// Releases lists every published release, newest first, without drafts and
+// prereleases. A repository with none answers an empty list. It never answers
+// a partial list, because callers treat a missing tag as a withdrawn release.
 func (c *Client) Releases(ctx context.Context, repo Repository) ([]Release, error) {
-	var body []struct {
-		TagName     string    `json:"tag_name"`
-		Name        string    `json:"name"`
-		Draft       bool      `json:"draft"`
-		Prerelease  bool      `json:"prerelease"`
-		PublishedAt time.Time `json:"published_at"`
-	}
-	path := fmt.Sprintf("/repos/%s/%s/releases?per_page=%d", repo.Owner, repo.Name, maxReleases)
-	if err := c.getUpTo(ctx, path, maxReleasesBytes, &body); err != nil {
-		return nil, err
-	}
-	releases := make([]Release, 0, len(body))
-	for _, release := range body {
-		if release.Draft || release.Prerelease || release.TagName == "" {
-			continue
+	releases := []Release{}
+	for page := 1; page <= maxReleasePages; page++ {
+		var body []struct {
+			TagName     string    `json:"tag_name"`
+			Name        string    `json:"name"`
+			Draft       bool      `json:"draft"`
+			Prerelease  bool      `json:"prerelease"`
+			PublishedAt time.Time `json:"published_at"`
 		}
-		releases = append(releases, Release{Tag: release.TagName, Name: release.Name, PublishedAt: release.PublishedAt})
+		path := fmt.Sprintf("/repos/%s/%s/releases?per_page=%d&page=%d", repo.Owner, repo.Name, releasesPerPage, page)
+		if err := c.getUpTo(ctx, path, maxReleasesBytes, &body); err != nil {
+			return nil, err
+		}
+		for _, release := range body {
+			if release.Draft || release.Prerelease || release.TagName == "" {
+				continue
+			}
+			releases = append(releases, Release{Tag: release.TagName, Name: release.Name, PublishedAt: release.PublishedAt})
+		}
+		if len(body) < releasesPerPage {
+			slices.SortStableFunc(releases, func(a, b Release) int { return b.PublishedAt.Compare(a.PublishedAt) })
+			return releases, nil
+		}
 	}
-	slices.SortStableFunc(releases, func(a, b Release) int { return b.PublishedAt.Compare(a.PublishedAt) })
-	return releases, nil
+	return nil, fmt.Errorf("GitHub repository %s has too many releases to list", repo.URL())
 }
 
 // LatestRelease reports the latest published release. GitHub excludes

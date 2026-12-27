@@ -19,15 +19,18 @@ type Listing = {
 
 const byName = (a: Listing, b: Listing) => a.name.localeCompare(b.name);
 // The listing names the version for a server that has not read the releases.
-const releases: Record<string, { version: string; tilecastRange: string }> =
-  verified.packages;
+const records: Record<
+  string,
+  { repository: string; version: string; tilecastRange: string }
+> = verified.packages;
 const listings = (catalog.listings as Listing[])
-  .map((listing) => ({
-    ...listing,
-    version: releases[listing.packageId]?.version ?? listing.version,
-    tilecastRange:
-      releases[listing.packageId]?.tilecastRange ?? listing.tilecastRange,
-  }))
+  .map((listing) => {
+    const record = records[listing.packageId];
+    // A record from another repository describes an earlier listing.
+    if (record?.repository !== listing.repository) return listing;
+    const { version, tilecastRange } = record;
+    return { ...listing, version, tilecastRange };
+  })
   .sort(byName);
 const featured = listings.filter((listing) => listing.featured);
 const rest = listings.filter((listing) => !listing.featured);

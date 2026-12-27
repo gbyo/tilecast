@@ -72,6 +72,7 @@ let feeds: unknown[] = [];
 let removeError: unknown;
 let rollbackError: unknown;
 let calls: Call[] = [];
+let installBodies: unknown[] = [];
 let managedPlaylists: Array<{
   playlistId: string;
   name: string;
@@ -132,6 +133,7 @@ beforeEach(async () => {
   resolveGate = undefined;
   viewport = { compact: false, wide: false };
   stubViewport({});
+  installBodies = [];
   jobsStub.mockReset();
   jobsStub.mockResolvedValue([]);
   vi.stubGlobal(
@@ -144,6 +146,9 @@ beforeEach(async () => {
       );
       const method = init?.method ?? "GET";
       calls.push({ method, path });
+      if (path.startsWith("/plugin-store/") && path.endsWith("/install")) {
+        if (init?.body) installBodies.push(JSON.parse(init.body as string));
+      }
       const id = decodeURIComponent(path.split("/")[2] ?? "");
       const missing = () =>
         Promise.resolve(
@@ -1422,6 +1427,10 @@ describe("Install review", () => {
       method: "POST",
       path: "/plugin-store/acme.weather/install",
     });
+    // The install names the artifact the review showed.
+    expect(installBodies).toEqual([
+      { digest: reviews["acme.weather"]?.digest },
+    ]);
   });
 
   it("will not install an incompatible review", async () => {

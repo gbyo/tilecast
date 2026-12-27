@@ -115,6 +115,9 @@ type Listing struct {
 	// Releases is the verified release history, newest first. It comes from
 	// the repository's GitHub releases and never from the catalog document.
 	Releases []Release `json:"-"`
+	// Withdrawn says the publisher took every known release down, so the
+	// listing has nothing to install, the pinned release included.
+	Withdrawn bool `json:"-"`
 }
 
 // Screenshot is one listing image with the text a screen reader speaks
@@ -158,10 +161,10 @@ type Service struct {
 	staleMu         sync.Mutex
 	staleRetryAfter time.Time
 
-	// releases reads the release history of each listing. releaseMu keeps
-	// two refreshes from verifying the same releases twice.
+	// releases reads the release history of each listing. releaseLocks keeps
+	// two refreshes of one listing from verifying the same releases twice.
 	releases      ReleaseSource
-	releaseMu     sync.Mutex
+	releaseLocks  sync.Map
 	serverVersion string
 	logger        *slog.Logger
 }
@@ -224,7 +227,10 @@ func (s *Service) Refresh(ctx context.Context) error {
 		return err
 	}
 	for _, listing := range listings {
-		if err := s.refreshReleases(ctx, listing); err != nil {
+		one, cancel := context.WithTimeout(ctx, backgroundReleaseTimeout)
+		err := s.refreshReleases(one, listing)
+		cancel()
+		if err != nil && !errors.Is(err, errReleasesPending) {
 			s.log().ErrorContext(ctx, "marketplace releases refresh failed",
 				"package_id", listing.PackageID, "error", err)
 		}
@@ -242,7 +248,9 @@ func (s *Service) RefreshPackage(ctx context.Context, packageID string) error {
 	}
 	for _, listing := range listings {
 		if listing.PackageID == packageID {
-			return s.refreshReleases(ctx, listing)
+			one, cancel := context.WithTimeout(ctx, requestReleaseTimeout)
+			defer cancel()
+			return s.refreshReleases(one, listing)
 		}
 	}
 	return nil

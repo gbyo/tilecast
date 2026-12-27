@@ -198,6 +198,89 @@ func TestRefreshRetriesUnverifiedReleases(t *testing.T) {
 	}
 }
 
+func TestRefreshWithdrawsEveryReleaseThePublisherDeletes(t *testing.T) {
+	f := newCatalogFixture(t)
+	ctx := context.Background()
+	server := f.marketplace(t, func() []byte { return f.document(nil) })
+	defer server.Close()
+	source := &fakeReleases{verified: map[string]Release{}}
+	service := f.service(server.URL)
+	service.SetReleaseSource(source, "1.6.0", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	offered := func() Listing {
+		t.Helper()
+		if err := service.RefreshPackage(ctx, "acme.athletics"); err != nil {
+			t.Fatal(err)
+		}
+		listing, _, err := service.ListingFor(ctx, "acme.athletics")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return listing
+	}
+
+	// A repository that never published a release keeps the pin.
+	if got := offered(); got.Withdrawn || got.Digest != testDigest {
+		t.Fatalf("offered = %+v", got)
+	}
+	source.publish(time.Now().Add(-90*24*time.Hour), release("2.4.1", ">=1.2.0", 1))
+	published := source.published
+	offered()
+	source.published = nil
+	if got := offered(); !got.Withdrawn || len(got.Releases) != 0 {
+		t.Fatalf("a deleted release is still offered: %+v", got)
+	}
+	// A release that returns under its tag keeps the recorded digest.
+	source.published = published
+	source.verified["v2.4.1"] = Release{Version: "2.4.1", Tag: "v2.4.1", Digest: "moved", ManifestAPI: 1, TilecastRange: ">=1.2.0"}
+	if got := offered(); got.Withdrawn || got.Digest != "digest-2.4.1" {
+		t.Fatalf("offered = %+v", got)
+	}
+}
+
+// An update check must not say "up to date" while a release that could be
+// newer than the offer is unread.
+func TestRefreshReportsAnUnreadReleaseAboveTheOffer(t *testing.T) {
+	f := newCatalogFixture(t)
+	ctx := context.Background()
+	server := f.marketplace(t, func() []byte { return f.document(nil) })
+	defer server.Close()
+	source := &fakeReleases{verified: map[string]Release{}, checkErr: map[string]error{}}
+	service := f.service(server.URL)
+	service.SetReleaseSource(source, "1.6.0", slog.New(slog.NewTextHandler(io.Discard, nil)))
+	old := time.Now().Add(-90 * 24 * time.Hour)
+	source.publish(old, release("2.4.1", ">=1.2.0", 1))
+	source.publish(old.Add(time.Hour), release("2.5.0", ">=1.2.0", 1))
+	source.publish(old.Add(2*time.Hour), release("3.0.0", ">=1.7.0", 1))
+	source.checkErr["v2.5.0"] = errors.New("registry is down")
+	if err := service.RefreshPackage(ctx, "acme.athletics"); err == nil {
+		t.Fatal("an unread release above the offer was reported as current")
+	}
+	delete(source.checkErr, "v2.5.0")
+	source.checkErr["v2.4.1"] = errors.New("registry is down")
+	if err := service.RefreshPackage(ctx, "acme.athletics"); err != nil {
+		t.Fatalf("a release below the offer failed the check: %v", err)
+	}
+}
+
+func TestRefreshOfOneListingDoesNotWaitForAnother(t *testing.T) {
+	service := &Service{}
+	ctx, cancel := context.WithCancel(context.Background())
+	unlock, err := service.lockReleases(ctx, "acme.athletics")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	other, err := service.lockReleases(ctx, "acme.other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other()
+	cancel()
+	if _, err := service.lockReleases(ctx, "acme.athletics"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
 func TestRefreshSpreadsALongHistory(t *testing.T) {
 	f := newCatalogFixture(t)
 	ctx := context.Background()

@@ -2,6 +2,7 @@
   "formatVersion": 1,
   "packages": {
     "gbyo.fleet-monitor": {
+      "repository": "https://github.com/gbyo/tilecast-fleet-monitor",
       "version": "0.2.0",
       "tilecastRange": "\u003e=1.6.0 \u003c2.0.0",
       "digest": "sha256:2555f2168cf31eba41f092d7b9964edfdea24dab722a9991d80dc1e57563eff7",
