@@ -22,18 +22,12 @@ describe("WebAuthn option decoding", () => {
       pubKeyCredParams: [],
       excludeCredentials: [{ id: "aGVsbG8", type: "public-key" }],
     });
-    expect(new TextDecoder().decode(options.challenge as Uint8Array)).toBe(
+    expect(new TextDecoder().decode(options.challenge)).toBe("hello");
+    expect(new TextDecoder().decode(options.user.id)).toBe("handle!");
+    expect(options.excludeCredentials).toHaveLength(1);
+    expect(new TextDecoder().decode(options.excludeCredentials?.[0]?.id)).toBe(
       "hello",
     );
-    expect(new TextDecoder().decode(options.user.id as Uint8Array)).toBe(
-      "handle!",
-    );
-    expect(options.excludeCredentials).toHaveLength(1);
-    expect(
-      new TextDecoder().decode(
-        options.excludeCredentials?.[0]?.id as Uint8Array,
-      ),
-    ).toBe("hello");
     // Unrelated fields must survive untouched.
     expect(options.rp.id).toBe("signage.example.org");
   });

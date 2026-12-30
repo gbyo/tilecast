@@ -331,8 +331,7 @@ function CompatibilitySnapshotCapture({
     queryKey: ["compiled-widget-preview", provider, configuration],
     // A capture is only stored for a Widget the server can still compile, so a Widget whose
     // configuration the current release rejects is left alone rather than given a broken image.
-    queryFn: () =>
-      api.compileWidgetPreview(provider, configuration as never, csrf),
+    queryFn: () => api.compileWidgetPreview(provider, configuration, csrf),
     retry: false,
   });
 
