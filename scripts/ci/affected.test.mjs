@@ -67,6 +67,7 @@ test("root Rust inputs and shared crates select portable and Edge validation", (
       "windows",
     ])
       assert.equal(result[area], true, `${path}: ${area}`);
+    assert.equal(result.plugins, !path.startsWith("crates/"), path);
     assert.equal(result.ios, false, path);
     assert.equal(result.server, false, path);
   }
