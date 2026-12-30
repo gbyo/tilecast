@@ -45,6 +45,7 @@ final class StudioSlot {
     func reportTabBar(frame: CGRect, window: CGRect, contentFrame: CGRect?, contentSafeBottom: CGFloat) {
         guard tabBarFrame != frame || tabBarWindow != window ||
                 tabContentFrame != contentFrame || tabContentSafeBottom != contentSafeBottom else { return }
+        reports += 1
         tabBarFrame = frame
         tabBarWindow = window
         tabContentFrame = contentFrame
@@ -84,6 +85,12 @@ final class StudioSlot {
             }
         }
         return (result, min(max(0, covered), result.height))
+    }
+
+    @ObservationIgnored var reports = 0
+    func diag(_ container: CGRect) -> String {
+        let l = layout(in: container)
+        return "container=\(container) slot=\(String(describing: frame)) covered=\(coveredBottom) extends=\(extendsBelowTabBar) bar=\(String(describing: tabBarFrame)) win=\(String(describing: tabBarWindow)) content=\(String(describing: tabContentFrame)) safe=\(tabContentSafeBottom) layout=\(l.frame) lc=\(l.coveredBottom) reports=\(reports)"
     }
 
     func hide(for slot: UUID) {
@@ -167,5 +174,11 @@ struct StudioOverlay: View {
             }
         }
         .ignoresSafeArea()
+        .overlay(alignment: .topLeading) {
+            GeometryReader { proxy in
+                Text(verbatim: slot.diag(proxy.frame(in: .global))).font(.system(size: 2)).frame(width: 60, height: 10)
+                    .accessibilityIdentifier("diag").allowsHitTesting(false)
+            }.ignoresSafeArea()
+        }
     }
 }

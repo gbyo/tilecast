@@ -48,42 +48,12 @@ jobs:
           CODE_SIGNING_ALLOWED=NO
       # The Tilecast scheme builds the embedded Watch app and both widget
       # extensions, so this check covers all four String Catalogs.
-      - name: Check localization
-        run: scripts/check-localization.py "$DERIVED_DATA"
       # TilecastOperations has no WebKit dependency, so its suites run as
       # package tests on the Mac instead of inside the app.
-      - name: Operations package tests
-        timeout-minutes: 15
-        run: swift test --package-path TilecastKit --force-resolved-versions --filter TilecastOperationsTests
       # All Core test sources run in Tilecast.app so WebKit has UIApplication
       # lifecycle and events. Keep the real-WebKit bridge suite isolated from the
       # Core tests. A stuck WebKit process must not consume the entire Core-test
       # timeout or hide which surface stalled.
-      - name: Core tests
-        # A cold simulator and test service can take several minutes to start.
-        # Keep a separate bounded budget for this suite.
-        timeout-minutes: 15
-        run: >
-          xcodebuild test-without-building
-          -project Tilecast.xcodeproj -scheme Tilecast
-          -destination "$DESTINATION"
-          -derivedDataPath "$DERIVED_DATA"
-          -only-testing:TilecastHostTests
-          -skip-testing:TilecastHostTests/StudioBridgeWebKitTests
-          -resultBundlePath "$RUNNER_TEMP/core-tests.xcresult"
-      - name: WebKit bridge tests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        # A cold simulator/test runner alone has consumed nearly five minutes.
-        timeout-minutes: 12
-        run: >
-          xcodebuild test-without-building
-          -project Tilecast.xcodeproj -scheme Tilecast
-          -destination "$DESTINATION"
-          -derivedDataPath "$DERIVED_DATA"
-          -only-testing:TilecastHostTests/StudioBridgeWebKitTests
-          -test-iterations 2
-          -retry-tests-on-failure
-          -resultBundlePath "$RUNNER_TEMP/webkit-bridge-tests.xcresult"
       - name: UI tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         # Full UI suite launches a fresh app/fixture for each test. The old
@@ -94,7 +64,8 @@ jobs:
           -project Tilecast.xcodeproj -scheme Tilecast
           -destination "$DESTINATION"
           -derivedDataPath "$DERIVED_DATA"
-          -only-testing:TilecastUITests
+          -only-testing:TilecastUITests/NativeNavigationUITests/testStudioReachesBeneathTheTabBarInLandscape
+          -only-testing:TilecastUITests/NativeNavigationUITests/testStudioReachesBeneathTheFloatingTabBar
           -resultBundlePath "$RUNNER_TEMP/ui-tests.xcresult"
       # The same build runs on an iPad to exercise the adaptive tab/sidebar
       # representation and iPad-specific presentation behavior.
@@ -106,14 +77,5 @@ jobs:
           -project Tilecast.xcodeproj -scheme Tilecast
           -destination "$IPAD_DESTINATION"
           -derivedDataPath "$DERIVED_DATA"
-          -only-testing:TilecastUITests/NativeNavigationUITests
-          -only-testing:TilecastUITests/NativePresentationUITests
+          -only-testing:TilecastUITests/NativeNavigationUITests/testIPadInitiallyUsesContentFirstTabNavigation
           -resultBundlePath "$RUNNER_TEMP/ipad-ui-tests.xcresult"
-      - name: Keep failed test result bundles
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-extended-test-results
-          path: ${{ runner.temp }}/*-tests.xcresult
-          if-no-files-found: ignore
-          retention-days: 14

@@ -119,6 +119,10 @@ final class NativeNavigationUITests: XCTestCase {
         XCTAssertTrue(marker.waitForExistence(timeout: 5))
         XCTAssertGreaterThan(webView.frame.maxY, tabBar.frame.minY, "the web view continues beneath the tab bar")
         XCTAssertEqual(webView.frame.maxY, app.frame.maxY, accuracy: 1, "the web view reaches the screen bottom")
+        print("DIAG marker=\(marker.frame) bar=\(tabBar.frame) web=\(webView.frame) :: \(app.staticTexts["diag"].label)")
+        Thread.sleep(forTimeInterval: 3)
+        print("DIAG2 marker=\(marker.frame) bar=\(tabBar.frame) web=\(webView.frame) :: \(app.staticTexts["diag"].label)")
+        print("DIAGTREE \(app.debugDescription)")
         XCTAssertLessThanOrEqual(marker.frame.maxY, tabBar.frame.minY + 1, "fixed bottom content stays above the bar")
 
         // A long page: the last control scrolls into reach above the bar.
@@ -193,6 +197,11 @@ final class NativeNavigationUITests: XCTestCase {
     }
 
     @MainActor private func showSidebar() {
+        let t = NativeSidebar(app: app).toggle
+        if t.exists { t.tap() }
+        Thread.sleep(forTimeInterval: 5)
+        print("DIAG header=\(app.buttons["native.serverMenu"].exists ? "\(app.buttons["native.serverMenu"].frame)" : "none")")
+        print("DIAGTREE \(app.debugDescription)")
         NativeSidebar(app: app).show()
     }
 
