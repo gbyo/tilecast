@@ -207,7 +207,7 @@ are not part of the manifest, and they never change:
 - trust
 - Player manifests
 
-The file is small on purpose:
+The file is small:
 
 ```json
 {

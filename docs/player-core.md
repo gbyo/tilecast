@@ -715,4 +715,3 @@ The existing implementation ledger is [`tilecast-edge-next.md`](tilecast-edge-ne
 The [native projection ownership map](records/native-projection-ownership.md)
 lists the host copies of projection rules and their owners.
 These tests must keep exercising the implementation after it moves.
-Architecture documentation does not establish physical hardware qualification.

@@ -21,7 +21,7 @@ For a visitor directory, separate fixed floor directions from changing program n
 
 ## Test the gallery installation
 
-Use downloaded media for installations that need to keep working without Internet access. For a Website App, verify the page and every needed resource from the Player's network. An interactive kiosk that needs visitor input is a different project from unattended signage; do not assume it works simply because a page renders.
+Use downloaded media for installations that need to keep working without Internet access. For a Website App, verify the page and every needed resource from the Player's network. An interactive kiosk that needs visitor input is a different project from unattended signage. Test visitor input on the device as well as page rendering.
 
 Reboot the Player and display before opening. Check the video loop for unexpected sound and make sure the device returns to the correct input.
 

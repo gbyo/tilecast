@@ -3,7 +3,7 @@ title: "Estimate the cost of a digital signage installation"
 description: "Calculate equipment, electricity, network, maintenance and backup costs for a self-hosted signage fleet."
 ---
 
-Open-source software can remove a software subscription from the budget, but it does not remove the cost of running displays. Compare the total cost over the time you expect to keep the installation.
+Equipment, electricity, network access, maintenance and backups cost money even when the software is free. Compare the total cost over the time you expect to keep the installation.
 
 ## List one-time and recurring costs
 

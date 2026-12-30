@@ -70,4 +70,4 @@ Compare your pilot's results with the existing installation before replacing add
 - [Compare open-source signage projects](../open-source-digital-signage-comparison/).
 - [Estimate installation costs](../digital-signage-costs/).
 
-License information was checked against piSignage documentation on December 1, 2026. No hands-on comparison was performed.
+Based on piSignage license documentation reviewed December 1, 2026.

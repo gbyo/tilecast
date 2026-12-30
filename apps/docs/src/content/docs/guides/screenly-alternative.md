@@ -15,7 +15,7 @@ Screenly's commercial service and Anthias (formerly Screenly OSE) are distinct o
 
 Screenly's [pricing documentation](https://www.screenly.io/pricing/) describes what counts as a billable screen, including supported app instances. Compare the plan minimums and hardware terms for your installation.
 
-If your current software is Anthias, use the separate [Anthias comparison](../anthias-alternative/) instead. Do not apply Screenly's commercial pricing to that open-source project.
+If your current software is Anthias, use the separate [Anthias comparison](../anthias-alternative/) instead.
 
 ## Feature-by-feature comparison
 

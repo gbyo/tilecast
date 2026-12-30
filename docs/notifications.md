@@ -44,7 +44,7 @@ Tilecast refuses to continue without encryption when `TILECAST_SMTP_TLS` is
 `starttls` and the relay does not offer STARTTLS. Set `none` to accept an
 unencrypted relay on the same host.
 
-The last two are separate on purpose. A district that runs its own certificate
+The last two are separate settings. A district that runs its own certificate
 authority needs the first, and needs it often. The second puts a mail password on
 the wire in readable text, which is a different decision with a different
 consequence, so turning on the first does not turn on the second. If a relay

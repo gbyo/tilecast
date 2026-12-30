@@ -48,7 +48,7 @@ Sources for the comparison: [OptiSigns pricing and plan features](https://www.op
 | Media storage         | Hosted storage on paid plans                                                   | Your server's storage and backup capacity; no hosted storage allowance                                                                              |
 | Mobile administration | Mobile admin app; some functions remain web-only                               | [Studio on iPhone and iPad](../../studio/ios-app/) or a browser connected to your server                                                            |
 
-OptiSigns has a larger turnkey integration and template library, with interactive and specialized add-ons. Its free tier can suit a few basic screens, but price a paid plan if you need scheduled or split-screen playback. Tilecast includes those workflows as self-hosted features; integration parity is not guaranteed.
+OptiSigns has a larger turnkey integration and template library, with interactive and specialized add-ons. Its free tier can suit a few basic screens, but price a paid plan if you need scheduled or split-screen playback. Tilecast includes those workflows as self-hosted features.
 
 ## Check playback hardware
 

@@ -35,7 +35,7 @@ To require it, an Owner or Administrator sets **Settings â†’ Sign-in security â†
 - `administrators`. Owner and Administrator accounts must enroll.
 - `all`. Every account must enroll.
 
-Changing the policy signs nobody out. An account in scope that has not enrolled is admitted at its next sign-in with its session marked as owing a factor: it reaches only the enrollment screen, and the server refuses every other dashboard route with `403 mfa_enrollment_required` until a factor exists. This is deliberate. A policy change should not be able to lock the organization out of its own installation.
+Changing the policy signs nobody out. An account in scope that has not enrolled is admitted at its next sign-in with its session marked as owing a factor: it reaches only the enrollment screen, and the server refuses every other dashboard route with `403 mfa_enrollment_required` until a factor exists. A policy change cannot lock the organization out of its own installation.
 
 ### The guided first sign-in
 
@@ -85,7 +85,7 @@ Tilecast follows the platform guidance for passkeys ([Apple](https://developer.a
 
 One deliberate deviation: Apple recommends leaving `userVerification` at its default of `preferred`, to avoid a poor experience on devices without biometrics. Tilecast requests `required`, because a passkey here signs a user in with no password and is credited as multi-factor. User verification is what makes it a second factor rather than possession alone. The cost is that a security key with no PIN configured is refused. Relax this in `ConfigurePasskeys` if an installation would rather have the broader device support.
 
-## Behavior worth knowing
+## Other behavior
 
 - **A correct password is not a session.** When an account has a factor, `POST /auth/login` returns a ten-minute single-use challenge and sets no cookie. Five wrong codes destroy the challenge.
 - **Codes cannot be replayed.** An authenticator code is accepted within one time step either side of the current one to absorb clock drift, but the server records the step that was used and refuses anything that is not strictly newer. A code that was just used to confirm enrollment therefore cannot also complete a sign-in.

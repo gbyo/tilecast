@@ -15,7 +15,7 @@ The earlier AppImage Player is retired. If you have an existing installation, [m
 
 Edge needs a supported 64-bit architecture, a suitable Linux kernel and systemd, graphics and video drivers, local storage and network access. A matching processor architecture is not proof that the display stack works. Review [Edge requirements](../../edge/requirements/) and the release's supported configuration.
 
-Do not assume a containerized server installation is also the Player installation. Server and Player serve different purposes.
+The containerized Server installation does not include a Player. Install the Player separately.
 
 ## Test a dedicated screen
 

@@ -21,7 +21,7 @@ For video, wait for the required per-panel files to finish preparation. Each Pla
 
 Start with two panels and a grid or alignment image. Check clipping, orientation and bezel compensation, then play the most demanding planned video through several loops. Test an update and a reconnect.
 
-Tilecast aligns presentation position, not the physical refresh clocks of separate displays. A visible seam can still expose display or decoder latency. If the project requires hardware-level frame synchronization, qualify equipment designed for that requirement instead of assuming software synchronization is equivalent.
+Tilecast aligns presentation position, not the physical refresh clocks of separate displays. A visible seam can still expose display or decoder latency. If the project requires hardware-level frame synchronization, use equipment designed for that requirement.
 
 An offline member leaves its portion of the wall incomplete. Arrange a way to reach each Player for maintenance.
 

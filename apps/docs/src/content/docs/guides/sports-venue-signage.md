@@ -11,7 +11,7 @@ Create a general venue [Layout](../../layouts/) for non-event days. Prepare sepa
 
 Use one-time [Schedules](../../schedules/) for event blocks, including the time spectators arrive and leave. Set the start and end times and decide who can extend or change the presentation if a game runs late.
 
-A live score can be shown through a compatible Data Source and Widget or an approved Website App if the source provides the information. Tilecast does not calculate scores or guarantee the availability of a third-party feed.
+A live score can be shown through a compatible Data Source and Widget or an approved Website App if the source provides the information.
 
 ## Check the venue environment
 

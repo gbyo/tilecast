@@ -36,9 +36,9 @@ Sources: [Xibo feature list](https://account.xibosignage.com/features), [Anthias
 - [Anthias vs Tilecast](../anthias-alternative/): compare local controllers and central fleet management.
 - [piSignage vs Tilecast](../pisignage-alternative/): distinguish the open-source server, commercial server and Player licenses.
 
-For hosted products, see [choose digital signage software](../choosing-signage-software/). Commercial offerings should not be included in an open-source ranking merely because they share a name with a community project.
+For hosted products, see [choose digital signage software](../choosing-signage-software/).
 
-These are different architectures, not a ranking. Consult each project's current hardware and license documentation before deploying it. A paid offering from an open-source project's maintainers is not necessarily the same product as its community edition.
+Consult each project's current hardware and license documentation before deploying it. A paid offering from an open-source project's maintainers is not necessarily the same product as its community edition.
 
 ## Compare a real workload
 

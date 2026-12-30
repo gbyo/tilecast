@@ -48,7 +48,7 @@ Anthias is a credible choice for a Pi or a set of screens that all rotate the sa
 | Shared content | Controller distributes matching playlists     | Individual screens and Display Groups can have separate presentations |
 | Hardware focus | Raspberry Pi and supported x86 configurations | Native Android, Windows and qualified Linux configurations            |
 
-The controller can manage multiple Anthias screens, so do not assume Anthias is single-screen only. Its documentation describes copying the controller's playlist to selected managed screens. If all displays share content on one network, that may be precisely what you need.
+One Anthias device can also manage multiple screens. Its documentation describes copying the controller's playlist to selected managed screens. If all displays share content on one network, that may be what you need.
 
 ## Consider a mixed-device fleet
 

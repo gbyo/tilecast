@@ -42,7 +42,7 @@ Studio also offers the guided presets **Leaderboard, Status Board, Queue Board, 
 
 A Widget is a Content record (an asset of type `widget`) and may play fullscreen in a playlist or be placed inside a Layout. Editing a Widget placement in a Layout must not mutate the shared Widget; Studio offers an explicit **Edit shared Widget** action and reports every playlist and Layout that consumes it.
 
-Native Widget content automatically follows the Widget's rendered bounds, whether it is fullscreen, in a playlist zone, or directly placed in a Layout. The default `contentPadding` is 10 percent on each edge, giving the content the center 80 percent of the Widget; authors may set it from 0–40 percent. Long text is fitted within that area, and dense list-style Widgets reduce row typography or visible rows instead of clipping. Authors may optionally set `textScale` from 25–500 percent to reduce or enlarge provider typography; omitting it keeps automatic bounds-first sizing. The scale multiplies the automatic size, so scales above 100 percent genuinely enlarge the content rather than being capped at the automatic fit. Fit-to-bounds remains the final guard: a scale that would overflow the content area is shrunk back on measurement instead of clipping.
+Native Widget content automatically follows the Widget's rendered bounds, whether it is fullscreen, in a playlist zone, or directly placed in a Layout. The default `contentPadding` is 10 percent on each edge, giving the content the center 80 percent of the Widget; authors may set it from 0–40 percent. Long text is fitted within that area, and dense list-style Widgets reduce row typography or visible rows instead of clipping. Authors may optionally set `textScale` from 25–500 percent to reduce or enlarge provider typography; omitting it keeps automatic bounds-first sizing. The scale multiplies the automatic size, so scales above 100 percent enlarge the content past the automatic size. Fit-to-bounds remains the final guard: a scale that would overflow the content area is shrunk back on measurement instead of clipping.
 
 Both values are percentages the whole way down. A v13 presentation carries them on its `surface` node as `paddingPercent` and `textScale`, and every renderer resolves the padding against the Widget's own bounds — never as absolute pixels or dp. The legacy `padding` prop remains on the node for Players that predate the percentage props.
 
@@ -97,7 +97,7 @@ Visibility depends on the clock rather than on an edit, so the projection also r
 
 ### Guided public feeds
 
-An `http_records` Data Source fetches an endpoint that the **release** pins and maps the response using a mapping the release fixes. It exists so a recognizable source ("a published Google Sheet", "active weather alerts for a state") can ship as a definition instead of another bespoke provider. It is deliberately narrower than the JSON and CSV providers, which remain the right choice for an arbitrary endpoint an operator maps by hand:
+An `http_records` Data Source fetches an endpoint that the **release** pins and maps the response using a mapping the release fixes. It exists so a recognizable source ("a published Google Sheet", "active weather alerts for a state") can ship as a definition instead of another bespoke provider. It is narrower than the JSON and CSV providers, which remain the right choice for an arbitrary endpoint an operator maps by hand:
 
 - The scheme and host come from the definition. A definition whose URL template placed a placeholder in its scheme or host is rejected at startup.
 - The author fills only the placeholders the definition declares, and each substituted value is percent-encoded, so a value can never add a path segment, add a query parameter, or reach another host.
@@ -116,7 +116,7 @@ The initial native feed Apps are **ESPN, BBC News, Sky News, The Guardian, Custo
 
 `news-feed` is the reusable native renderer behind the news Apps and remains available in **Building Blocks / Advanced** for authors who want to connect an existing records Data Source. It offers Featured, Headlines, and Compact styles, a bounded story count, concise visibility choices, an automatic empty state, and optional skip-when-empty. `rss-ticker` uses the existing native marquee capability; it is not a WebView.
 
-Feed images are deliberately not enabled yet. The Server recognizes common image metadata, but no image reference enters the Data Document or Player until the planned Remote Asset Cache can fetch, verify, rasterize, deduplicate, retain, and garbage-collect it through Tilecast's existing asset pipeline. Players never fetch arbitrary feed image URLs.
+Feed images are not enabled yet. The Server recognizes common image metadata, but no image reference enters the Data Document or Player until the planned Remote Asset Cache can fetch, verify, rasterize, deduplicate, retain, and garbage-collect it through Tilecast's existing asset pipeline. Players never fetch arbitrary feed image URLs.
 
 ## Web Integration Apps
 

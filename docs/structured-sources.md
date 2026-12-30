@@ -38,7 +38,7 @@ Feed (including persisted RSS and Atom), JSON, and CSV Sources are inspected bef
 
 Each detected field is also typed from its samples — text, number, date, or datetime — and every sample has to agree, so one timestamp in a column of free text does not mistype the column. Detected timestamps are suggested as mapped values with their type, because the display slots carry one date between them and a Widget that asks for a start and an end can only select fields the Source exposes. A Source whose mapping predates its times offers the fields detection found as a single action instead.
 
-Two consequences are deliberate. A mapped Source (JSON, CSV) has no separate displayed-field list: it displays what it maps, so the mapping is the single place that decision is made, and Author and Description — which only feeds produce — are never offered. A feed offers only the fields that feed carries, so an RSS connection without authors does not present an Author toggle that would render nothing.
+This has two consequences. A mapped Source (JSON, CSV) has no separate displayed-field list: it displays what it maps, so the mapping is the single place that decision is made, and Author and Description — which only feeds produce — are never offered. A feed offers only the fields that feed carries, so an RSS connection without authors does not present an Author toggle that would render nothing.
 
 Detection uses the same fetch policy, parser, and delimiter detection as a refresh, so what it reports is what playback will use.
 

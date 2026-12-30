@@ -1,6 +1,6 @@
 # Tilecast Edge: deferred work
 
-This document records work that is deliberately **not** part of Edge 1 ([`tilecast-edge.md`](tilecast-edge.md) §3). Nothing here is a requirement for Edge 1 code, and Edge 1 code must not carry runtime support for it. An item moves into a release plan only through a new design review with the evidence its entry condition names.
+This document records work that is **not** part of Edge 1 ([`tilecast-edge.md`](tilecast-edge.md) §3). Nothing here is a requirement for Edge 1 code, and Edge 1 code must not carry runtime support for it. An item moves into a release plan only through a new design review with the evidence its entry condition names.
 
 ## Where the earlier work is
 

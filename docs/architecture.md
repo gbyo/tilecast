@@ -41,7 +41,7 @@ docs/                        engineering contracts and architecture decisions
 scripts/                     generation, checks, and development tools
 ```
 
-Use the actual directory and its owning documentation as the source of truth. This map is a navigation aid, not a complete ownership matrix.
+Use the actual directory and its owning documentation as the source of truth.
 
 ## Deployment ownership
 

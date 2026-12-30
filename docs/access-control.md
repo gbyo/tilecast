@@ -28,8 +28,8 @@ database row, a request, or a plugin cannot add a capability. The Server
 ignores a stored capability string that is not in the vocabulary.
 
 Each capability names a kind of work that an operator recognizes. The set is
-coarse on purpose. A capability that needs another capability lists it as a
-requirement. For example, `media.upload` needs `media.read`.
+coarse. A capability that needs another capability lists it as a requirement.
+For example, `media.upload` needs `media.read`.
 
 `GET /api/v1/roles/capabilities` returns the vocabulary with the group,
 requirements, and delegation flags of each entry.
@@ -95,10 +95,9 @@ roles in a predictable way. No account can edit a built-in role.
 The matrix is generated from `apps/dashboard/src/test/builtin-capabilities.json`.
 A Go test fails when that fixture differs from the Server definition.
 
-Each built-in role keeps the authority it had before capabilities existed. One
-authority change is deliberate: before capabilities, the audit API returned the
-whole audit log to a Contributor, although Studio hid it. A Contributor now has
-no `activity.audit`, so the audit API refuses the request.
+Each built-in role keeps the authority it had before capabilities existed. The
+one exception is the audit log: a Contributor has no `activity.audit`, so the
+audit API refuses the request.
 
 `screen.locations.manage` and `screen.networks.manage` are organization
 structure. They need `screen.manage`, and they also need access to every

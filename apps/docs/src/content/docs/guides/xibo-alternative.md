@@ -51,7 +51,7 @@ Before moving from Xibo, test one DataSet, Widget, or advertising campaign you r
 | Smart TV apps           | Commercial apps for supported Tizen and webOS devices                             | External compatible Player required           |
 | Support                 | Community resources and commercial options                                        | Project documentation and community resources |
 
-Both projects support self-hosted fleets. Do not count a free CMS as a free license for every device. Compare the exact Xibo Player you need and include any licenses or hardware you already own.
+Both projects support self-hosted fleets. A free CMS does not include a free license for every device. Compare the exact Xibo Player you need and include any licenses or hardware you already own.
 
 ## Recreate a representative presentation
 
@@ -65,4 +65,4 @@ Pair a pilot Player, check its content during a normal operating day and test of
 
 See [Move an existing signage fleet](../migrate-to-self-hosted-signage/) and [Compare open-source signage software](../open-source-digital-signage-comparison/).
 
-Xibo licensing information was checked against its published documentation on December 1, 2026. This is a configuration comparison, not a performance test.
+Xibo licensing information was checked against its published documentation on December 1, 2026.

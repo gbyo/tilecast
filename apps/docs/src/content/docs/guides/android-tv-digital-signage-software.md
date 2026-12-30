@@ -19,6 +19,6 @@ Assign a Playlist or published Layout, wait for it to be prepared and test playb
 
 ## Check unattended operation
 
-Restart the television, test recovery after a power interruption and check what happens when the server is unreachable. The default Android launcher or firmware may affect startup. Do not assume every Google TV box behaves the same way.
+Restart the television, test recovery after a power interruption and check what happens when the server is unreachable. The default Android launcher or firmware may affect startup, and behavior differs between Google TV boxes.
 
 If you need remote display power commands, compare the [Player capability matrix](../../players/capabilities/) before choosing Android instead of a Linux device.

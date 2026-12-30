@@ -7,7 +7,7 @@ Rise Vision provides commercial signage and school communication tools. Tilecast
 
 ## Compare school licensing and administration
 
-Rise Vision offers school-specific plans, including an option for unlimited displays at a school in its [pricing documentation](https://www.risevision.com/pricing). Do not estimate every school deployment using a business per-screen price; obtain the appropriate education quote. The service also offers supported hardware options.
+Rise Vision offers school-specific plans, including an option for unlimited displays at a school in its [pricing documentation](https://www.risevision.com/pricing). Obtain an education quote rather than using the business per-screen price. The service also offers supported hardware options.
 
 Tilecast has no required per-screen software fee. A school district supplies its server, compatible Players, network access and administration. Individual staff accounts can have limited content and screen access.
 

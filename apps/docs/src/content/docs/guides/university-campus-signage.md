@@ -16,7 +16,7 @@ Create a Location for each building. Use [Display Groups](../../screens/display-
 | Dining hall       | Current menus and service hours                 |
 | Residence hall    | Building notices and public contact information |
 
-Give each department [limited screen and content access](../../administration/users-and-roles/). Reserve central publishing responsibilities for the people who manage campus-wide information. Do not assume that a person allowed to upload department notices should also be able to change every display.
+Give each department [limited screen and content access](../../administration/users-and-roles/). Reserve central publishing responsibilities for the people who manage campus-wide information.
 
 ## Plan the academic calendar
 

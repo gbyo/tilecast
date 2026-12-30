@@ -51,8 +51,7 @@ wire command results; Core correlates pending commands and owns timeout,
 disconnect, and startup Website data-clear retry policy. Edge also owns
 media transport, its expiry clock, display-sleep policy, cursor configuration,
 and socket delivery. Current changes must pass the checks selected by the
-owning platform and shared contracts; historical extraction PRs are not current
-qualification evidence.
+owning platform and shared contracts.
 
 | Your change                                                                                                 | Implementation owner                            |
 | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -102,5 +101,4 @@ links to the integration and system tests.
 Android uses a Kotlin host with Rust Player Core. Windows and macOS share
 native composition in `crates/webview-host`; macOS remains in development.
 Browser Player shares presentation contracts but has its own session and
-offline model. iOS and iPadOS host Studio, not Player. The common contracts
-don't establish physical qualification for any particular device.
+offline model. iOS and iPadOS host Studio, not Player.

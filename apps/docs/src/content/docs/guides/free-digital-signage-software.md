@@ -26,7 +26,7 @@ Tilecast's self-hosted Server and native Players are available without a require
 | [Xibo](../xibo-alternative/)           | Open-source CMS and some free Player applications                      |
 | Tilecast                               | Self-hosted Server and native Players without required per-screen fees |
 
-These are examples, not a ranking. Plan terms were reviewed November 30, 2026; follow the linked comparisons and vendor documentation for current conditions.
+Plan terms were reviewed November 30, 2026; follow the linked comparisons and vendor documentation for current conditions.
 
 ## Budget for the equipment
 
