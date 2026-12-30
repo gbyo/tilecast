@@ -13,6 +13,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers/precedence"
+	"github.com/tilecast/tilecast/packages/plugin-sdk/go/plugin"
 )
 
 // host(), not ::text: last_known_ip is an inet, and casting an inet to text
@@ -319,6 +320,11 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 	if _, err := tx.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, id); err != nil {
 		return fmt.Errorf("remove archived screen content assignment: %w", err)
 	}
+	// Nothing can recover an incident of an archived screen, so close its
+	// active incidents with the screen.
+	if err := s.resolveArchivedScreenIncidents(ctx, tx, userID, id); err != nil {
+		return fmt.Errorf("resolve archived screen incidents: %w", err)
+	}
 	// Stop resolves its target first, and an archived screen no longer
 	// resolves, so a Quick Present left running here could never be stopped.
 	if _, err := tx.Exec(ctx, `UPDATE presentation_overrides SET stopped_at=now(),stop_reason='Screen pairing revoked' WHERE target_type='screen' AND target_id=$1 AND stopped_at IS NULL`, id); err != nil {
@@ -374,4 +380,30 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 	}
 	s.presence.Disconnect(id)
 	return nil
+}
+
+// resolveArchivedScreenIncidents closes the active incidents of a screen that
+// is being archived. It is an operator action, so the incidents are resolved,
+// not recovered.
+func (s *Service) resolveArchivedScreenIncidents(ctx context.Context, tx pgx.Tx, userID, screenID uuid.UUID) error {
+	rows, err := tx.Query(ctx, `UPDATE incidents SET status='resolved',resolved_at=now(),
+		recovery_mode=COALESCE(recovery_mode,'manual'),
+		resolution_reason=COALESCE(NULLIF(resolution_reason,''),'The screen pairing was revoked.'),
+		updated_at=now()
+		WHERE primary_screen_id=$1 AND status IN('open','acknowledged')
+		RETURNING id`, screenID)
+	if err != nil {
+		return err
+	}
+	resolved, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	for _, incidentID := range resolved {
+		if _, err := tx.Exec(ctx, `INSERT INTO incident_events(id,incident_id,role,occurred_at,actor_id,summary)
+			VALUES($1,$2,'action',now(),$3,'Resolved: the screen pairing was revoked')`, uuid.New(), incidentID, userID); err != nil {
+			return err
+		}
+	}
+	return coreevents.EmitIncidents(ctx, tx, s.events, plugin.CoreIncidentRecovered, coreevents.IncidentResolved, s.now(), resolved...)
 }

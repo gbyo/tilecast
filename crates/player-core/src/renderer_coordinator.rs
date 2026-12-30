@@ -192,6 +192,11 @@ impl RendererCoordinator {
         Ok(RendererDispatch::Queued)
     }
 
+    /// Whether the live connection has announced its renderer profile.
+    pub fn announced(&self) -> bool {
+        self.connected.as_ref().is_some_and(|(connection, _)| self.connection == Some(*connection))
+    }
+
     /// Preflight an explicit requirement set before replacing the current activation.
     pub fn supports(&self, requirements: &[RendererRequirement]) -> bool {
         let Some((connection, connected)) = &self.connected else { return false };

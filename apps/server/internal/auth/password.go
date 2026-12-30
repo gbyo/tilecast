@@ -19,10 +19,15 @@ const (
 	saltLen      = 16
 )
 
-// ValidatePasswordLength preserves the byte-based limits used for account passwords.
-func ValidatePasswordLength(password string) error {
+// ValidatePassword checks a new account password: the byte-based length limits,
+// and that it is not blank. Sign-in does not apply it, so a password that was
+// accepted earlier still works.
+func ValidatePassword(password string) error {
 	if len(password) < 12 || len(password) > 1024 {
 		return errors.New("password must be between 12 and 1024 bytes")
+	}
+	if strings.TrimSpace(password) == "" {
+		return errors.New("password must be more than spaces")
 	}
 	return nil
 }

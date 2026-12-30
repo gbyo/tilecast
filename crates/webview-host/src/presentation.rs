@@ -485,6 +485,10 @@ impl PresentationEngine {
         self.native.supports(requirements)
     }
 
+    pub fn renderer_announced(&self) -> bool {
+        self.native.announced()
+    }
+
     pub fn renderer_is_ready(&self) -> bool {
         self.renderer.as_ref().is_some_and(|link| link.ready.is_some())
     }

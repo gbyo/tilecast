@@ -1125,6 +1125,10 @@ impl PresentationEngine {
         self.native.supports(requirements)
     }
 
+    pub(crate) fn announced(&self) -> bool {
+        self.native.announced()
+    }
+
     /// The current activation as the selection driver compares it.
     /// Policy and status surfaces report like any other activation:
     /// the driver must see what is actually on screen.

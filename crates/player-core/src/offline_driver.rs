@@ -143,6 +143,9 @@ pub trait OfflineActivationHost: Send + Sync {
     async fn health(&self) -> OfflineRendererHealth;
     async fn set_clock_offset(&self, offset_ms: i64);
     async fn supports(&self, requirements: &[RendererRequirement]) -> bool;
+    /// Whether a connected renderer has announced its profile. Before that,
+    /// `supports` answers false because support is not yet known.
+    async fn renderer_announced(&self) -> bool;
     async fn show_gate(
         &self,
         gate: ActivationGate,
@@ -403,6 +406,12 @@ async fn tick<H: OfflineActivationHost>(
                 );
             }
             if !host.supports(&resolved.requirements).await {
+                // A trial that was on screen before a restart waits for the
+                // renderer to announce itself, which wakes this driver.
+                // Falling back now would queue older content in front of it.
+                if local.pending_trial_is_suspended() && !host.renderer_announced().await {
+                    return earliest(hours_wake, retry_at);
+                }
                 held_until = retry_at;
                 break 'pending;
             }
@@ -570,6 +579,7 @@ mod tests {
         external_shown: AtomicUsize,
         yielded: AtomicUsize,
         supported: AtomicBool,
+        unannounced: AtomicBool,
         evidence: AtomicBool,
         activations: AtomicUsize,
         promotions: AtomicUsize,
@@ -586,6 +596,7 @@ mod tests {
                 external_shown: AtomicUsize::new(0),
                 yielded: AtomicUsize::new(0),
                 supported: AtomicBool::new(false),
+                unannounced: AtomicBool::new(false),
                 evidence: AtomicBool::new(false),
                 activations: AtomicUsize::new(0),
                 promotions: AtomicUsize::new(0),
@@ -643,7 +654,10 @@ mod tests {
         }
         async fn set_clock_offset(&self, _: i64) {}
         async fn supports(&self, _: &[RendererRequirement]) -> bool {
-            self.supported.load(Ordering::Relaxed)
+            self.supported.load(Ordering::Relaxed) && !self.unannounced.load(Ordering::Relaxed)
+        }
+        async fn renderer_announced(&self) -> bool {
+            !self.unannounced.load(Ordering::Relaxed)
         }
         async fn show_gate(
             &self,
@@ -1336,6 +1350,38 @@ mod tests {
         assert_eq!(fresh.showing(), Some(replacement), "an orderly stop is not a failed trial");
         let trial = restarted.load().await.unwrap().trial.unwrap();
         assert_eq!((trial.state, trial.failures), (player_state::repo::manifests::TrialState::Running, 0));
+    }
+
+    #[tokio::test]
+    async fn a_suspended_trial_waits_for_the_renderer_to_announce_itself() {
+        let rig = rig().await;
+        let host = Host::new();
+        host.supported.store(true, Ordering::Relaxed);
+        let mut state = rig.coordinator();
+        let committed = rig.committed(&host, &mut state, 1).await;
+        let replacement =
+            stage_pending(&rig.db, &rig.binding, manifest_document(&rig.binding, 2, "update"), rig.clock.now()).await;
+        host.evidence.store(false, Ordering::Relaxed);
+        tick(&mut state, &host, true).await;
+        state.shutdown().await;
+
+        let mut restarted = rig.coordinator();
+        let fresh = Host::new();
+        fresh.supported.store(true, Ordering::Relaxed);
+        fresh.unannounced.store(true, Ordering::Relaxed);
+        assert!(tick(&mut restarted, &fresh, false).await.is_some(), "the driver still wakes by itself");
+        assert_eq!(fresh.showing(), None, "nothing is queued before the profile is known");
+        fresh.unannounced.store(false, Ordering::Relaxed);
+        tick(&mut restarted, &fresh, false).await;
+        assert_eq!(fresh.showing(), Some(replacement));
+        assert_eq!(fresh.activations.load(Ordering::Relaxed), 1);
+
+        // A renderer that announced itself and lacks the support falls back.
+        restarted.shutdown().await;
+        let mut again = rig.coordinator();
+        let incapable = Host::new();
+        tick(&mut again, &incapable, false).await;
+        assert_eq!(incapable.showing(), Some(committed));
     }
 
     #[test]

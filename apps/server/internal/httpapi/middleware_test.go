@@ -115,3 +115,94 @@ func TestRateLimitCountsEachClientBehindATrustedProxy(t *testing.T) {
 		})
 	}
 }
+
+func authLimitedRequest(handler http.Handler) int {
+	r := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", nil)
+	r.RemoteAddr = "203.0.113.9:5000"
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, r)
+	return w.Code
+}
+
+// Successful sign-ins from one address do not use up the limit, and they do not
+// clear the unsuccessful attempts already counted.
+func TestAuthRateLimitCountsUnsuccessfulRequests(t *testing.T) {
+	s := &server{authLimiter: newRateLimiter(2, time.Minute)}
+	status := http.StatusOK
+	handler := s.authRateLimit(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(status)
+	}))
+	expect := func(handled, want int) {
+		t.Helper()
+		status = handled
+		if got := authLimitedRequest(handler); got != want {
+			t.Fatalf("status = %d, want %d", got, want)
+		}
+	}
+	for range 5 {
+		expect(http.StatusOK, http.StatusOK)
+	}
+	expect(http.StatusUnauthorized, http.StatusUnauthorized)
+	for range 5 {
+		expect(http.StatusNoContent, http.StatusNoContent)
+	}
+	expect(http.StatusInternalServerError, http.StatusInternalServerError)
+	expect(http.StatusOK, http.StatusTooManyRequests)
+}
+
+// A request holds its place while it runs, so parallel guesses cannot all pass
+// the limit before the first one fails.
+func TestAuthRateLimitCountsRequestsInFlight(t *testing.T) {
+	s := &server{authLimiter: newRateLimiter(1, time.Minute)}
+	var handler http.Handler
+	nested := 0
+	handler = s.authRateLimit(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if nested == 0 {
+			nested = authLimitedRequest(handler)
+		}
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	authLimitedRequest(handler)
+	if nested != http.StatusTooManyRequests {
+		t.Fatalf("second request while the first runs = %d, want 429", nested)
+	}
+}
+
+func TestAuthRateLimitBoundsSuccessfulRequests(t *testing.T) {
+	s := &server{authLimiter: newRateLimiter(1, time.Minute), authRequestLimiter: newRateLimiter(3, time.Minute)}
+	handler := s.authRateLimit(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	for i, want := range []int{http.StatusOK, http.StatusOK, http.StatusOK, http.StatusTooManyRequests} {
+		if got := authLimitedRequest(handler); got != want {
+			t.Fatalf("request %d = %d, want %d", i, got, want)
+		}
+	}
+}
+
+func TestRateLimiterRefundLeavesALaterWindowAlone(t *testing.T) {
+	limiter := newRateLimiter(1, time.Minute)
+	now := time.Now()
+	first, _ := limiter.take("client", now)
+	later := now.Add(2 * time.Minute)
+	limiter.take("client", later)
+	limiter.refund("client", first)
+	if limiter.allow("client", later) {
+		t.Fatal("a refund from an expired window reopened the current one")
+	}
+}
+
+func TestStrictTransportSecurityFollowsSecureCookies(t *testing.T) {
+	for _, secure := range []bool{false, true} {
+		s := &server{secureCookies: secure}
+		w := httptest.NewRecorder()
+		s.securityHeaders(http.NotFoundHandler()).ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/", nil))
+		want := ""
+		if secure {
+			want = "max-age=15552000"
+		}
+		if got := w.Header().Get("Strict-Transport-Security"); got != want {
+			t.Errorf("secure=%t: Strict-Transport-Security = %q, want %q", secure, got, want)
+		}
+	}
+}

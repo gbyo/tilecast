@@ -130,6 +130,9 @@ func (s *Sweeper) syncIncidents(ctx context.Context, tx pgx.Tx, now time.Time, t
 		JOIN screen_connectivity conn ON conn.screen_id=sc.id AND conn.state='offline'
 		WHERE `+eligible+`
 		  AND sc.last_heartbeat_at IS NOT NULL
+		-- Waits for an archive in progress and reads the screen again, so no
+		-- incident opens for a screen that was just archived.
+		FOR SHARE OF sc
 		ON CONFLICT DO NOTHING
 		RETURNING id`, IncidentType, IncidentTitle, now, threshold)
 	if err != nil {

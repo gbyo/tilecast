@@ -6,12 +6,14 @@ import {
   type PluginCard,
   type PluginCategoryFilter,
 } from "@tilecast/catalog/plugin-model";
+import { useHydrated } from "./use-hydrated";
 
 /** The plugin marketplace as a public page. Every plugin is in the HTML. */
 export function PluginDirectory({ plugins }: { plugins: PluginCard[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<PluginCategoryFilter>("All");
   const [source, setSource] = useState("all");
+  const hydrated = useHydrated();
   const filtered =
     query.trim() !== "" || category !== "All" || source !== "all";
   const views = plugins.filter((view) =>
@@ -34,7 +36,7 @@ export function PluginDirectory({ plugins }: { plugins: PluginCard[] }) {
   );
   return (
     <div className="grid gap-6">
-      <div data-needs-script="" data-pagefind-ignore="">
+      <div data-needs-script="" data-pagefind-ignore="" inert={!hydrated}>
         <PluginFilters
           query={query}
           category={category}

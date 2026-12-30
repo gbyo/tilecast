@@ -19,7 +19,7 @@ var ErrAccountNotFound = errors.New("account not found")
 // the database credentials rather than a session. The account is signed out
 // everywhere; its second factors stay enrolled.
 func SetPasswordFromHost(ctx context.Context, db *pgxpool.Pool, userID uuid.UUID, password string) error {
-	if err := auth.ValidatePasswordLength(password); err != nil {
+	if err := auth.ValidatePassword(password); err != nil {
 		return err
 	}
 	hash, err := auth.HashPassword(password)

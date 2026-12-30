@@ -26,6 +26,8 @@ If a reverse proxy, ingress service, or Cloudflare Tunnel provides HTTPS:
 - forward normal HTTP requests and WebSocket upgrades to Tilecast Server;
 - keep PostgreSQL private.
 
+With `TILECAST_COOKIE_SECURE=true`, Tilecast also sends the `Strict-Transport-Security` header. A browser that reaches the hostname over HTTPS then refuses plain HTTP for it for 180 days. Keep HTTPS available on that hostname.
+
 The repository includes a reverse-proxy Compose example and an optional Cloudflare Tunnel profile. [Set up Tilecast with Cloudflare Tunnel](../../setup/cloudflare-tunnel/) walks through the tunnel, including why you shouldn't put a Cloudflare Access login on the Player hostname.
 
 Also set `TILECAST_TRUSTED_PROXIES` to the proxy's exact address, for example `192.168.1.5`. Use a CIDR only when every address is a trusted reverse proxy, never a shared Docker subnet. Without it, every visitor shares the proxy's address, so Tilecast counts their sign-in attempts together: a few wrong passwords from one person can block sign-in for everyone for ten minutes. The same applies to pairing and plugin webhooks. Tilecast reads the visitor's address from `X-Forwarded-For` only when the request comes from a listed proxy, and uses it for these limits, the activity log, and pairing requests.

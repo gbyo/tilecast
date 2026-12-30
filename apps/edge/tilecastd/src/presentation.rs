@@ -1090,6 +1090,10 @@ impl PresentationEngine {
         self.native.supports(requirements)
     }
 
+    pub fn renderer_announced(&self) -> bool {
+        self.native.announced()
+    }
+
     pub fn restart_count(&self) -> u64 {
         self.restart_count
     }

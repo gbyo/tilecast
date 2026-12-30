@@ -503,7 +503,7 @@ func validateManagedUser(input managedUserInput, requirePassword bool) error {
 		return errors.New("screen access is set with the screen-scopes endpoint after creation")
 	}
 	if requirePassword || input.Password != "" {
-		return auth.ValidatePasswordLength(input.Password)
+		return auth.ValidatePassword(input.Password)
 	}
 	return nil
 }
