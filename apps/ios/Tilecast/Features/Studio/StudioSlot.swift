@@ -159,6 +159,7 @@ struct StudioOverlay: View {
                 StudioPageView(page: page)
                     .id(ObjectIdentifier(page))
                     .safeAreaPadding(.bottom, layout.coveredBottom)
+                    .background { ObscuredWebViewInset(bottom: layout.coveredBottom) }
                     .frame(width: frame.width, height: frame.height)
                     .offset(x: frame.minX - origin.x, y: frame.minY - origin.y)
                     .opacity(visible ? 1 : 0)
