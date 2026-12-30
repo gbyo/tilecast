@@ -231,25 +231,35 @@ func (s *server) exportProofOfPlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer cursor.Close()
-	file, err := os.CreateTemp("", "tilecast-proof-*.csv")
+	s.serveCSV(w, r, "tilecast-proof-of-play.csv", func(dst io.Writer) error {
+		defer cursor.Close()
+		return writeProofCSV(dst, cursor)
+	})
+}
+
+// serveCSV sends the file that write makes. It answers only after write has
+// finished, so an export that fails is an error and never a file that is short
+// of rows. write closes its database cursor: a slow download must not hold a
+// connection.
+func (s *server) serveCSV(w http.ResponseWriter, r *http.Request, name string, write func(io.Writer) error) {
+	file, err := os.CreateTemp("", "tilecast-export-*.csv")
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	defer os.Remove(file.Name())
 	defer file.Close()
-	if err := writeProofCSV(file, cursor); err != nil {
+	if err := write(file); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	cursor.Close()
-	if _, err := file.Seek(0, 0); err != nil {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="tilecast-proof-of-play.csv"`)
-	http.ServeContent(w, r, "tilecast-proof-of-play.csv", time.Time{}, file)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	http.ServeContent(w, r, name, time.Time{}, file)
 }
 
 type proofExportCursor interface {

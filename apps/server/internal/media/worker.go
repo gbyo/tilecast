@@ -550,16 +550,10 @@ func (p *WorkerPool) deleteFiles(ctx context.Context, assetID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	keys := []string{}
-	for rows.Next() {
-		var key string
-		if err := rows.Scan(&key); err != nil {
-			rows.Close()
-			return err
-		}
-		keys = append(keys, key)
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
 	}
-	rows.Close()
 	for _, key := range keys {
 		if err := p.service.storage.Delete(key); err != nil {
 			return err

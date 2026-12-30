@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 )
 
@@ -181,24 +182,37 @@ func (s *server) exportAuditActivity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer rows.Close()
-	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
-	w.Header().Set("Content-Disposition", `attachment; filename="tilecast-audit-log.csv"`)
-	writer := csv.NewWriter(w)
-	_ = writer.Write([]string{"Timestamp", "Actor", "Username", "Action", "Resource type", "Resource ID", "Resource name", "Result", "IP address", "Request ID", "Summary", "Metadata"})
+	s.serveCSV(w, r, "tilecast-audit-log.csv", func(dst io.Writer) error {
+		defer rows.Close()
+		return writeAuditCSV(dst, rows)
+	})
+}
+
+func writeAuditCSV(dst io.Writer, rows pgx.Rows) error {
+	writer := csv.NewWriter(dst)
+	if err := writer.Write([]string{"Timestamp", "Actor", "Username", "Action", "Resource type", "Resource ID", "Resource name", "Result", "IP address", "Request ID", "Summary", "Metadata"}); err != nil {
+		return err
+	}
 	for rows.Next() {
 		var created time.Time
 		var actor, username, action, resourceType, resourceID, resourceName, result, ip, requestID, summary string
 		var metadata []byte
-		if rows.Scan(&created, &actor, &username, &action, &resourceType, &resourceID, &resourceName, &result, &ip, &requestID, &summary, &metadata) != nil {
-			continue
+		if err := rows.Scan(&created, &actor, &username, &action, &resourceType, &resourceID, &resourceName, &result, &ip, &requestID, &summary, &metadata); err != nil {
+			return err
 		}
 		if summary == "" {
 			summary = auditPlainLanguage(action, resourceType, resourceName)
 		}
 		clean, _ := json.Marshal(activityMetadata(metadata, false, activityVisibility{sensitive: true}))
-		_ = writer.Write([]string{created.UTC().Format(time.RFC3339), actor, username, action, resourceType, resourceID, resourceName, result, ip, requestID, summary, string(clean)})
+		if err := writer.Write([]string{created.UTC().Format(time.RFC3339), actor, username, action, resourceType, resourceID, resourceName, result, ip, requestID, summary, string(clean)}); err != nil {
+			return err
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
 	}
 	writer.Flush()
+	return writer.Error()
 }
 
 func (s *server) lookupAuditResourceName(ctx context.Context, resourceType, resourceID string) string {
