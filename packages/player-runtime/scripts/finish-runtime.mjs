@@ -72,6 +72,7 @@ for (const subset of [
   "cyrillic",
   "cyrillic-ext",
   "vietnamese",
+  "extra",
 ]) {
   const file = `geist-${subset}-wght-normal.woff2`;
   copy(path.join(geist, "files", file), `fonts/${file}`);
