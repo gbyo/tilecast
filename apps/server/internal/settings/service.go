@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
@@ -321,7 +322,7 @@ func (s *Service) ValidateOrganizationReplacement(ctx context.Context, values ma
 
 func (s *Service) validateOrganizationValues(values map[string]any) (map[string]any, error) {
 	if _, ok := values["edge.airplay.beta_enabled"]; ok {
-		return nil, errors.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
+		return nil, invalid.New("setting_not_allowed_at_scope: edge.airplay.beta_enabled")
 	}
 	validated, err := Validate(values, ScopeOrganization)
 	if err != nil {
@@ -394,7 +395,7 @@ func (s *Service) PutGroupPolicy(ctx context.Context, user, id uuid.UUID, revisi
 		return PolicyDocument{}, err
 	}
 	if priority < -1000 || priority > 1000 {
-		return PolicyDocument{}, errors.New("invalid_setting_value: policy priority")
+		return PolicyDocument{}, invalid.New("invalid_setting_value: policy priority")
 	}
 	validated, err := Validate(values, ScopePolicy)
 	if err != nil {
@@ -603,7 +604,7 @@ func (s *Service) Effective(ctx context.Context, screen uuid.UUID) (EffectivePol
 	maxCache, _ := result.Values["player.cache.max_bytes"].Value.(float64)
 	minimumFree, _ := result.Values["player.cache.minimum_free_bytes"].Value.(float64)
 	if minimumFree > maxCache {
-		return result, errors.New("policy_conflict: minimum free storage exceeds cache maximum")
+		return result, invalid.New("policy_conflict: minimum free storage exceeds cache maximum")
 	}
 	sum := sha256.Sum256(encoded)
 	result.Hash = hex.EncodeToString(sum[:])
@@ -851,11 +852,11 @@ func (s *Service) hardLimits(v map[string]any) error {
 	}{{"media.upload.max_bytes", float64(s.limits.MaxUploadBytes)}, {"takeover.maximum_duration_minutes", float64(s.limits.MaxTakeoverMinutes)}, {"website.default_timeout_seconds", float64(s.limits.MaxWebsiteTimeout)}, {"scheduling.prefetch_days", float64(s.limits.MaxPrefetchDays)}}
 	for _, c := range checks {
 		if n, ok := v[c.key].(float64); ok && c.max > 0 && n > c.max {
-			return fmt.Errorf("setting_exceeds_hard_limit: %s", c.key)
+			return invalid.Errorf("setting_exceeds_hard_limit: %s", c.key)
 		}
 	}
 	if enabled, _ := v["website.private_http_enabled"].(bool); enabled && !s.limits.PrivateHTTPAllowed {
-		return errors.New("setting_exceeds_hard_limit: private HTTP is disabled at deployment")
+		return invalid.New("setting_exceeds_hard_limit: private HTTP is disabled at deployment")
 	}
 	return nil
 }
@@ -873,7 +874,7 @@ func (s *Service) validateTakeoverDurations(v map[string]any) error {
 		maximum, hasMaximum = cap, true
 	}
 	if hasMaximum && defaultDuration > maximum {
-		return errors.New("invalid_setting_value: default takeover duration exceeds maximum")
+		return invalid.New("invalid_setting_value: default takeover duration exceeds maximum")
 	}
 	return nil
 }
@@ -881,7 +882,7 @@ func (s *Service) validateBranding(ctx context.Context, v map[string]any) error 
 	background, _ := v["branding.player_background_color"].(string)
 	textColor, _ := v["branding.player_text_color"].(string)
 	if background != "" && textColor != "" && contrast(background, textColor) < 4.5 {
-		return errors.New("invalid_setting_value: player text and background colors need at least 4.5:1 contrast")
+		return invalid.New("invalid_setting_value: player text and background colors need at least 4.5:1 contrast")
 	}
 	for _, key := range []string{"branding.logo_asset_id", "branding.icon_asset_id"} {
 		value, _ := v[key].(string)
@@ -890,12 +891,12 @@ func (s *Service) validateBranding(ctx context.Context, v map[string]any) error 
 		}
 		id, err := uuid.Parse(value)
 		if err != nil {
-			return errors.New("branding_asset_invalid")
+			return invalid.New("branding_asset_invalid")
 		}
 		var valid bool
 		_ = s.db.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM assets WHERE id=$1 AND type='image' AND processing_status='ready' AND deleted_at IS NULL)`, id).Scan(&valid)
 		if !valid {
-			return errors.New("branding_asset_invalid")
+			return invalid.New("branding_asset_invalid")
 		}
 	}
 	return nil

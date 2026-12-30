@@ -3,14 +3,13 @@ package layouts
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"math"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 var (
@@ -25,29 +24,29 @@ var (
 
 func ValidateDocument(document Document) error {
 	if document.SchemaVersion != 2 {
-		return errors.New("layout schemaVersion must be 2")
+		return invalid.New("layout schemaVersion must be 2")
 	}
 	canvas := document.Canvas
 	if canvas.Width < 320 || canvas.Width > 7680 || canvas.Height < 320 || canvas.Height > 7680 {
-		return errors.New("layout canvas dimensions must be between 320 and 7680 pixels")
+		return invalid.New("layout canvas dimensions must be between 320 and 7680 pixels")
 	}
 	if canvas.Orientation != "landscape" && canvas.Orientation != "portrait" && canvas.Orientation != "custom" {
-		return errors.New("layout canvas orientation is invalid")
+		return invalid.New("layout canvas orientation is invalid")
 	}
 	if canvas.Orientation == "landscape" && canvas.Width <= canvas.Height {
-		return errors.New("landscape layouts must be wider than they are tall")
+		return invalid.New("landscape layouts must be wider than they are tall")
 	}
 	if canvas.Orientation == "portrait" && canvas.Height <= canvas.Width {
-		return errors.New("portrait layouts must be taller than they are wide")
+		return invalid.New("portrait layouts must be taller than they are wide")
 	}
 	if !validColor(canvas.BackgroundColor) {
-		return errors.New("layout background color is invalid")
+		return invalid.New("layout background color is invalid")
 	}
 	if !finite(canvas.SafeAreaPercent) || canvas.SafeAreaPercent < 0 || canvas.SafeAreaPercent > 20 {
-		return errors.New("layout safe area must be between 0 and 20 percent")
+		return invalid.New("layout safe area must be between 0 and 20 percent")
 	}
 	if canvas.BackgroundVariantID != nil && canvas.BackgroundAssetID == nil {
-		return errors.New("layout backgroundVariantId requires backgroundAssetId")
+		return invalid.New("layout backgroundVariantId requires backgroundAssetId")
 	}
 	if err := validateGradient(canvas.BackgroundGradient); err != nil {
 		return err
@@ -56,25 +55,25 @@ func ValidateDocument(document Document) error {
 		return err
 	}
 	if len(document.Placements) > 200 {
-		return errors.New("layouts may contain at most 200 placements")
+		return invalid.New("layouts may contain at most 200 placements")
 	}
 	ids := make(map[uuid.UUID]bool, len(document.Placements))
 	groups := map[uuid.UUID]bool{}
 	for index, placement := range document.Placements {
 		if placement.ID == uuid.Nil || ids[placement.ID] {
-			return fmt.Errorf("layout placement %d has a missing or duplicate id", index+1)
+			return invalid.Errorf("layout placement %d has a missing or duplicate id", index+1)
 		}
 		ids[placement.ID] = true
 		if placement.Primitive != nil && placement.Primitive.Kind == "group" {
 			groups[placement.ID] = true
 		}
 		if err := validatePlacement(placement, canvas); err != nil {
-			return fmt.Errorf("layout placement %d: %w", index+1, err)
+			return invalid.Errorf("layout placement %d: %w", index+1, err)
 		}
 	}
 	for _, placement := range document.Placements {
 		if placement.GroupID != nil && (!groups[*placement.GroupID] || *placement.GroupID == placement.ID) {
-			return errors.New("layout placement references an invalid group")
+			return invalid.New("layout placement references an invalid group")
 		}
 	}
 	return validateRecordMembers(document)
@@ -82,19 +81,19 @@ func ValidateDocument(document Document) error {
 
 func validatePlacement(p Placement, canvas Canvas) error {
 	if p.Type != "widget" && p.Type != "asset" && p.Type != "playlistZone" && p.Type != "primitive" {
-		return errors.New("type is invalid")
+		return invalid.New("type is invalid")
 	}
 	if name := strings.TrimSpace(p.Name); name == "" || utf8.RuneCountInString(name) > 120 {
-		return errors.New("name must be between 1 and 120 characters")
+		return invalid.New("name must be between 1 and 120 characters")
 	}
 	if !insideCanvas(p, canvas) {
-		return errors.New("bounds must fit inside the canvas")
+		return invalid.New("bounds must fit inside the canvas")
 	}
 	if p.Layer < 0 || p.Layer > 999 || !finite(p.Opacity) || p.Opacity < 0 || p.Opacity > 1 {
-		return errors.New("layer or opacity is invalid")
+		return invalid.New("layer or opacity is invalid")
 	}
 	if len(p.Overrides) > 4096 || (len(p.Overrides) > 0 && !json.Valid(p.Overrides)) {
-		return errors.New("presentation overrides are invalid")
+		return invalid.New("presentation overrides are invalid")
 	}
 	if p.Type == "widget" && len(p.Overrides) > 0 {
 		var overrides struct {
@@ -108,23 +107,23 @@ func validatePlacement(p Placement, canvas Canvas) error {
 		decoder := json.NewDecoder(bytes.NewReader(p.Overrides))
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&overrides); err != nil {
-			return errors.New("Widget placement contains unsupported overrides")
+			return invalid.New("Widget placement contains unsupported overrides")
 		}
 		if overrides.Fit != "" && overrides.Fit != "contain" && overrides.Fit != "cover" && overrides.Fit != "stretch" {
-			return errors.New("Widget placement fit override is invalid")
+			return invalid.New("Widget placement fit override is invalid")
 		}
 		if overrides.Alignment != "" && overrides.Alignment != "left" && overrides.Alignment != "center" && overrides.Alignment != "right" {
-			return errors.New("Widget placement alignment override is invalid")
+			return invalid.New("Widget placement alignment override is invalid")
 		}
 		if overrides.ForegroundColor != "" && !validColor(overrides.ForegroundColor) || overrides.BackgroundColor != "" && !validColor(overrides.BackgroundColor) {
-			return errors.New("Widget placement color override is invalid")
+			return invalid.New("Widget placement color override is invalid")
 		}
 		if overrides.FallbackVisibility != "" && overrides.FallbackVisibility != "show" && overrides.FallbackVisibility != "hide" {
-			return errors.New("Widget placement fallback override is invalid")
+			return invalid.New("Widget placement fallback override is invalid")
 		}
 	}
 	if p.VariantID != nil && (p.Type != "asset" || p.AssetID == nil) {
-		return errors.New("variantId is only valid for asset placements")
+		return invalid.New("variantId is only valid for asset placements")
 	}
 	references := 0
 	if p.WidgetID != nil {
@@ -140,24 +139,24 @@ func validatePlacement(p Placement, canvas Canvas) error {
 		references++
 	}
 	if references != 1 {
-		return errors.New("must contain exactly one typed reference")
+		return invalid.New("must contain exactly one typed reference")
 	}
 	switch p.Type {
 	case "widget":
 		if p.WidgetID == nil {
-			return errors.New("Widget placement requires widgetId")
+			return invalid.New("Widget placement requires widgetId")
 		}
 	case "asset":
 		if p.AssetID == nil {
-			return errors.New("asset placement requires assetId")
+			return invalid.New("asset placement requires assetId")
 		}
 	case "playlistZone":
 		if p.PlaylistID == nil {
-			return errors.New("playlist zone requires playlistId")
+			return invalid.New("playlist zone requires playlistId")
 		}
 	case "primitive":
 		if p.Primitive == nil {
-			return errors.New("primitive placement requires primitive")
+			return invalid.New("primitive placement requires primitive")
 		}
 		if err := validatePrimitive(*p.Primitive); err != nil {
 			return err
@@ -165,20 +164,20 @@ func validatePlacement(p Placement, canvas Canvas) error {
 	}
 	if p.Playback != nil {
 		if p.Playback.Fit != "" && p.Playback.Fit != "contain" && p.Playback.Fit != "cover" && p.Playback.Fit != "stretch" {
-			return errors.New("playback fit is invalid")
+			return invalid.New("playback fit is invalid")
 		}
 		if p.Playback.Fallback != "" && p.Playback.Fallback != "hide" && p.Playback.Fallback != "background" && p.Playback.Fallback != "previous" {
-			return errors.New("playback fallback is invalid")
+			return invalid.New("playback fallback is invalid")
 		}
 		if !finite(p.Playback.CornerRadius) || p.Playback.CornerRadius < 0 || p.Playback.CornerRadius > 1000 {
-			return errors.New("playback corner radius is invalid")
+			return invalid.New("playback corner radius is invalid")
 		}
 		if crop := p.Playback.Crop; crop != nil {
 			if p.Type != "asset" || p.Playback.Fit != "cover" {
-				return errors.New("a crop requires media with the fit cover")
+				return invalid.New("a crop requires media with the fit cover")
 			}
 			if !within(crop.X, 0, 1) || !within(crop.Y, 0, 1) || !within(crop.Zoom, 1, 10) {
-				return errors.New("playback crop is invalid")
+				return invalid.New("playback crop is invalid")
 			}
 		}
 	}
@@ -214,32 +213,32 @@ func validatePlacementEffects(p Placement) error {
 	group := p.Primitive != nil && p.Primitive.Kind == "group"
 	if p.Rotation != 0 {
 		if !finite(p.Rotation) || p.Rotation < -180 || p.Rotation > 180 {
-			return errors.New("rotation must be between -180 and 180 degrees")
+			return invalid.New("rotation must be between -180 and 180 degrees")
 		}
 		if group || (p.Type != "primitive" && p.Type != "asset") {
-			return errors.New("only text, shapes and media may be rotated")
+			return invalid.New("only text, shapes and media may be rotated")
 		}
 	}
 	if shadow := p.Shadow; shadow != nil {
 		if group {
-			return errors.New("a group may not have a shadow")
+			return invalid.New("a group may not have a shadow")
 		}
 		if !validColor(shadow.Color) || !within(shadow.X, -200, 200) || !within(shadow.Y, -200, 200) || !within(shadow.Blur, 0, 200) {
-			return errors.New("shadow is invalid")
+			return invalid.New("shadow is invalid")
 		}
 	}
 	if entrance := p.Entrance; entrance != nil {
 		if group || p.Type == "playlistZone" {
-			return errors.New("groups and playlist zones may not have an entrance")
+			return invalid.New("groups and playlist zones may not have an entrance")
 		}
 		if !entranceEffects[entrance.Effect] {
-			return errors.New("entrance effect is invalid")
+			return invalid.New("entrance effect is invalid")
 		}
 		if entrance.Effect == "words" && (p.Primitive == nil || p.Primitive.Kind != "text") {
-			return errors.New("only text may enter word by word")
+			return invalid.New("only text may enter word by word")
 		}
 		if entrance.DurationMS < 100 || entrance.DurationMS > 5000 || entrance.DelayMS < 0 || entrance.DelayMS > 15000 {
-			return errors.New("entrance timing is invalid")
+			return invalid.New("entrance timing is invalid")
 		}
 	}
 	return nil
@@ -250,26 +249,26 @@ func validateGradient(gradient *Gradient) error {
 		return nil
 	}
 	if (gradient.Type != "linear" && gradient.Type != "radial") || !validColor(gradient.Color) || (gradient.Angle != nil && !within(*gradient.Angle, 0, 360)) {
-		return errors.New("gradient is invalid")
+		return invalid.New("gradient is invalid")
 	}
 	return nil
 }
 
 func validatePrimitive(p Primitive) error {
 	if p.Kind != "text" && p.Kind != "rectangle" && p.Kind != "circle" && p.Kind != "line" && p.Kind != "group" {
-		return errors.New("primitive kind is invalid")
+		return invalid.New("primitive kind is invalid")
 	}
 	if len(p.Text) > 4000 || len(p.FontFamily) > 40 {
-		return errors.New("primitive text is too long")
+		return invalid.New("primitive text is too long")
 	}
 	if p.FontID != nil && (p.Kind != "text" || *p.FontID == uuid.Nil) {
-		return errors.New("only text primitives may choose a library font")
+		return invalid.New("only text primitives may choose a library font")
 	}
 	if p.Kind != "text" && (p.Italic || p.BackgroundGradient != nil) {
-		return errors.New("only text primitives may have italics or a background gradient")
+		return invalid.New("only text primitives may have italics or a background gradient")
 	}
 	if p.Kind != "rectangle" && p.Kind != "circle" && p.FillGradient != nil {
-		return errors.New("only rectangles and circles may have a fill gradient")
+		return invalid.New("only rectangles and circles may have a fill gradient")
 	}
 	for _, gradient := range []*Gradient{p.BackgroundGradient, p.FillGradient} {
 		if err := validateGradient(gradient); err != nil {
@@ -278,29 +277,29 @@ func validatePrimitive(p Primitive) error {
 	}
 	if p.Kind == "text" {
 		if p.FontFamily != "" && p.FontFamily != "Inter" && p.FontFamily != "Roboto" && p.FontFamily != "Source Sans 3" && p.FontFamily != "Noto Sans" {
-			return errors.New("text font is not bundled")
+			return invalid.New("text font is not bundled")
 		}
 		if p.FontSize != 0 && (!finite(p.FontSize) || p.FontSize < 8 || p.FontSize > 600) {
-			return errors.New("text font size is invalid")
+			return invalid.New("text font size is invalid")
 		}
 		if p.FontWeight != 0 && p.FontWeight != 400 && p.FontWeight != 500 && p.FontWeight != 600 && p.FontWeight != 700 && p.FontWeight != 800 {
-			return errors.New("text weight is invalid")
+			return invalid.New("text weight is invalid")
 		}
 	}
 	for _, color := range []string{p.Color, p.BackgroundColor, p.BorderColor, p.FillColor, p.StrokeColor} {
 		if color != "" && !validColor(color) {
-			return errors.New("primitive color is invalid")
+			return invalid.New("primitive color is invalid")
 		}
 	}
 	if p.Binding != nil {
 		if len(p.Binding.Prefix) > 500 || len(p.Binding.Suffix) > 500 || len(p.Binding.FallbackText) > 500 {
-			return errors.New("structured binding text is too long")
+			return invalid.New("structured binding text is too long")
 		}
 		if p.Binding.DataSourceID == uuid.Nil || !fieldPattern.MatchString(p.Binding.Field) {
-			return errors.New("structured binding is invalid")
+			return invalid.New("structured binding is invalid")
 		}
 		if p.Binding.Format != "" && p.Binding.Format != "text" && p.Binding.Format != "auto" && p.Binding.Format != "date-short" && p.Binding.Format != "date-long" && p.Binding.Format != "number" && p.Binding.Format != "integer" && p.Binding.Format != "currency" {
-			return errors.New("structured binding format is invalid")
+			return invalid.New("structured binding format is invalid")
 		}
 	}
 	return nil

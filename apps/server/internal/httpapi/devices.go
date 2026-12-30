@@ -16,6 +16,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/devices"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -523,6 +524,7 @@ func urlUUID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bo
 }
 
 func (s *server) writeDeviceError(w http.ResponseWriter, r *http.Request, err error) {
+	var refused *invalid.Error
 	switch {
 	case errors.Is(err, devices.ErrWrongInstallation):
 		writeError(w, http.StatusConflict, "installation_identity_mismatch", "The Tilecast server identity does not match.")
@@ -544,8 +546,8 @@ func (s *server) writeDeviceError(w http.ResponseWriter, r *http.Request, err er
 		writeError(w, http.StatusConflict, "state_conflict", "The request conflicts with the current device state.")
 	case errors.Is(err, devices.ErrForbidden):
 		writeError(w, http.StatusForbidden, "pairing_disabled", "Device pairing is not available.")
-	case strings.Contains(err.Error(), "must be") || strings.Contains(err.Error(), "invalid") || strings.Contains(err.Error(), "too long"):
-		writeError(w, http.StatusUnprocessableEntity, "validation_failed", err.Error())
+	case errors.As(err, &refused):
+		writeError(w, http.StatusUnprocessableEntity, "validation_failed", refused.Error())
 	default:
 		s.internalError(w, r, err)
 	}

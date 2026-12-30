@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 )
 
@@ -131,18 +132,18 @@ func validateDocumentInteraction(interaction *DocumentInteraction) error {
 		{"maxSessionSeconds", interaction.MaxSessionSeconds, 60, 1800},
 	} {
 		if limit.value != nil && (*limit.value < limit.minimum || *limit.value > limit.maximum) {
-			return fmt.Errorf("layout interaction %s must be between %d and %d", limit.name, limit.minimum, limit.maximum)
+			return invalid.Errorf("layout interaction %s must be between %d and %d", limit.name, limit.minimum, limit.maximum)
 		}
 	}
 	if interaction.WayBack != nil {
 		switch *interaction.WayBack {
 		case "bottom_left", "bottom_right", "top_left", "top_right":
 		default:
-			return errors.New("layout interaction wayBack is invalid")
+			return invalid.New("layout interaction wayBack is invalid")
 		}
 	}
 	if interaction.Record != nil && interaction.Record.DataSourceID == uuid.Nil {
-		return errors.New("layout interaction record requires a Data Source")
+		return invalid.New("layout interaction record requires a Data Source")
 	}
 	return nil
 }
@@ -159,10 +160,10 @@ func validateRecordMembers(document Document) error {
 	for index, placement := range document.Placements {
 		if placement.Record != "" {
 			if placement.Record != selectedRecord || placement.Type != "widget" {
-				return fmt.Errorf("layout placement %d: record is invalid", index+1)
+				return invalid.Errorf("layout placement %d: record is invalid", index+1)
 			}
 			if record == nil {
-				return fmt.Errorf("layout placement %d: only a details page shows a selected record", index+1)
+				return invalid.Errorf("layout placement %d: only a details page shows a selected record", index+1)
 			}
 		}
 		if placement.Primitive == nil || placement.Primitive.Binding == nil || placement.Primitive.Binding.Record == "" {
@@ -170,10 +171,10 @@ func validateRecordMembers(document Document) error {
 		}
 		binding := placement.Primitive.Binding
 		if binding.Record != selectedRecord {
-			return fmt.Errorf("layout placement %d: structured binding record is invalid", index+1)
+			return invalid.Errorf("layout placement %d: structured binding record is invalid", index+1)
 		}
 		if record == nil || binding.DataSourceID != record.DataSourceID {
-			return fmt.Errorf("layout placement %d: a selected record comes from the Data Source of the details page", index+1)
+			return invalid.Errorf("layout placement %d: a selected record comes from the Data Source of the details page", index+1)
 		}
 	}
 	return nil
@@ -188,10 +189,10 @@ func validatePlacementInteraction(interaction *PlacementInteraction) error {
 	}
 	action := interaction.On.Activate
 	if action == nil {
-		return errors.New("interaction requires an activate action")
+		return invalid.New("interaction requires an activate action")
 	}
 	if action.Action == actionOpenRecord {
-		return errors.New("only a Widget event can open a record")
+		return invalid.New("only a Widget event can open a record")
 	}
 	return validateAction(*action)
 }
@@ -202,21 +203,21 @@ func validateWidgetInput(p Placement) error {
 		return nil
 	}
 	if p.Type != "widget" {
-		return errors.New("only a Widget placement can have widgetInput")
+		return invalid.New("only a Widget placement can have widgetInput")
 	}
 	// The Widget takes each tap, so the placement cannot have its own.
 	if p.Interaction != nil {
-		return errors.New("a placement has interaction or widgetInput, not both")
+		return invalid.New("a placement has interaction or widgetInput, not both")
 	}
 	if err := validateControlLabel(input.Label); err != nil {
 		return err
 	}
 	if len(input.On) > maxWidgetEvents {
-		return fmt.Errorf("widgetInput may map at most %d events", maxWidgetEvents)
+		return invalid.Errorf("widgetInput may map at most %d events", maxWidgetEvents)
 	}
 	for _, name := range input.events() {
 		if name == "activate" || !widgetEvent.MatchString(name) {
-			return fmt.Errorf("widgetInput event %q is invalid", name)
+			return invalid.Errorf("widgetInput event %q is invalid", name)
 		}
 		if err := validateAction(input.On[name]); err != nil {
 			return err
@@ -227,7 +228,7 @@ func validateWidgetInput(p Placement) error {
 
 func validateControlLabel(label string) error {
 	if strings.TrimSpace(label) == "" || utf8.RuneCountInString(label) > 120 {
-		return errors.New("interaction label must be between 1 and 120 characters")
+		return invalid.New("interaction label must be between 1 and 120 characters")
 	}
 	return nil
 }
@@ -241,10 +242,10 @@ func validateAction(action InteractionAction) error {
 		wantPlaylist = true
 	case "back", "home":
 	default:
-		return errors.New("interaction action is invalid")
+		return invalid.New("interaction action is invalid")
 	}
 	if !validTarget(action.LayoutID, wantLayout) || !validTarget(action.PlaylistID, wantPlaylist) {
-		return fmt.Errorf("interaction target does not match the %s action", action.Action)
+		return invalid.Errorf("interaction target does not match the %s action", action.Action)
 	}
 	return nil
 }
@@ -514,15 +515,15 @@ func (s *Service) validateWidgetInputTx(ctx context.Context, tx pgx.Tx, document
 		}
 		declared := s.widgetInteraction(provider)
 		if declared == nil {
-			return fmt.Errorf("layout placement %d: the Widget %q does not take input from visitors", index+1, placement.Name)
+			return invalid.Errorf("layout placement %d: the Widget %q does not take input from visitors", index+1, placement.Name)
 		}
 		for _, name := range placement.WidgetInput.events() {
 			event, ok := declared.Event(name)
 			if !ok {
-				return fmt.Errorf("layout placement %d: the Widget %q does not send the event %q", index+1, placement.Name, name)
+				return invalid.Errorf("layout placement %d: the Widget %q does not send the event %q", index+1, placement.Name, name)
 			}
 			if placement.WidgetInput.On[name].Action == actionOpenRecord && event.RecordSource == "" {
-				return fmt.Errorf("layout placement %d: the event %q of the Widget %q selects no record", index+1, name, placement.Name)
+				return invalid.Errorf("layout placement %d: the event %q of the Widget %q selects no record", index+1, name, placement.Name)
 			}
 		}
 	}

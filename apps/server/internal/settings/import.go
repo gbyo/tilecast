@@ -3,11 +3,11 @@ package settings
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 // ImportPolicy is a policy in a portable settings document. The source
@@ -31,12 +31,12 @@ func (s *Service) ValidateImport(ctx context.Context, values map[string]any, gro
 		seen := make(map[uuid.UUID]bool)
 		for _, policy := range targets.policies {
 			if seen[policy.ID] {
-				return fmt.Errorf("invalid_setting_value: duplicate policy target %s", policy.ID)
+				return invalid.Errorf("invalid_setting_value: duplicate policy target %s", policy.ID)
 			}
 			seen[policy.ID] = true
 			if targets.group {
 				if policy.Priority < -1000 || policy.Priority > 1000 {
-					return errors.New("invalid_setting_value: policy priority")
+					return invalid.New("invalid_setting_value: policy priority")
 				}
 				if err := refuseScreenOnlyKeys(policy.Values); err != nil {
 					return err
@@ -63,7 +63,7 @@ func validatePolicyTarget(ctx context.Context, db interface {
 	}
 	err := db.QueryRow(ctx, query, target).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("invalid_setting_value: policy target %s not found", target)
+		return invalid.Errorf("invalid_setting_value: policy target %s not found", target)
 	}
 	return err
 }

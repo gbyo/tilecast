@@ -465,7 +465,7 @@ func TestSettingsImportAtomicPolicyFailure(t *testing.T) {
 		}()
 		export["groupPolicies"] = []map[string]any{policy(first, 1), policy(second, 999)}
 		env.must("valid preview", env.owner.post(previewPath, export), http.StatusOK)
-		env.must("second policy write fails", env.owner.post(applyPath, export), http.StatusUnprocessableEntity)
+		env.must("second policy write fails", env.owner.post(applyPath, export), http.StatusInternalServerError)
 		assertUnchanged()
 		export["groupPolicies"] = []map[string]any{policy(first, 1), policy(second, 2)}
 		env.must("successful import", env.owner.post(applyPath, export), http.StatusOK)

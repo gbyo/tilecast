@@ -8,11 +8,11 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 )
 
@@ -350,6 +350,7 @@ func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err er
 	var zone *layouts.PlaylistZoneUnsupportedError
 	var linkLimit *layouts.LinkLimitError
 	var detailsPage *layouts.DetailsPageInUseError
+	var refused *invalid.Error
 	switch {
 	case errors.As(err, &detailsPage):
 		writeError(w, http.StatusConflict, "layout_details_page_in_use", detailsPage.Error())
@@ -373,8 +374,8 @@ func (s *server) writeLayoutError(w http.ResponseWriter, r *http.Request, err er
 		writeError(w, http.StatusConflict, "layout_is_template", "A template cannot be published. Create a Layout from it first.")
 	case errors.Is(err, layouts.ErrInUse):
 		writeError(w, http.StatusConflict, "layout_in_use", "Remove the Layout from assignments and schedules before deleting it.")
-	case strings.Contains(err.Error(), "layout") || strings.Contains(err.Error(), "placement") || strings.Contains(err.Error(), "primitive") || strings.Contains(err.Error(), "dependency"):
-		writeError(w, http.StatusUnprocessableEntity, "layout_validation_failed", err.Error())
+	case errors.As(err, &refused):
+		writeError(w, http.StatusUnprocessableEntity, "layout_validation_failed", refused.Error())
 	default:
 		s.internalError(w, r, err)
 	}

@@ -9,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 var ErrUnpublishedPresentation = errors.New("Layout is not published")
@@ -48,7 +49,7 @@ type CapabilityEvidence struct {
 // transaction and must authorize Screen/content access before exposing evidence.
 func (s *Service) PresentationCapabilityEvidenceInTx(ctx context.Context, tx pgx.Tx, screenID uuid.UUID, contentType string, contentID uuid.UUID) (CapabilityEvidence, error) {
 	if screenID == uuid.Nil || contentID == uuid.Nil {
-		return CapabilityEvidence{}, errors.New("Screen and content are required")
+		return CapabilityEvidence{}, invalid.New("Screen and content are required")
 	}
 	var playlistID, layoutID, assetID *uuid.UUID
 	var rootQuery string
@@ -63,7 +64,7 @@ func (s *Service) PresentationCapabilityEvidenceInTx(ctx context.Context, tx pgx
 		assetID = &contentID
 		rootQuery = `SELECT EXISTS(SELECT 1 FROM assets WHERE id=$1 AND deleted_at IS NULL)`
 	default:
-		return CapabilityEvidence{}, errors.New("unsupported presentation type")
+		return CapabilityEvidence{}, invalid.New("unsupported presentation type")
 	}
 	var exists bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM screens WHERE id=$1 AND deleted_at IS NULL)`, screenID).Scan(&exists); err != nil {
