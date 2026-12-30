@@ -167,7 +167,6 @@ export class TilecastDailyQuoteWidget extends TilecastWidgetElement<
         font-weight: 600;
         line-height: 1.16;
         letter-spacing: calc(-0.022em * var(--tc-tracking-scale));
-        text-wrap: balance;
         overflow-wrap: break-word;
       }
       .by {

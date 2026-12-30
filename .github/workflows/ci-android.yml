@@ -204,6 +204,7 @@ jobs:
             adb shell getprop sys.boot_completed | grep -q 1
             adb shell setprop persist.sys.timezone UTC
             adb shell wm size 1280x720
+            echo "DIAG $(adb shell dumpsys webviewupdate | grep -i current)"
             adb shell wm density 160
             mkdir -p "$RUNNER_TEMP/conformance"
             node packages/player-runtime/conformance/run.mjs --engine android --out "$RUNNER_TEMP/conformance" --media-dir "$RUNNER_TEMP/conformance/chromium/media"
