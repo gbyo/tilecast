@@ -560,7 +560,7 @@ func validateSetup(input SetupInput) error {
 	if !usernamePattern.MatchString(input.Username) {
 		return errors.New("username must be 3 to 254 characters and contain only letters, numbers, or . _ @ + -")
 	}
-	return ValidatePasswordLength(input.Password)
+	return ValidatePassword(input.Password)
 }
 
 func randomToken(size int) (string, error) {

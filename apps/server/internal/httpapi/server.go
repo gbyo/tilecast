@@ -153,6 +153,7 @@ type server struct {
 	cookieName            string
 	secureCookies         bool
 	authLimiter           *rateLimiter
+	authRequestLimiter    *rateLimiter
 	pairingLimiter        *rateLimiter
 	codeLimiter           *rateLimiter
 	operationsLimiter     *rateLimiter
@@ -245,6 +246,7 @@ func New(deps Dependencies) *API {
 		cookieName:            deps.CookieName,
 		secureCookies:         deps.SecureCookies,
 		authLimiter:           newRateLimiter(10, 10*time.Minute),
+		authRequestLimiter:    newRateLimiter(300, 10*time.Minute),
 		pairingLimiter:        newRateLimiter(10, time.Minute),
 		codeLimiter:           newRateLimiter(30, 10*time.Minute),
 		operationsLimiter:     newRateLimiter(60, time.Minute),
