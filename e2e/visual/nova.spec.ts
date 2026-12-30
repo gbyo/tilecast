@@ -39,10 +39,16 @@ test("content-list", async ({ page }) => {
   await page.getByRole("button", { name: "List view", exact: true }).click();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page.mouse.move(0, 0);
-  // Upload dates are the Server's real clock.
-  await snapshot(page, "content-list", [
-    page.getByRole("cell").filter({ hasText: /\d{4}, \d{1,2}:\d{2}/ }),
-  ]);
+  // Upload dates are the Server's real clock. The table is as wide as its
+  // text, so a mask alone still moves the columns with the time of day: give
+  // every date the text that the baseline was made with, then mask it.
+  const updated = page
+    .getByRole("cell")
+    .filter({ hasText: /\d{4}, \d{1,2}:\d{2}/ });
+  await updated.evaluateAll((cells) => {
+    for (const cell of cells) cell.textContent = "Dec 24, 2026, 1:55 PM";
+  });
+  await snapshot(page, "content-list", [updated]);
 });
 
 test("fleet-compact", async ({ page }) => {
