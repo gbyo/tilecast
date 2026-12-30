@@ -8,7 +8,7 @@ not create another Pages site. No separate repository, custom App,
 separate DNS record, KMS, or paid signing service is needed.
 
 The reference libraries are pinned in `uv.lock`: python-tuf 7.0.1,
-securesystemslib 1.6.0 and cryptography 50.0.1. They implement the metadata
+securesystemslib 1.6.0 and cryptography 51.0.1. They implement the metadata
 format, signatures and hashes. The Tilecast script implements release
 policy and static publishing; it is tested against the actual Go client.
 This replaces tuf-on-ci's separate-repository/offline-release ceremony
