@@ -310,6 +310,9 @@ impl player_core::OfflineActivationHost for Host {
     async fn supports(&self, requirements: &[player_core::RendererRequirement]) -> bool {
         self.0.presentation.lock().await.renderer_supports(requirements)
     }
+    async fn renderer_announced(&self) -> bool {
+        self.0.presentation.lock().await.renderer_announced()
+    }
     async fn show_gate(
         &self,
         gate: Gate,

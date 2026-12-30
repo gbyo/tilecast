@@ -171,6 +171,14 @@ pub struct OfflineManifestState {
 }
 
 impl OfflineManifestState {
+    /// The pending manifest was on screen in a trial that stopped without a
+    /// failure, as after an orderly restart, and can resume.
+    pub(crate) fn pending_trial_is_suspended(&self) -> bool {
+        self.pending.as_ref().is_some_and(|pending| {
+            self.trial.as_ref().is_some_and(|trial| trial.digest == pending.digest && trial.state == TrialState::Idle)
+        })
+    }
+
     /// When the pending manifest failed its trial and is held back, the
     /// local time at which it may be tried again. A retry time further away
     /// than the longest delay means the wall clock stepped back (a device

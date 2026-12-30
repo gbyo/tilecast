@@ -163,6 +163,9 @@ impl player_core::OfflineActivationHost for Host {
     async fn supports(&self, requirements: &[player_core::RendererRequirement]) -> bool {
         lock(&self.0).renderer_supports(requirements)
     }
+    async fn renderer_announced(&self) -> bool {
+        lock(&self.0).renderer_announced()
+    }
     async fn show_gate(
         &self,
         gate: player_core::ActivationGate,

@@ -1021,6 +1021,10 @@ impl OfflineActivationHost for SelectionHost {
         self.engine.lock().await.supports(requirements)
     }
 
+    async fn renderer_announced(&self) -> bool {
+        self.engine.lock().await.announced()
+    }
+
     async fn show_gate(
         &self,
         gate: player_core::ActivationGate,
