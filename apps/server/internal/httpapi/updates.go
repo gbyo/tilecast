@@ -611,7 +611,9 @@ func (s *server) reconcileUpdateDeployments(ctx context.Context) {
 	// the command that could still advance it: once the deployment window itself is
 	// seven days old, settle every remaining non-terminal target as failed. For a
 	// scheduled rollout the clock begins at the maintenance window, not creation.
-	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error=COALESCE(NULLIF(st.safe_error,''),'Update deployment expired after seven days.'),completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current') AND COALESCE(d.maintenance_window_start,d.started_at,d.created_at)<now()-interval '7 days'`)
+	// A retry and a released canary cohort have a newer command, so they get its
+	// time.
+	_, _ = s.db.Exec(ctx, `UPDATE screen_update_states st SET state='failed',safe_error=COALESCE(NULLIF(st.safe_error,''),'Update deployment expired after seven days.'),completed_at=COALESCE(st.completed_at,now()),updated_at=now() FROM update_deployments d WHERE d.id=st.deployment_id AND d.status IN('active','paused') AND st.state NOT IN('succeeded','failed','cancelled','incompatible','already_current') AND COALESCE(d.maintenance_window_start,d.started_at,d.created_at)<now()-interval '7 days' AND NOT EXISTS(SELECT 1 FROM player_commands c WHERE c.screen_id=st.screen_id AND c.type='install_player_update' AND c.payload->>'deploymentId'=st.deployment_id::text AND c.expires_at>now())`)
 	// The aggregate follows the targets: an active or paused deployment with no
 	// unfinished target is finished, whichever path finished the last one.
 	// Idempotent, so a deployment that is already completed keeps its original
@@ -801,33 +803,32 @@ func (s *server) retryUpdateScreen(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 409, "update_retry_not_allowed", "Only failed screen updates can be retried.")
 		return
 	}
-	payload, _ := json.Marshal(updateCommandPayload(deployment, release, family, version, hash, mode, window))
 	principal, ok := principalOf(r)
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "authentication_required", "Authentication is required.")
 		return
 	}
-	user := principal.User
-	command := uuid.New()
-	_, err := s.db.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), user.ID, screen)
-	if err != nil {
-		s.internalError(w, r, err)
-		return
-	}
-	// Reconciliation completes a deployment once every target is terminal,
-	// failures included, and players fetch metadata only for active
-	// deployments, so a retry reopens a completed deployment for its target.
 	tx, err := s.db.Begin(r.Context())
 	if err != nil {
 		s.internalError(w, r, err)
 		return
 	}
 	defer tx.Rollback(r.Context())
+	payload, _ := json.Marshal(updateCommandPayload(deployment, release, family, version, hash, mode, window))
+	command := uuid.New()
+	if _, err := tx.Exec(r.Context(), `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), principal.User.ID, screen); err != nil {
+		s.internalError(w, r, err)
+		return
+	}
 	if _, err := tx.Exec(r.Context(), `UPDATE screen_update_states SET state='pending',safe_error=NULL,downloaded_bytes=0,download_started_at=NULL,downloaded_at=NULL,install_started_at=NULL,reconnect_at=NULL,permission_status=NULL,installer_status=NULL,completed_at=NULL,updated_at=now() WHERE deployment_id=$1 AND screen_id=$2`, deployment, screen); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
-	if _, err := tx.Exec(r.Context(), `UPDATE update_deployments SET status='active',rollout_phase='full',completed_at=NULL WHERE id=$1 AND status='completed'`, deployment); err != nil {
+	// Players fetch metadata only for active deployments. Reconciliation
+	// completes a deployment once every target is terminal, failures included,
+	// and a failed canary pauses it, so a retry reopens either one. Screens that
+	// are still held go on waiting for their canaries.
+	if _, err := tx.Exec(r.Context(), `UPDATE update_deployments d SET status='active',rollout_phase=CASE WHEN EXISTS(SELECT 1 FROM screen_update_states st WHERE st.deployment_id=d.id AND st.state='held') THEN 'canary' ELSE 'full' END,completed_at=NULL,paused_at=NULL,pause_reason=NULL WHERE d.id=$1 AND d.status IN('completed','paused')`, deployment); err != nil {
 		s.internalError(w, r, err)
 		return
 	}
@@ -1014,40 +1015,65 @@ func (s *server) advanceCanaryDeployment(ctx context.Context, deployment uuid.UU
 		_, _ = s.db.Exec(ctx, `UPDATE update_deployments SET status='paused',rollout_phase='paused',paused_at=now(),pause_reason='A canary player reported an update failure.' WHERE id=$1 AND status='active'`, deployment)
 		return
 	}
-	// A download-only rollout never installs, so its canaries finish at a
-	// verified ready report rather than at succeeded.
-	var remaining int
-	_ = s.db.QueryRow(ctx, `SELECT count(*) FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.deployment_id=$1 AND st.is_canary AND NOT `+canaryDoneSQL, deployment).Scan(&remaining)
-	if remaining != 0 {
-		return
-	}
-	rows, err := s.db.Query(ctx, `UPDATE screen_update_states SET state='pending',updated_at=now() WHERE deployment_id=$1 AND state='held' RETURNING screen_id`, deployment)
+	screens, err := s.releaseHeldTargets(ctx, deployment)
 	if err != nil {
+		// Nothing was released. The next heartbeat of a canary tries again.
+		s.logger.Error("could not release the next update cohort", "deployment_id", deployment, "error", err)
 		return
 	}
-	var screens []uuid.UUID
-	for rows.Next() {
-		var screen uuid.UUID
-		if rows.Scan(&screen) == nil {
-			screens = append(screens, screen)
-		}
+	for _, screen := range screens {
+		s.devices.Notify(screen, map[string]any{"type": "commands.available"})
 	}
-	rows.Close()
+}
+
+// releaseHeldTargets starts the update on every held screen once each canary of
+// deployment has finished, and returns those screens. A screen leaves `held`
+// only together with its command: without one, nothing would ever update it.
+func (s *server) releaseHeldTargets(ctx context.Context, deployment uuid.UUID) ([]uuid.UUID, error) {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx)
+	// The row lock keeps two canaries that finish together from both releasing.
 	var release uuid.UUID
 	var version int64
 	var hash, mode, family string
 	var window *time.Time
 	var creator *uuid.UUID
-	if s.db.QueryRow(ctx, `SELECT d.release_id,r.version_code,r.apk_sha256,d.mode,d.maintenance_window_start,d.created_by,r.player_family FROM update_deployments d JOIN player_releases r ON r.id=d.release_id WHERE d.id=$1`, deployment).Scan(&release, &version, &hash, &mode, &window, &creator, &family) != nil {
-		return
+	err = tx.QueryRow(ctx, `SELECT d.release_id,r.version_code,r.apk_sha256,d.mode,d.maintenance_window_start,d.created_by,r.player_family FROM update_deployments d JOIN player_releases r ON r.id=d.release_id
+		WHERE d.id=$1 AND d.status='active' AND d.rollout_phase='canary' FOR UPDATE OF d`, deployment).Scan(&release, &version, &hash, &mode, &window, &creator, &family)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	// A download-only rollout never installs, so its canaries finish at a
+	// verified ready report rather than at succeeded.
+	var remaining int
+	if err = tx.QueryRow(ctx, `SELECT count(*) FROM screen_update_states st JOIN update_deployments d ON d.id=st.deployment_id WHERE st.deployment_id=$1 AND st.is_canary AND NOT `+canaryDoneSQL, deployment).Scan(&remaining); err != nil || remaining != 0 {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `UPDATE screen_update_states SET state='pending',updated_at=now() WHERE deployment_id=$1 AND state='held' RETURNING screen_id`, deployment)
+	if err != nil {
+		return nil, err
+	}
+	screens, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return nil, err
 	}
 	for _, screen := range screens {
 		payload, _ := json.Marshal(updateCommandPayload(deployment, release, family, version, hash, mode, window))
 		command := uuid.New()
-		_, _ = s.db.Exec(ctx, `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), creator, screen)
-		s.devices.Notify(screen, map[string]any{"type": "commands.available"})
+		if _, err = tx.Exec(ctx, `INSERT INTO player_commands(id,organization_id,screen_id,type,payload,idempotency_key,created_by,expires_at) SELECT $1,organization_id,id,'install_player_update',$2::jsonb,$1,$3,now()+interval '7 days' FROM screens WHERE id=$4`, command, string(payload), creator, screen); err != nil {
+			return nil, err
+		}
 	}
-	_, _ = s.db.Exec(ctx, `UPDATE update_deployments SET rollout_phase='full' WHERE id=$1 AND status='active'`, deployment)
+	if _, err = tx.Exec(ctx, `UPDATE update_deployments SET rollout_phase='full' WHERE id=$1`, deployment); err != nil {
+		return nil, err
+	}
+	return screens, tx.Commit(ctx)
 }
 
 func (s *server) advanceCanaryDeploymentsForScreen(ctx context.Context, screen uuid.UUID) {

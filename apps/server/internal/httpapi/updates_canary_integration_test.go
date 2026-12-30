@@ -210,3 +210,115 @@ func TestDownloadOnlyCanaryReleasesHeldTargetsWhenReady(t *testing.T) {
 		t.Fatalf("held target released at ready for an install rollout: %s", state)
 	}
 }
+
+// age makes a deployment and the commands it sent eight days old.
+func (f *edgeFixture) age(t *testing.T, deployment uuid.UUID) {
+	t.Helper()
+	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET started_at=started_at-interval '8 days' WHERE id=$1`, deployment); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.pool.Exec(f.ctx, `UPDATE player_commands SET created_at=created_at-interval '8 days',expires_at=expires_at-interval '8 days' WHERE payload->>'deploymentId'=$1`, deployment.String()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f *edgeFixture) retry(t *testing.T, deployment, screen uuid.UUID) {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodPost, "/", nil)
+	request = requestWithTestPrincipal(request, auth.Session{User: auth.User{ID: f.user, Role: "owner"}})
+	response := httptest.NewRecorder()
+	f.server.retryUpdateScreen(response, routeContext(request, map[string]string{"id": deployment.String(), "screenId": screen.String()}))
+	if response.Code != http.StatusAccepted {
+		t.Fatalf("retry status=%d body=%s", response.Code, response.Body.String())
+	}
+}
+
+func (f *edgeFixture) installCommands(t *testing.T, deployment, screen uuid.UUID) int {
+	t.Helper()
+	var count int
+	if err := f.pool.QueryRow(f.ctx, `SELECT count(*) FROM player_commands WHERE screen_id=$1 AND payload->>'deploymentId'=$2`, screen, deployment.String()).Scan(&count); err != nil {
+		t.Fatal(err)
+	}
+	return count
+}
+
+// A Player fetches an update only from an active deployment, so the retry of
+// the canary that paused a rollout has to make it active again.
+func TestRetryingAFailedCanaryContinuesTheRollout(t *testing.T) {
+	f := newEdgeFixture(t)
+	screens := f.edgeScreensByID(t, 2)
+	release := f.edgeRelease(t, "x86_64")
+	created := f.deployCanary(t, release, 1, screens...)
+	if code := f.report(t, created.ID, screens[0], `{"state":"failed","error":"confirmation_timeout"}`); code != http.StatusOK {
+		t.Fatalf("report status=%d", code)
+	}
+	f.retry(t, created.ID, screens[0])
+
+	var status, phase string
+	var reason *string
+	if err := f.pool.QueryRow(f.ctx, `SELECT status,rollout_phase,pause_reason FROM update_deployments WHERE id=$1`, created.ID).Scan(&status, &phase, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if status != "active" || phase != "canary" || reason != nil {
+		t.Fatalf("retried rollout = %s/%s, pause reason %v", status, phase, reason)
+	}
+	if state := f.state(t, created.ID, screens[1]); state != "held" {
+		t.Fatalf("a retry released the next screen before the canary installed: %s", state)
+	}
+	response := httptest.NewRecorder()
+	f.server.playerUpdateMetadata(response, routeContext(f.asPlayer(screens[0], httptest.NewRequest(http.MethodGet, "/", nil)), map[string]string{"releaseId": release.String()}))
+	if response.Code != http.StatusOK {
+		t.Fatalf("the Player cannot fetch the retried update: %d %s", response.Code, response.Body.String())
+	}
+	if code := f.report(t, created.ID, screens[0], `{"state":"succeeded"}`); code != http.StatusOK {
+		t.Fatalf("success status=%d", code)
+	}
+	if state := f.state(t, created.ID, screens[1]); state != "pending" || f.installCommands(t, created.ID, screens[1]) != 1 {
+		t.Fatalf("the next screen was not released: %s", state)
+	}
+}
+
+func TestRetryAfterSevenDaysIsNotExpiredAtOnce(t *testing.T) {
+	f := newEdgeFixture(t)
+	screen := f.screen(t, "Edge", "linux", "edge", "x86_64", 1000)
+	deployment, _ := f.deploy(t, f.edgeRelease(t, "x86_64"), screen)
+	f.age(t, deployment)
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if state := f.state(t, deployment, screen); state != "failed" {
+		t.Fatalf("old deployment did not expire: %s", state)
+	}
+	f.retry(t, deployment, screen)
+	// Studio reads the deployment right after a retry.
+	f.server.reconcileUpdateDeployments(f.ctx)
+	if state := f.state(t, deployment, screen); state != "pending" {
+		t.Fatalf("retried target = %s", state)
+	}
+}
+
+// A held screen whose command could not be stored stays held, so the next
+// report of its canary releases it.
+func TestCanaryReleaseIsAllOrNothing(t *testing.T) {
+	f := newEdgeFixture(t)
+	screens := f.edgeScreensByID(t, 3)
+	created := f.deployCanary(t, f.edgeRelease(t, "x86_64"), 1, screens...)
+	if _, err := f.pool.Exec(f.ctx, `ALTER TABLE player_commands ADD CONSTRAINT test_refuse CHECK (screen_id<>'`+screens[2].String()+`')`); err != nil {
+		t.Fatal(err)
+	}
+	drop := func() { _, _ = f.pool.Exec(f.ctx, `ALTER TABLE player_commands DROP CONSTRAINT IF EXISTS test_refuse`) }
+	t.Cleanup(drop)
+	if code := f.report(t, created.ID, screens[0], `{"state":"succeeded"}`); code != http.StatusOK {
+		t.Fatalf("success status=%d", code)
+	}
+	for _, screen := range screens[1:] {
+		if state := f.state(t, created.ID, screen); state != "held" {
+			t.Fatalf("screen left held without every command stored: %s", state)
+		}
+	}
+	drop()
+	f.server.advanceCanaryDeploymentsForScreen(f.ctx, screens[0])
+	for _, screen := range screens[1:] {
+		if state := f.state(t, created.ID, screen); state != "pending" || f.installCommands(t, created.ID, screen) != 1 {
+			t.Fatalf("screen not released: %s, %d commands", state, f.installCommands(t, created.ID, screen))
+		}
+	}
+}
