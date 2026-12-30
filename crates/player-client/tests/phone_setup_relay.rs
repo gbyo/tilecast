@@ -13,6 +13,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::{Message, http};
 
 const CODE: &str = "Z5ySczQ0pPyM7NbIDHKMmA";
+const OWNER: &str = "q0Yp4mU0kqJb7n1cVh2s3w";
 
 fn envelope_text() -> String {
     serde_json::json!({"v": 2, "enc": "A".repeat(1494), "ct": "A".repeat(40)}).to_string()
@@ -37,6 +38,7 @@ async fn serve(behavior: Relay) -> RelayAddress {
         let callback = move |request: &Request, response: Response| -> Result<Response, ErrorResponse> {
             assert_eq!(request.uri().path(), "/v2/rendezvous");
             assert_eq!(request.headers()["authorization"], format!("Rendezvous {CODE}"));
+            assert_eq!(request.headers()["tilecast-setup-owner"], OWNER);
             match refuse {
                 Some(status) => {
                     Err(http::Response::builder().status(status).body(Some("{}".to_owned())).expect("response"))
@@ -74,7 +76,7 @@ async fn serve(behavior: Relay) -> RelayAddress {
 }
 
 async fn wait(relay: &RelayAddress) -> Result<RelayOutcome, PhoneSetupError> {
-    wait_with_ping_interval(relay, CODE, "tilecast-test", Duration::from_millis(50)).await
+    wait_with_ping_interval(relay, CODE, OWNER, "tilecast-test", Duration::from_millis(50)).await
 }
 
 #[tokio::test]
@@ -100,6 +102,8 @@ async fn reports_expiry_and_replacement() {
 
 #[tokio::test]
 async fn maps_refused_handshakes() {
+    let relay = serve(Relay::Refuse(409)).await;
+    assert_eq!(wait(&relay).await, Ok(RelayOutcome::Replaced));
     let relay = serve(Relay::Refuse(410)).await;
     assert_eq!(wait(&relay).await, Ok(RelayOutcome::Closed));
     let relay = serve(Relay::Refuse(429)).await;

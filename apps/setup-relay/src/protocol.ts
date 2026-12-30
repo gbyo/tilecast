@@ -23,6 +23,16 @@ export function rendezvousId(authorization: string | null): string | null {
   return RENDEZVOUS_HEADER.exec(authorization ?? "")?.[1] ?? null;
 }
 
+// The setup code is on the screen, so it proves nothing about who connects.
+// A Player also sends a random token that it never shows.
+export const OWNER_HEADER = "Tilecast-Setup-Owner";
+const OWNER_TOKEN = /^[A-Za-z0-9_-]{22,64}$/;
+
+export function ownerToken(headers: Headers): string | null {
+  const token = headers.get(OWNER_HEADER) ?? "";
+  return OWNER_TOKEN.test(token) ? token : null;
+}
+
 export interface Envelope {
   v: 2;
   enc: string;
@@ -62,10 +72,14 @@ export function parseEnvelope(text: string): Envelope | null {
   return { v, enc, ct };
 }
 
-export async function slotName(id: string): Promise<string> {
+export function slotName(id: string): Promise<string> {
+  return sha256(id);
+}
+
+export async function sha256(text: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(id),
+    new TextEncoder().encode(text),
   );
   return [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, "0"))

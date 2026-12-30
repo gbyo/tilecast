@@ -1,5 +1,6 @@
 import {
   MAX_ENVELOPE_BYTES,
+  ownerToken,
   parseEnvelope,
   rendezvousId,
   slotName,
@@ -86,7 +87,10 @@ async function codes(request: Request, env: Env): Promise<Response> {
     if ("revoke" in value) {
       // The rendezvous bearer ID identifies the abandoned Player session.
       // Close that slot even if the short code was already looked up.
-      await slot(env, await slotName(r)).revoke();
+      const revoked = await slot(env, await slotName(r)).revoke(
+        ownerToken(request.headers),
+      );
+      if (!revoked) return rendezvousOwned();
       await codeSlot(env, code).revoke(bundle);
       return new Response(null, { status: 204 });
     }
@@ -123,6 +127,7 @@ async function connect(request: Request, env: Env): Promise<Response> {
   if (!(await allowed(env.CONNECT_LIMITER, request))) return rateLimited();
 
   const response = await slot(env, await slotName(id)).fetch(request);
+  if (response.status === 409) return rendezvousOwned();
   if (response.status === 410) return rendezvousClosed();
   return response;
 }
@@ -215,6 +220,10 @@ function rendezvousClosed(): Response {
     "rendezvous_closed",
     "This setup code has expired or was already used.",
   );
+}
+
+function rendezvousOwned(): Response {
+  return error(409, "rendezvous_owned", "Another Player uses this setup code.");
 }
 
 function rateLimited(): Response {

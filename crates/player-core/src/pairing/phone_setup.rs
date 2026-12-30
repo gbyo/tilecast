@@ -45,7 +45,7 @@ pub trait PhoneRelay: Send + Sync + std::fmt::Debug {
         Err(PhoneSetupError::Network)
     }
     async fn revoke_code(&self, _key: &SetupKey, _user_agent: &str) {}
-    async fn wait(&self, code: &str, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError>;
+    async fn wait(&self, key: &SetupKey, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError>;
 }
 
 #[derive(Debug, Clone, Default)]
@@ -73,8 +73,8 @@ impl PhoneRelay for SetupRelay {
     async fn revoke_code(&self, key: &SetupKey, user_agent: &str) {
         let _ = key.revoke_code(&self.0, user_agent).await;
     }
-    async fn wait(&self, code: &str, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError> {
-        wait_for_envelope(&self.0, code, user_agent).await
+    async fn wait(&self, key: &SetupKey, user_agent: &str) -> Result<RelayOutcome, PhoneSetupError> {
+        wait_for_envelope(&self.0, key, user_agent).await
     }
 }
 
@@ -205,7 +205,7 @@ impl PairingCoordinator {
                     if registered { relay.revoke_code(&code_key, user_agent).await; }
                     continue;
                 }
-                outcome = relay.wait(key.code(), user_agent) => outcome,
+                outcome = relay.wait(&key, user_agent) => outcome,
             };
             if registered {
                 relay.revoke_code(&code_key, user_agent).await;
@@ -402,8 +402,8 @@ mod tests {
             urls.push(key.qr_url(&self.address));
             Ok(())
         }
-        async fn wait(&self, code: &str, _: &str) -> Result<RelayOutcome, PhoneSetupError> {
-            self.codes.lock().unwrap().push(code.to_owned());
+        async fn wait(&self, key: &SetupKey, _: &str) -> Result<RelayOutcome, PhoneSetupError> {
+            self.codes.lock().unwrap().push(key.code().to_owned());
             match self.outcomes.lock().await.recv().await {
                 Some(outcome) => outcome,
                 None => std::future::pending().await,
