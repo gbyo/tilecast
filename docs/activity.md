@@ -37,6 +37,8 @@ A screen that stops reporting sends nothing, so connectivity incidents are also 
 
 A Player that restarts an item when its manifest is reconciled can fail for a few milliseconds and then play the same item normally, and it reports neither `renderer.recovered` nor a new root presentation. A `content.completed` event therefore recovers the open playback incident when all of these hold: the event names the same content the incident was opened for, the session reached `expected_item_boundary` or `completed_duration`, it carries no failure code, and it lasted at least [the minimum play](#minimum-play). Playback of other content does not recover the incident. A healthy image on a screen whose video keeps failing says nothing about the video, and closing the incident on it would reopen it on the next failure as a series of one-second outages.
 
+Taking a screen out of the fleet closes the incidents that only its own reports could end. The next sweep marks the connectivity incident of a disabled, archived, or unpaired screen as **resolved**, with the change as its reason. For an archived screen it closes the other incidents too. A disabled screen keeps its playback, storage, safe mode, and update incidents, because the condition can still be there when the screen comes back.
+
 A condition that returns after recovering opens a _new_ incident rather than reviving the old one. Two outages must not be measured as one.
 
 **Probable cause** comes from reported evidence, such as a renderer failure. A heartbeat gap alone produces "Unknown cause" in Studio.

@@ -160,5 +160,39 @@ func (s *Sweeper) syncIncidents(ctx context.Context, tx pgx.Tx, now time.Time, t
 	if err != nil {
 		return err
 	}
-	return coreevents.EmitIncidents(ctx, tx, s.events, plugin.CoreIncidentRecovered, coreevents.IncidentAutomatic, now, recovered...)
+	if err := coreevents.EmitIncidents(ctx, tx, s.events, plugin.CoreIncidentRecovered, coreevents.IncidentAutomatic, now, recovered...); err != nil {
+		return err
+	}
+	return s.resolveRetired(ctx, tx, now)
+}
+
+// resolveRetired closes incidents that can no longer recover because an
+// administrator took the screen out of the fleet. A disabled, archived, or
+// unpaired screen is never offline, and no heartbeat of it will come. An
+// archived or deleted screen sends no other evidence either, so its incidents
+// of every type end. A disabled screen can come back with the same playback or
+// storage condition, so those stay. Resolved, not recovered: nothing says that
+// the condition ended.
+func (s *Sweeper) resolveRetired(ctx context.Context, tx pgx.Tx, now time.Time) error {
+	rows, err := tx.Query(ctx, `
+		UPDATE incidents i SET status='resolved',resolved_at=$2,
+			recovery_mode=COALESCE(i.recovery_mode,'manual'),
+			resolution_reason=COALESCE(NULLIF(i.resolution_reason,''),
+				CASE WHEN sc.archived_at IS NOT NULL OR sc.deleted_at IS NOT NULL THEN 'The screen was archived.'
+				     WHEN sc.enabled=FALSE THEN 'The screen was disabled.'
+				     ELSE 'The screen was unpaired.' END),
+			updated_at=now()
+		FROM screens sc
+		WHERE sc.id=i.primary_screen_id AND i.status IN('open','acknowledged')
+		  AND NOT (`+eligible+`)
+		  AND (i.incident_type=$1 OR sc.archived_at IS NOT NULL OR sc.deleted_at IS NOT NULL)
+		RETURNING i.id`, IncidentType, now)
+	if err != nil {
+		return err
+	}
+	resolved, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	if err != nil {
+		return err
+	}
+	return coreevents.EmitIncidents(ctx, tx, s.events, plugin.CoreIncidentRecovered, coreevents.IncidentResolved, now, resolved...)
 }
