@@ -453,11 +453,12 @@ const rules = [
   [/^apps\/edge\/tilecastd\/.*(legacy|update)/, ["edge_migration"]],
   [/^apps\/edge\/ci\//, edgeAreas],
   [/^apps\/edge\/[^/]+$/, edgeAreas],
-  // Root Rust inputs select every native Rust consumer. Unknown root crates
-  // still fail conservatively below until an owner is registered.
+  // Root Rust inputs select every native Rust consumer, and plugins, which
+  // checks that the committed Wasm samples match the locked crates. Unknown
+  // root crates still fail conservatively below until an owner is registered.
   [
     /^(Cargo\.(toml|lock)|rust-toolchain(\.toml)?|rustfmt\.toml|\.cargo\/.*)$/,
-    ["player_core", "windows", ...edgeAreas],
+    ["player_core", "windows", "plugins", ...edgeAreas],
   ],
   [/^docs\/player-core\.md$/, ["ci"]],
   [/^deploy\/docker\/(install\.sh|compose\.yml)$/, ["docs"]],
