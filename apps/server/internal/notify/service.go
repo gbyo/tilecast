@@ -405,7 +405,7 @@ func (s *Service) deliverWebhook(ctx context.Context, item pendingDelivery) bool
 	_ = json.Unmarshal(item.payload, &data)
 	payload, err := EncodePayload(Event{
 		Key: item.eventKey, Category: item.category, Severity: item.severity,
-		Subject: item.subject, Body: item.body, OccurredAt: time.Now(), Payload: data,
+		Subject: item.subject, Body: item.body, OccurredAt: item.occurredAt, Payload: data,
 	})
 	if err != nil {
 		s.failAll(ctx, []pendingDelivery{item}, err, true)

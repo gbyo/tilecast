@@ -2,6 +2,7 @@ package notify
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -208,5 +209,28 @@ func TestWebhookLookupErrorDoesNotCancelDelivery(t *testing.T) {
 	s.deliverWebhook(context.Background(), claimed[0])
 	if got := readDelivery(t, pool); got.status != "cancelled" {
 		t.Fatalf("a disabled webhook left %+v", got)
+	}
+}
+
+// A retried notification still says when the condition happened, not when the
+// receiver finally answered.
+func TestWebhookReportsWhenTheEventHappened(t *testing.T) {
+	s, pool := newLeaseService(t)
+	queueWebhook(t, pool)
+	want := time.Date(2026, 3, 4, 12, 0, 0, 0, time.UTC)
+	if _, err := pool.Exec(context.Background(), `UPDATE notification_deliveries SET occurred_at=$1`, want); err != nil {
+		t.Fatal(err)
+	}
+	var sent struct {
+		OccurredAt time.Time `json:"occurredAt"`
+	}
+	s.webhooks = postFunc(func(_ context.Context, _ WebhookTarget, payload []byte) error { return json.Unmarshal(payload, &sent) })
+	claimed, err := s.claimDue(context.Background())
+	if err != nil || len(claimed) != 1 {
+		t.Fatalf("claim: %v, %d rows", err, len(claimed))
+	}
+	s.deliverWebhook(context.Background(), claimed[0])
+	if !sent.OccurredAt.Equal(want) {
+		t.Fatalf("occurredAt = %v, want %v", sent.OccurredAt, want)
 	}
 }
