@@ -57,7 +57,7 @@ func TestRestoreDiscardsInterruptedUploadsOnly(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err = discardInterruptedUploads(ctx, databaseURL); err != nil {
+	if err = discardInterruptedWork(ctx, databaseURL); err != nil {
 		t.Fatal(err)
 	}
 	var remaining []string

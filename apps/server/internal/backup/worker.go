@@ -195,6 +195,15 @@ func failExpiredRunningJobs(ctx context.Context, db *pgxpool.Pool, now time.Time
 	return err
 }
 
+// failExpiredRestores ends a restore that a server restart interrupted. A
+// server that comes back within the lease finds the job still inside it, and
+// no worker claims a restore again. Without this the job stays active and
+// blocks every later backup until the next restart.
+func failExpiredRestores(ctx context.Context, db *pgxpool.Pool, now time.Time) error {
+	_, err := db.Exec(ctx, `UPDATE backup_jobs SET status = 'failed', error_code = 'interrupted', error_message = 'The job was interrupted by a server restart.', completed_at = now(), updated_at = now() WHERE kind = 'restore' AND status = 'running' AND locked_at < $1`, now.Add(-backupLease))
+	return err
+}
+
 // clearOrphanedTemp removes temporary files that no process has touched for a
 // full lease. A live job keeps writing its archive, so a recent file belongs to
 // it and stays.
@@ -314,23 +323,7 @@ func (w *Worker) runBackup(ctx context.Context, jobID uuid.UUID, trigger string,
 		return
 	}
 
-	now := time.Now().UTC()
-	archive := Archive{
-		ID:               uuid.New(),
-		FileName:         result.FileName,
-		Kind:             kind,
-		Status:           "complete",
-		SizeBytes:        result.SizeBytes,
-		ArchiveSHA256:    result.ArchiveSHA256,
-		TilecastVersion:  result.Manifest.TilecastVersion,
-		SchemaVersion:    result.Manifest.SchemaVersion,
-		InstallationID:   result.Manifest.InstallationID,
-		OrganizationName: result.Manifest.OrganizationName,
-		Components:       result.Manifest.Components,
-		Verification:     "verified",
-		VerifiedAt:       &now,
-		CreatedAt:        result.Manifest.CreatedAt,
-	}
+	archive := createdArchive(result, kind)
 	if err := w.svc.RegisterArchive(ctx, archive); err != nil {
 		w.logger.Error("register finished backup failed", "error", err)
 		w.finishJob(ctx, jobID, "failed", "backup_register_failed", err.Error())
@@ -547,6 +540,9 @@ func auditSummary(action string) string {
 func (w *Worker) tickSchedule(ctx context.Context) {
 	if w.svc.guard.Maintenance() != "" {
 		return
+	}
+	if err := failExpiredRestores(ctx, w.svc.db, time.Now()); err != nil {
+		w.logger.Error("failing an interrupted restore failed", "error", err)
 	}
 	cfg, err := w.readScheduleSettings(ctx)
 	if err != nil {
