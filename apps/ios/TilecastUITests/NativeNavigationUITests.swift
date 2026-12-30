@@ -23,20 +23,23 @@ final class NativeNavigationUITests: XCTestCase {
     @MainActor
     func testDiagVariants() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad)
-        for next in 0...7 {
+        for next in [100, 0, 10, 11, 12, 13, 14] {
             variant = next
-            XCUIDevice.shared.orientation = .landscapeLeft
+            XCUIDevice.shared.orientation = next == 100 ? .portrait : .landscapeLeft
             launchWithFixtureServer()
             guard studioText("Overview page").waitForExistence(timeout: 40), app.tabBars.firstMatch.waitForExistence(timeout: 30) else {
                 print("DIAGV \(next) did not load"); continue
             }
-            Thread.sleep(forTimeInterval: next == 5 ? 15 : 3)
-            let metrics = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Viewport '"))
-            print("DIAGV \(next) marker=\(app.webViews.staticTexts["Viewport bottom"].frame) bar=\(app.tabBars.firstMatch.frame) web=\(app.webViews.firstMatch.frame) metrics=\(metrics.firstMatch.label) :: \(app.staticTexts["diag"].label)")
+            Thread.sleep(forTimeInterval: 6)
+            let metrics = app.webViews.staticTexts.matching(NSPredicate(format: "label MATCHES 'Viewport [0-9].*'"))
+            print("DIAGV \(next) marker=\(app.webViews.staticTexts["Viewport bottom"].frame) bar=\(app.tabBars.firstMatch.frame) web=\(app.webViews.firstMatch.frame) metrics=\(metrics.firstMatch.exists ? metrics.firstMatch.label : "none") :: \(app.staticTexts["diag"].label)")
             app.tabBars.firstMatch.buttons["Fleet"].tap()
             _ = studioText("Fleet page").waitForExistence(timeout: 5)
             app.webViews.firstMatch.swipeUp()
             Thread.sleep(forTimeInterval: 1)
+            for _ in 0..<8 { app.webViews.firstMatch.swipeUp() }
+            let last = app.webViews.buttons["Bottom action"]
+            print("DIAGV \(next) end button=\(last.exists ? "\(last.frame) \(last.isHittable)" : "none") :: \(app.staticTexts["diag"].label)")
             print("DIAGV \(next) scrolled marker=\(app.webViews.staticTexts["Viewport bottom"].frame)")
         }
     }

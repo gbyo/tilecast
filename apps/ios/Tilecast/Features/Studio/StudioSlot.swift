@@ -1,5 +1,6 @@
 import SwiftUI
 import TilecastCore
+import WebKit
 
 /// Where the one Studio web view appears.
 ///
@@ -108,6 +109,7 @@ final class StudioSlot {
     }
 
     @ObservationIgnored var reports = 0
+    var webInfo = ""
     func diag(_ container: CGRect) -> String {
         let l = layout(in: container)
         return "container=\(container) slot=\(String(describing: frame)) covered=\(coveredBottom) extends=\(extendsBelowTabBar) bar=\(String(describing: tabBarFrame)) win=\(String(describing: tabBarWindow)) content=\(String(describing: tabContentFrame)) safe=\(tabContentSafeBottom) area=\(String(describing: contentArea)) layout=\(l.frame) lc=\(l.coveredBottom) reports=\(reports)"
@@ -174,7 +176,6 @@ struct StudioSlotView: View {
 struct StudioOverlay: View {
     @Environment(StudioHost.self) private var host
     @Environment(StudioSlot.self) private var slot
-    @State private var late = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -206,11 +207,16 @@ struct StudioOverlay: View {
                         StudioPageView(page: page).safeAreaPadding(.bottom, c)
                             .frame(width: max(0, frame.width - 2), height: frame.height).offset(x: x + 1, y: y)
                     case 5:
-                        StudioPageView(page: page).safeAreaPadding(.bottom, late ? c + 1 : c)
+                        StudioPageView(page: page).safeAreaPadding(.bottom, c + 1)
                             .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
                     case 6:
                         StudioPageView(page: page).ignoresSafeArea(.container, edges: .horizontal).safeAreaPadding(.bottom, c)
                             .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    case 13:
+                        StudioPageView(page: page).contentMargins(.bottom, c, for: .scrollContent)
+                            .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    case 14:
+                        StudioPageView(page: page).frame(width: frame.width, height: max(0, frame.height - c)).offset(x: x, y: y)
                     case 7:
                         StudioPageView(page: page).safeAreaPadding(.bottom, c)
                             .frame(width: container.width, height: frame.height).offset(x: 0, y: y)
@@ -219,7 +225,7 @@ struct StudioOverlay: View {
                             .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
                     }
                 }
-                    .task { try? await Task.sleep(for: .seconds(12)); late = true }
+                    .background { WebProbe(variant: v, covered: c) }
                     .id(ObjectIdentifier(page))
                     .opacity(visible ? 1 : 0)
                     .allowsHitTesting(visible)
@@ -229,9 +235,52 @@ struct StudioOverlay: View {
         .ignoresSafeArea()
         .overlay(alignment: .topLeading) {
             GeometryReader { proxy in
-                Text(verbatim: slot.diag(proxy.frame(in: .global))).font(.system(size: 2)).frame(width: 60, height: 10)
+                Text(verbatim: slot.diag(proxy.frame(in: .global)) + " ### " + slot.webInfo).font(.system(size: 2)).frame(width: 60, height: 10)
                     .accessibilityIdentifier("diag").allowsHitTesting(false)
             }.ignoresSafeArea()
+        }
+    }
+}
+
+
+struct WebProbe: UIViewRepresentable {
+    let variant: Int
+    let covered: CGFloat
+    @Environment(StudioSlot.self) private var slot
+    func makeUIView(context: Context) -> P { let p = P(); p.slot = slot; p.variant = variant; p.start(); return p }
+    func updateUIView(_ v: P, context: Context) { v.covered = covered }
+    final class P: UIView {
+        weak var slot: StudioSlot?
+        var variant = 0
+        var covered: CGFloat = 0
+        func find(_ v: UIView) -> WKWebView? {
+            if let w = v as? WKWebView { return w }
+            for s in v.subviews { if let w = find(s) { return w } }
+            return nil
+        }
+        func start() {
+            Task { @MainActor [weak self] in
+                while let self {
+                    if let window = self.window, let web = self.find(window) {
+                        let scroll = web.scrollView
+                        let set = Selector(("setObscuredContentInsets:"))
+                        switch self.variant {
+                        case 10:
+                            if web.responds(to: set) {
+                                web.setValue(NSValue(uiEdgeInsets: UIEdgeInsets(top: 0, left: 0, bottom: self.covered, right: 0)), forKey: "obscuredContentInsets")
+                            }
+                        case 11: scroll.contentInset.bottom = self.covered
+                        case 12: scroll.contentInsetAdjustmentBehavior = .always
+                        default: break
+                        }
+                        var chain: [String] = []
+                        var up: UIView? = web
+                        while let v = up, chain.count < 9 { chain.append("\(type(of: v)):\(v.safeAreaInsets.bottom)/\(v.safeAreaInsets.left):\(v.frame)"); up = v.superview }
+                        self.slot?.webInfo = "behavior=\(scroll.contentInsetAdjustmentBehavior.rawValue) adj=\(scroll.adjustedContentInset) ci=\(scroll.contentInset) size=\(scroll.contentSize) off=\(scroll.contentOffset) bounds=\(web.bounds) win=\(web.convert(web.bounds, to: nil)) obscuredAPI=\(web.responds(to: set)) obs=\(web.responds(to: set) ? String(describing: web.value(forKey: "obscuredContentInsets")) : "") min=\(web.minimumViewportInset) max=\(web.maximumViewportInset) chain=\(chain)"
+                    }
+                    try? await Task.sleep(for: .seconds(1))
+                }
+            }
         }
     }
 }
