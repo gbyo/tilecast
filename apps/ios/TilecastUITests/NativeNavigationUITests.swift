@@ -19,9 +19,31 @@ final class NativeNavigationUITests: XCTestCase {
 
     /// Launches with no servers, then adds the fixture through the app's
     /// own add-server flow.
+    private var variant = 0
+    @MainActor
+    func testDiagVariants() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad)
+        for next in 0...7 {
+            variant = next
+            XCUIDevice.shared.orientation = .landscapeLeft
+            launchWithFixtureServer()
+            guard studioText("Overview page").waitForExistence(timeout: 40), app.tabBars.firstMatch.waitForExistence(timeout: 30) else {
+                print("DIAGV \(next) did not load"); continue
+            }
+            Thread.sleep(forTimeInterval: next == 5 ? 15 : 3)
+            let metrics = app.webViews.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Viewport '"))
+            print("DIAGV \(next) marker=\(app.webViews.staticTexts["Viewport bottom"].frame) bar=\(app.tabBars.firstMatch.frame) web=\(app.webViews.firstMatch.frame) metrics=\(metrics.firstMatch.label) :: \(app.staticTexts["diag"].label)")
+            app.tabBars.firstMatch.buttons["Fleet"].tap()
+            _ = studioText("Fleet page").waitForExistence(timeout: 5)
+            app.webViews.firstMatch.swipeUp()
+            Thread.sleep(forTimeInterval: 1)
+            print("DIAGV \(next) scrolled marker=\(app.webViews.staticTexts["Viewport bottom"].frame)")
+        }
+    }
+
     @MainActor private func launchWithFixtureServer() {
         app = XCUIApplication()
-        app.launchArguments = ["-TilecastEphemeralServers", "-AppleLanguages", "(en)"]
+        app.launchArguments = ["-TilecastEphemeralServers", "-AppleLanguages", "(en)", "-DiagVariant", "\(variant)"]
         app.launch()
         let addServer = app.buttons["welcome.addServer"]
         XCTAssertTrue(addServer.waitForExistence(timeout: 10))
@@ -200,6 +222,7 @@ final class NativeNavigationUITests: XCTestCase {
         let t = NativeSidebar(app: app).toggle
         if t.exists { t.tap() }
         Thread.sleep(forTimeInterval: 5)
+        print("DIAG header hittable=\(NativeSidebar(app: app).header.isHittable) web=\(app.webViews.firstMatch.frame) \(app.staticTexts["diag"].label)")
         print("DIAG header=\(app.buttons["native.serverMenu"].exists ? "\(app.buttons["native.serverMenu"].frame)" : "none")")
         print("DIAGTREE \(app.debugDescription)")
         NativeSidebar(app: app).show()

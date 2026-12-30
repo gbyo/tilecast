@@ -29,6 +29,9 @@ final class StudioSlot {
     private var tabBarWindow: CGRect?
     private var tabContentFrame: CGRect?
     private var tabContentSafeBottom: CGFloat = 0
+    /// What the iPad sidebar leaves for content, in window coordinates.
+    private var contentArea: CGRect?
+    private var contentWindow: CGRect?
     @ObservationIgnored private var owner: UUID?
 
     func show(_ frame: CGRect, coveredBottom: CGFloat, extendsBelowTabBar: Bool, for slot: UUID) {
@@ -52,9 +55,26 @@ final class StudioSlot {
         tabContentSafeBottom = contentSafeBottom
     }
 
+    func reportContentArea(_ area: CGRect, window: CGRect) {
+        guard contentArea != area || contentWindow != window else { return }
+        contentArea = area
+        contentWindow = window
+    }
+
     func layout(in container: CGRect) -> (frame: CGRect, coveredBottom: CGFloat) {
         var result = frame ?? lastFrame
         var covered = coveredBottom
+        if !extendsBelowTabBar,
+           let area = contentArea, area.width > 0, let window = contentWindow,
+           abs(window.width - container.width) < 2,
+           abs(window.height - container.height) < 2 {
+            let left = max(result.minX, container.minX + area.minX - window.minX)
+            let right = min(result.maxX, container.minX + area.maxX - window.minX)
+            if left < right {
+                result.origin.x = left
+                result.size.width = right - left
+            }
+        }
         if extendsBelowTabBar,
            let window = tabBarWindow,
            abs(window.width - container.width) < 2,
@@ -90,7 +110,7 @@ final class StudioSlot {
     @ObservationIgnored var reports = 0
     func diag(_ container: CGRect) -> String {
         let l = layout(in: container)
-        return "container=\(container) slot=\(String(describing: frame)) covered=\(coveredBottom) extends=\(extendsBelowTabBar) bar=\(String(describing: tabBarFrame)) win=\(String(describing: tabBarWindow)) content=\(String(describing: tabContentFrame)) safe=\(tabContentSafeBottom) layout=\(l.frame) lc=\(l.coveredBottom) reports=\(reports)"
+        return "container=\(container) slot=\(String(describing: frame)) covered=\(coveredBottom) extends=\(extendsBelowTabBar) bar=\(String(describing: tabBarFrame)) win=\(String(describing: tabBarWindow)) content=\(String(describing: tabContentFrame)) safe=\(tabContentSafeBottom) area=\(String(describing: contentArea)) layout=\(l.frame) lc=\(l.coveredBottom) reports=\(reports)"
     }
 
     func hide(for slot: UUID) {
@@ -154,6 +174,7 @@ struct StudioSlotView: View {
 struct StudioOverlay: View {
     @Environment(StudioHost.self) private var host
     @Environment(StudioSlot.self) private var slot
+    @State private var late = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -163,11 +184,43 @@ struct StudioOverlay: View {
                 let layout = slot.layout(in: container)
                 let frame = layout.frame
                 let visible = slot.frame != nil
-                StudioPageView(page: page)
+                let v = UserDefaults.standard.integer(forKey: "DiagVariant")
+                let c = layout.coveredBottom
+                let x = frame.minX - origin.x
+                let y = frame.minY - origin.y
+                Group {
+                    switch v {
+                    case 1:
+                        StudioPageView(page: page)
+                            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: c) }
+                            .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    case 2:
+                        StudioPageView(page: page)
+                            .safeAreaPadding(EdgeInsets(top: 0, leading: x, bottom: c, trailing: max(0, container.width - x - frame.width)))
+                            .frame(width: container.width, height: frame.height).offset(x: 0, y: y)
+                    case 3:
+                        StudioPageView(page: page).safeAreaPadding(.bottom, c)
+                            .frame(width: frame.width, height: frame.height)
+                            .position(x: x + frame.width / 2, y: y + frame.height / 2)
+                    case 4:
+                        StudioPageView(page: page).safeAreaPadding(.bottom, c)
+                            .frame(width: max(0, frame.width - 2), height: frame.height).offset(x: x + 1, y: y)
+                    case 5:
+                        StudioPageView(page: page).safeAreaPadding(.bottom, late ? c + 1 : c)
+                            .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    case 6:
+                        StudioPageView(page: page).ignoresSafeArea(.container, edges: .horizontal).safeAreaPadding(.bottom, c)
+                            .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    case 7:
+                        StudioPageView(page: page).safeAreaPadding(.bottom, c)
+                            .frame(width: container.width, height: frame.height).offset(x: 0, y: y)
+                    default:
+                        StudioPageView(page: page).safeAreaPadding(.bottom, c)
+                            .frame(width: frame.width, height: frame.height).offset(x: x, y: y)
+                    }
+                }
+                    .task { try? await Task.sleep(for: .seconds(12)); late = true }
                     .id(ObjectIdentifier(page))
-                    .safeAreaPadding(.bottom, layout.coveredBottom)
-                    .frame(width: frame.width, height: frame.height)
-                    .offset(x: frame.minX - origin.x, y: frame.minY - origin.y)
                     .opacity(visible ? 1 : 0)
                     .allowsHitTesting(visible)
                     .accessibilityHidden(!visible)
