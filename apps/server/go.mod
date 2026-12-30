@@ -4,14 +4,14 @@ go 1.27.3
 
 require (
 	github.com/MobilityData/gtfs-realtime-bindings/golang/gtfs v1.1.0
-	github.com/avast/apkparser v0.0.0-20260423123151-7fcaee440f68
+	github.com/avast/apkparser v0.0.0-20261208124133-fba114513238
 	github.com/avast/apkverifier v0.0.0-20260710162049-d0e1a791cd5a
 	github.com/coder/websocket v1.8.17
-	github.com/emersion/go-ical v0.0.0-20261112170022-46c5b53a1723
+	github.com/emersion/go-ical v0.0.0-20261223184706-a50ced66ec10
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/libp2p/zeroconf/v2 v2.2.0
 	github.com/nathan-osman/go-sunrise v1.1.0
 	github.com/oklog/ulid/v2 v2.1.2
