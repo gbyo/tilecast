@@ -333,9 +333,7 @@ func TestUpdateDeploymentExpiresAfterSevenDays(t *testing.T) {
 	screen := f.screen(t, "Stale Edge", "linux", "edge", "x86_64", 1000)
 	deployment, _ := f.deploy(t, f.edgeRelease(t, "x86_64"), screen)
 
-	if _, err := f.pool.Exec(f.ctx, `UPDATE update_deployments SET started_at=now()-interval '8 days' WHERE id=$1`, deployment); err != nil {
-		t.Fatal(err)
-	}
+	f.age(t, deployment)
 	f.server.reconcileUpdateDeployments(f.ctx)
 
 	var state, safeError, status string

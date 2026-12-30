@@ -434,6 +434,9 @@ Only a downloading target shows percentage progress.
 Studio computes that percentage from reported bytes and the signed artifact size.
 Other states show a status without invented progress.
 Owners and Administrators can retry failed targets.
+A retry sends a new update command, which stays valid for seven days.
+A retry of the canary that paused a rollout makes the rollout active again.
+The held screens still wait until every canary finishes.
 Permission and TV-approval states do not offer retry.
 **Cancel deployment** requires confirmation.
 Cancellation does not revert an installed release.
