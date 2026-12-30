@@ -2970,7 +2970,7 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="compose-compiler-gradle-plugin" version="2.4.21">
-         <artifact name="compose-compiler-gradle-plugin-2.4.21-gradle813.jar">
+         <artifact name="compose-compiler-gradle-plugin-2.4.21-gradle96.jar">
             <sha256 value="17b7d35e53e23f4820e0fb9f3ad71f7ab463970d68bcd8ba7f8d71498b50395f" origin="Maven Central"/>
          </artifact>
          <artifact name="compose-compiler-gradle-plugin-2.4.21.module">
@@ -3002,7 +3002,7 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="fus-statistics-gradle-plugin" version="2.4.21">
-         <artifact name="fus-statistics-gradle-plugin-2.4.21-gradle813.jar">
+         <artifact name="fus-statistics-gradle-plugin-2.4.21-gradle96.jar">
             <sha256 value="44a07b9203eb2c75ceb2d33327f89b991f2d35095a96a0f1c224a012c5465367" origin="Maven Central"/>
          </artifact>
          <artifact name="fus-statistics-gradle-plugin-2.4.21.module">
@@ -3239,8 +3239,8 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin" version="2.4.21">
-         <artifact name="kotlin-gradle-plugin-2.4.21-gradle813.jar">
-            <sha256 value="60eaf7b2c098d6c0e2171e5d454b3f7b95c227215dc5f831d0aeefd405e98213" origin="Maven Central"/>
+         <artifact name="kotlin-gradle-plugin-2.4.21-gradle96.jar">
+            <sha256 value="d0a11912936c8801f1773a47e8fc51835a6ab568d73e4e1d188281955a7f575b" origin="Maven Central"/>
          </artifact>
          <artifact name="kotlin-gradle-plugin-2.4.21.module">
             <sha256 value="a412aecabbb40c7ed2fad5311d0114d4ca0e3a9690658ad3c4caed619e400d94" origin="Maven Central"/>
@@ -3271,7 +3271,7 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-gradle-plugin-api" version="2.4.21">
-         <artifact name="kotlin-gradle-plugin-api-2.4.21-gradle813.jar">
+         <artifact name="kotlin-gradle-plugin-api-2.4.21-gradle96.jar">
             <sha256 value="43b8c73f3e4f123b1a5e4bc8e62bd9b258dfa84129e6564bebb03c5fada84d23" origin="Maven Central"/>
          </artifact>
          <artifact name="kotlin-gradle-plugin-api-2.4.21.module">
@@ -3447,7 +3447,7 @@
          </artifact>
       </component>
       <component group="org.jetbrains.kotlin" name="kotlin-serialization" version="2.4.21">
-         <artifact name="kotlin-serialization-2.4.21-gradle813.jar">
+         <artifact name="kotlin-serialization-2.4.21-gradle96.jar">
             <sha256 value="f5b6f5fdf64ec7ae5716816e9e77baa9eda6ae76291ca17b38fe4241e99aad3c" origin="Maven Central"/>
          </artifact>
          <artifact name="kotlin-serialization-2.4.21.module">
