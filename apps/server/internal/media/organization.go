@@ -267,16 +267,14 @@ func (s *Service) DeleteTag(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	usedBy := []string{}
-	for rows.Next() {
-		var name string
-		if err = rows.Scan(&name); err != nil {
-			rows.Close()
-			return err
-		}
-		usedBy = append(usedBy, "playlist "+name)
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return err
 	}
-	rows.Close()
+	usedBy := make([]string, len(names))
+	for i, name := range names {
+		usedBy[i] = "playlist " + name
+	}
 	if len(usedBy) > 0 {
 		return &DependencyError{Resource: "Tag", UsedBy: usedBy}
 	}
