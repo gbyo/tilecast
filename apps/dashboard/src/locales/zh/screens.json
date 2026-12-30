@@ -65,6 +65,7 @@
     "viewScreen": "查看屏幕",
     "httpsRequired": "浏览器 Player 需要 HTTPS。通过服务器的 HTTPS 地址打开 Studio 以创建启动链接。",
     "createFailed": "无法创建浏览器 Player。检查您的连接并重试。",
+    "publicUrlMismatch": "此地址与服务器的公开地址不一致。请将 TILECAST_PUBLIC_URL 设置为 {{address}}，重启 Tilecast，然后重试。",
     "creating": "创造……",
     "create": "创建浏览器Player",
     "recoveryTitle": "托管启动链接",

@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import QRCode from "qrcode";
 import { api } from "../../api/client";
+import { ApiError } from "../../api/errors";
 import type { BrowserLaunch } from "../../api/types";
 import { useAuth } from "../../auth/AuthProvider";
 import { useConfirm } from "../../components/ConfirmDialog";
@@ -185,7 +186,10 @@ export function BrowserPlayerSetup({
       )}
       {create.isError && (
         <p role="alert" className="text-sm text-destructive">
-          {t("browser.createFailed")}
+          {create.error instanceof ApiError &&
+          create.error.code === "browser_origin_required"
+            ? t("browser.publicUrlMismatch", { address: location.origin })
+            : t("browser.createFailed")}
         </p>
       )}
       <div className="flex justify-between gap-2">

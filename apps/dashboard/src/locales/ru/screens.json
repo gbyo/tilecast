@@ -65,6 +65,7 @@
     "viewScreen": "Открыть экран",
     "httpsRequired": "Browser Player требует HTTPS. Откройте Studio по HTTPS-адресу сервера, чтобы создать ссылку запуска.",
     "createFailed": "Не удалось создать Browser Player. Проверьте подключение и повторите попытку.",
+    "publicUrlMismatch": "Этот адрес не совпадает с публичным адресом сервера. Задайте для TILECAST_PUBLIC_URL значение {{address}}, перезапустите Tilecast и повторите попытку.",
     "creating": "Создание…",
     "create": "Создать Browser Player",
     "recoveryTitle": "Управляемая ссылка запуска",

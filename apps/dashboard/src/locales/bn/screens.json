@@ -627,6 +627,7 @@
     "viewScreen": "স্ক্রিন দেখুন",
     "httpsRequired": "Browser Player-এর জন্য HTTPS প্রয়োজন। চালুর লিংক তৈরি করতে সার্ভারের HTTPS ঠিকানা দিয়ে Studio খুলুন।",
     "createFailed": "Browser Player তৈরি করা যায়নি। সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+    "publicUrlMismatch": "এই ঠিকানা সার্ভারের পাবলিক ঠিকানার সঙ্গে মেলে না। TILECAST_PUBLIC_URL-এর মান {{address}} দিন, Tilecast আবার চালু করুন এবং আবার চেষ্টা করুন।",
     "creating": "তৈরি হচ্ছে…",
     "create": "Browser Player তৈরি করুন",
     "recoveryTitle": "পরিচালিত চালুর লিংক",

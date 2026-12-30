@@ -65,6 +65,7 @@
     "viewScreen": "स्क्रीन देखें",
     "httpsRequired": "ब्राउज़र Player को HTTPS की आवश्यकता है। लॉन्च लिंक बनाने के लिए अपने सर्वर के HTTPS पते के माध्यम से Studio खोलें।",
     "createFailed": "ब्राउज़र Player नहीं बनाया जा सका. अपना कनेक्शन जांचें और पुनः प्रयास करें।",
+    "publicUrlMismatch": "यह पता सर्वर के सार्वजनिक पते से मेल नहीं खाता। TILECAST_PUBLIC_URL को {{address}} पर सेट करें, Tilecast को पुनः आरंभ करें और फिर से प्रयास करें।",
     "creating": "बनाया जा रहा है...",
     "create": "ब्राउज़र Player बनाएं",
     "recoveryTitle": "प्रबंधित लॉन्च लिंक",

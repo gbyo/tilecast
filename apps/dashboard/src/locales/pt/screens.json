@@ -65,6 +65,7 @@
     "viewScreen": "Ver tela",
     "httpsRequired": "O navegador Player requer HTTPS. Abra Studio através do endereço HTTPS do seu servidor para criar um link de lançamento.",
     "createFailed": "Não foi possível criar o navegador Player. Verifique sua conexão e tente novamente.",
+    "publicUrlMismatch": "Este endereço não corresponde ao endereço público do servidor. Defina TILECAST_PUBLIC_URL como {{address}}, reinicie o Tilecast e tente novamente.",
     "creating": "Criando…",
     "create": "Criar navegador Player",
     "recoveryTitle": "Link de lançamento gerenciado",

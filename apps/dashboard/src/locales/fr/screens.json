@@ -65,6 +65,7 @@
     "viewScreen": "Afficher l'écran",
     "httpsRequired": "Le navigateur Player nécessite HTTPS. Ouvrez Studio via l'adresse HTTPS de votre serveur pour créer un lien de lancement.",
     "createFailed": "Impossible de créer le navigateur Player. Vérifiez votre connexion et réessayez.",
+    "publicUrlMismatch": "Cette adresse ne correspond pas à l’adresse publique du serveur. Définissez TILECAST_PUBLIC_URL sur {{address}}, redémarrez Tilecast, puis réessayez.",
     "creating": "Création…",
     "create": "Créer un navigateur Player",
     "recoveryTitle": "Lien de lancement géré",
