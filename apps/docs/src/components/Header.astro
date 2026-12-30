@@ -12,10 +12,15 @@ const path = Astro.url.pathname;
 const current = (href: string) => {
   if (path === href) return "page";
   if (href === "/news/" && isNewsPath(path)) return "location";
-  if (href === "/features/" && isCatalogPath(path)) return "location";
+  if (isCatalogPath(path) && path.startsWith(href)) return "location";
 };
+const featureLinks = [
+  { label: "Widgets", href: "/widgets/" },
+  { label: "Plugins", href: "/plugins/" },
+  { label: "Try the demo", href: "/demo/" },
+];
+const inFeatures = path === "/features/" || isCatalogPath(path);
 const links = [
-  { label: "Features", href: "/features/" },
   { label: "Docs", href: "/getting-started/" },
   { label: "News", href: "/news/" },
   { label: "Download", href: "/download/" },
@@ -31,6 +36,24 @@ const links = [
         </a>
       </div>
       <nav class="home-nav print:hidden" aria-label="Main navigation">
+        <button
+          class="home-features-button"
+          type="button"
+          popovertarget="tilecast-features-menu"
+          aria-controls="tilecast-features-menu"
+          aria-expanded="false"
+          aria-current={inFeatures ? "true" : undefined}
+        >
+          Features
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+        <div id="tilecast-features-menu" class="home-menu home-features-menu" popover="auto">
+          {[{ label: "All features", href: "/features/" }, ...featureLinks].map(({ label, href }) => (
+            <a href={href} aria-current={current(href)}>{label}</a>
+          ))}
+        </div>
         {links.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
       </nav>
       <div class="home-actions print:hidden">
@@ -60,6 +83,8 @@ const links = [
         </button>
         <div id="tilecast-home-menu" class="home-menu" popover="auto">
           <nav aria-label="Mobile navigation">
+            <a href="/features/" aria-current={current("/features/")}>Features</a>
+            {featureLinks.map(({ label, href }) => <a class="home-menu-sub" href={href} aria-current={current(href)}>{label}</a>)}
             {links.map(({ label, href }) => <a href={href} aria-current={current(href)}>{label}</a>)}
           </nav>
           <div class="home-menu-theme">
@@ -134,17 +159,44 @@ const links = [
       menu.hidePopover();
     }
   });
+  const features = document.querySelector<HTMLElement>("#tilecast-features-menu");
+  const featuresButton = document.querySelector<HTMLButtonElement>(".home-features-button");
+  const placeFeatures = () => {
+    if (!features || !featuresButton) return;
+    const { left } = featuresButton.getBoundingClientRect();
+    features.style.setProperty("--features-left", `${left}px`);
+  };
+  features?.addEventListener("beforetoggle", placeFeatures);
+  features?.addEventListener("toggle", () => {
+    featuresButton?.setAttribute("aria-expanded", String(features.matches(":popover-open")));
+  });
+  features?.addEventListener("click", (event) => {
+    if (event.target instanceof Element && event.target.closest("a")) {
+      features.hidePopover();
+    }
+  });
+  window.addEventListener("resize", () => {
+    if (features?.matches(":popover-open")) placeFeatures();
+  });
+
   matchMedia("(min-width: 56rem)").addEventListener("change", (event) => {
+    if (!event.matches && features?.matches(":popover-open")) {
+      const moveFocus =
+        features.contains(document.activeElement) || document.activeElement === featuresButton;
+      features.hidePopover();
+      if (moveFocus) menuButton?.focus({ preventScroll: true });
+    }
     if (!event.matches || !menu?.matches(":popover-open")) return;
     const focused = document.activeElement;
     const moveFocus = menu.contains(focused) || focused === menuButton;
     menu.hidePopover();
     if (moveFocus) {
-      const desktopLinks = [...document.querySelectorAll<HTMLAnchorElement>(".home-nav a")];
       const matchingLink = focused instanceof HTMLAnchorElement
-        ? desktopLinks.find((link) => link.href === focused.href)
+        ? [...document.querySelectorAll<HTMLAnchorElement>(".home-nav > a")].find(
+            (link) => link.href === focused.href,
+          )
         : undefined;
-      (matchingLink ?? desktopLinks[0])?.focus({ preventScroll: true });
+      (matchingLink ?? featuresButton)?.focus({ preventScroll: true });
     }
   });
 </script>
@@ -183,6 +235,7 @@ const links = [
   }
 
   .home-nav a,
+  .home-features-button,
   .home-menu a {
     color: var(--tc-text-secondary);
     font-size: var(--sl-text-sm);
@@ -191,14 +244,29 @@ const links = [
     white-space: nowrap;
   }
 
-  .home-nav a {
+  .home-nav > a,
+  .home-features-button {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     line-height: 1.25;
   }
 
+  .home-features-button {
+    gap: 0.25rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .home-features-button[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+  }
+
   .home-nav a[aria-current],
+  .home-features-button[aria-current],
   .home-menu a[aria-current] {
     color: var(--tc-text-primary);
   }
@@ -315,7 +383,8 @@ const links = [
     }
   }
 
-  .home-nav a[aria-current] {
+  .home-nav > a[aria-current],
+  .home-features-button[aria-current] {
     text-decoration: underline;
     text-underline-offset: 0.35em;
   }
@@ -330,6 +399,25 @@ const links = [
     min-height: 3rem;
     padding-inline: 0.875rem;
     border-radius: 0.5rem;
+  }
+
+  .home-features-menu {
+    inset: calc(var(--sl-nav-height) - 0.25rem) auto auto
+      calc(var(--features-left, var(--sl-nav-pad-x)) - 0.875rem);
+    width: 14rem;
+    transform-origin: top left;
+  }
+
+  .home-features-menu:popover-open {
+    display: grid;
+  }
+
+  .home-features-menu::backdrop {
+    background-color: transparent;
+  }
+
+  .home-menu a.home-menu-sub {
+    padding-inline-start: 1.75rem;
   }
 
   .home-menu a[aria-current] {

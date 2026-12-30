@@ -91,7 +91,7 @@ not a table of contents, and not every public page belongs in it.
 
 - The sidebar has eight groups: Start here, Create & publish, Screens &
   players, Manage Tilecast, Automate & extend, Troubleshooting, Developers,
-  and Reference. Home, News, Guides, Calculators, and Privacy stand alone.
+  and Reference. Home, News, Guides, and Privacy stand alone.
 - Keep each group to direct links. Do not add a subgroup. Put deeper material
   on a hub page instead.
 - A deeper page can stay out of the sidebar when its hub links to it. It stays
@@ -236,8 +236,9 @@ scale variables to Tilecast tokens.
 
 `src/components/Header.astro` gives product and news pages a compact navigation
 with Features, Docs, News, Download, GitHub, search, and the theme picker.
-Features links to the plugin and Widget directories; Guides remains in the
-footer and documentation. The header reuses Starlight's site title, search,
+Features opens a menu with the Features page, the Widget and plugin directories,
+and the demo. The mobile menu lists the same links. Guides remains in the footer
+and documentation. The header reuses Starlight's site title, search,
 social links, and theme controls. All other pages render Starlight's default
 header.
 
