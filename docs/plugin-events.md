@@ -173,7 +173,8 @@ Payload: `takeoverId`, `class`, `screenCount` (the screens it targets),
   incident, and `reopened` when an operator reopens a closed incident.
 - `incident.recovered@1` has the reason `automatic` when the condition ends,
   and `resolved` or `ignored` when an operator closes an open or acknowledged
-  incident.
+  incident. It is also `resolved` when an operator disables, archives, or
+  unpairs the screen and no report can end the incident any more.
 - A recurrence of an open incident is not an event. Acknowledge, assign, and
   note are not events.
 
