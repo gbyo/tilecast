@@ -65,6 +65,7 @@
     "viewScreen": "Ver pantalla",
     "httpsRequired": "Browser Player requiere HTTPS. Abre Studio desde la dirección HTTPS de tu servidor para crear un enlace de inicio.",
     "createFailed": "No se pudo crear Browser Player. Comprueba la conexión e inténtalo de nuevo.",
+    "publicUrlMismatch": "Esta dirección no coincide con la dirección pública del servidor. Establece TILECAST_PUBLIC_URL en {{address}}, reinicia Tilecast e inténtalo de nuevo.",
     "creating": "Creando…",
     "create": "Crear Browser Player",
     "recoveryTitle": "Enlace de inicio administrado",

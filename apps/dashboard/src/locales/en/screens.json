@@ -65,6 +65,7 @@
     "viewScreen": "View Screen",
     "httpsRequired": "Browser Player requires HTTPS. Open Studio through your server’s HTTPS address to create a launch link.",
     "createFailed": "Could not create the Browser Player. Check your connection and try again.",
+    "publicUrlMismatch": "This address does not match the Server’s public address. Set TILECAST_PUBLIC_URL to {{address}}, restart Tilecast, and try again.",
     "creating": "Creating…",
     "create": "Create Browser Player",
     "recoveryTitle": "Managed launch link",

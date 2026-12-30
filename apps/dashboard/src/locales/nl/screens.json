@@ -65,6 +65,7 @@
     "viewScreen": "Scherm bekijken",
     "httpsRequired": "Browser Player vereist HTTPS. Open Studio via het HTTPS-adres van uw server om een ​​startlink te maken.",
     "createFailed": "Kon de browser Player niet maken. Controleer uw verbinding en probeer het opnieuw.",
+    "publicUrlMismatch": "Dit adres komt niet overeen met het openbare adres van de server. Stel TILECAST_PUBLIC_URL in op {{address}}, start Tilecast opnieuw en probeer het nog eens.",
     "creating": "Creëren…",
     "create": "Maak browser Player",
     "recoveryTitle": "Beheerde lanceringslink",
