@@ -4,7 +4,7 @@ Demo Mode runs a disposable Tilecast installation with realistic sample data. Us
 
 Demo Mode runs the real server, the real Studio bundle, the real PostgreSQL schema, the real domain services, and the real API. Only two things are simulated: the installation data and the players.
 
-Demo Mode is not a mock API, a second backend, or a way to evaluate production security. Do not use it for an installation that holds real data.
+Do not use Demo Mode to evaluate production security or for an installation that holds real data.
 
 ## Public browser demo
 

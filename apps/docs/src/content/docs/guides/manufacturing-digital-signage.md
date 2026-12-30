@@ -21,7 +21,7 @@ Use a [Layout](../../layouts/) to keep the location, shift and data freshness in
 
 Use a supported [Data Source and Widget](../../studio/widgets-and-data/) or a dedicated read-only Website App. Check where the data is fetched and how often it updates. A connection failure can leave a cached number on the screen, so include a timestamp or other visible freshness indication in the source view.
 
-Tilecast does not replace machine controls, alarms or safety interlocks. Do not use a signage screen as the only warning of an equipment fault or an unsafe condition.
+Do not use a signage screen as the only warning of an equipment fault or an unsafe condition.
 
 ## Choose and test the hardware
 

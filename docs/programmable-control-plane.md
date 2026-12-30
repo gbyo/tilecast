@@ -32,7 +32,7 @@ hand-designed hand-designed
 CLI         MCP
 ```
 
-The product rule is simple. If Tilecast Studio can do it, the supported API
+If Tilecast Studio can do it, the supported API
 must expose it, the CLI must represent it well, and ordinary operator
 workflows must reach authorized agents through MCP.
 
@@ -469,7 +469,7 @@ after it:
     runtime, with `--input`/`--file` bodies, sensitive+ confirmations,
     and JSON output. No plugin identifier appears in CLI source; a new
     conforming plugin with an API and `automation.yaml` works without a
-    CLI change. Phase 15 expands core resource groups deliberately:
+    CLI change. Phase 15 expands core resource groups:
     fleet management and pairing, playlists, schedules, personal access
     tokens, and activity reads are shipped; fleet bulk operations, media
     uploads, layouts, campaigns, user management, and proof-of-play

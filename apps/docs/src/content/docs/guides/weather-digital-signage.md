@@ -19,7 +19,7 @@ Use a general fallback presentation that does not depend on the weather provider
 
 ## Check data freshness
 
-Check the source refresh status and compare the display against the provider's current values. A cached forecast can become stale. Verify how the Widget appears when the provider is unavailable, and do not treat it as an official severe-weather warning channel.
+Check the source refresh status and compare the display against the provider's current values. A cached forecast can become stale. Verify how the Widget appears when the provider is unavailable.
 
 Tilecast weather signage does not replace weather radios, emergency notification systems or an organization's approved severe-weather procedures.
 

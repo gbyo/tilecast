@@ -76,7 +76,7 @@ A child session (`content`, `layout_placement`, or `playlist_item`) counts as a 
 
 The server applies the rule at ingest. When a `content.completed` event closes a session in under 1000 ms, with result `completed` and terminal reason `expected_item_boundary` or `completed_duration`, the server deletes the derived `playback_sessions` row and does not synthesize a session for a completion that has no start. The raw events stay in `player_activity_events` until their retention expires, so the condition remains visible in Screen Events.
 
-The rule is narrow on purpose:
+The rule is narrow:
 
 - A failed session is never a micro play. A renderer that fails 60 ms after mount is the evidence an operator needs.
 - A session that ended for any other reason, such as a schedule transition, a Takeover, a restart, or an unknown reason, is kept. Those reasons are evidence of why playback changed.
@@ -150,7 +150,7 @@ The measurements above answer "is this screen playing". These answer "why is it 
 
 **Network path.** Round-trip time alone cannot tell a weak radio from a slow resolver from a failing server. Gauges: link type (ethernet, wifi, cellular, other, unknown), Wi-Fi signal in dBm and link speed in Mbit/s, gateway reachability, a captive-portal verdict, and the category of the last disconnect. Counters: total requests, failures, 4xx and 5xx separately, retries, socket reconnects, interface changes, time-to-first-byte at p95, and average throughput.
 
-Deliberately absent: SSID, hostname, IP address, and URL. The columns cannot hold them — every state field is an allowlist and the resolution fields accept only `<digits>x<digits>` — so a player sending one has it dropped rather than stored. A disconnect or shutdown _reason_ is likewise a category and never the error text, which stays in the player's own log.
+Not collected: SSID, hostname, IP address, and URL. The columns cannot hold them — every state field is an allowlist and the resolution fields accept only `<digits>x<digits>` — so a player sending one has it dropped rather than stored. A disconnect or shutdown _reason_ is likewise a category and never the error text, which stays in the player's own log.
 
 **Display and power.** A dark panel in front of a healthy player is the case where every other measurement reads normal. Gauges: display connected, negotiated resolution and refresh rate, display power state, last shutdown reason, power source, battery percent. Counters: unexpected reboots, display sleeps and wakes. The negotiated resolution is not the window size the renderer was given; the two disagreeing is itself the signal.
 
@@ -229,7 +229,7 @@ Studio displays null metrics as "no data", separately from measured zeroes.
 | Metric         | Exact definition                                                                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Measured fleet | Screens where `enabled` and `deleted_at IS NULL` and `archived_at IS NULL` and at least one `device_credentials` row has `revoked_at IS NULL`.                                                                                             |
-| Online         | Measured screens whose `last_heartbeat_at` is within the heartbeat grace period (15 minutes, `devices.OfflineThreshold`). Reachability only. Deliberately overlaps the four states below.                                                  |
+| Online         | Measured screens whose `last_heartbeat_at` is within the heartbeat grace period (15 minutes, `devices.OfflineThreshold`). Reachability only. Overlaps the four states below.                                                               |
 | Healthy        | Reporting, has posted a player status, not in safe mode, no `last_playback_error`, `foreground_state` empty or `foreground`, cache use below 90% of its limit, no `last_sync_error`, playback expected, and `playback_state` is `playing`. |
 | Impaired       | Reporting and has a status, but one of: safe mode, an active playback error, not in the foreground, storage pressure, a synchronization error, or playback expected but `playback_state` is not `playing`.                                 |
 | Offline        | `last_heartbeat_at` is non-null and older than the grace period.                                                                                                                                                                           |
@@ -340,7 +340,7 @@ does not prove that the screen is operating correctly.
 
 **Probable cause is frequently unknown, and says so.** The server knows reporting stopped; it does not know whether that was the network, the power, or the device. Incidents show "Unknown cause" rather than a plausible guess.
 
-**Telemetry samples are dropped, not buffered.** A player that cannot reach the server loses that minute of telemetry detail. Proof of play and activity events _are_ buffered and retried; telemetry deliberately is not, because buffering it would trade a minute of detail for unbounded memory on a player offline for hours.
+**Telemetry samples are dropped, not buffered.** A player that cannot reach the server loses that minute of telemetry detail. Proof of play and activity events _are_ buffered and retried; telemetry is not, because buffering it would trade a minute of detail for unbounded memory on a player offline for hours.
 
 **Counts are bounded for display.** Incident lists, timelines, breakdowns and rollup reads have row limits. Where a limit truncates, the report shows the top of the ordering rather than a complete set.
 
@@ -384,7 +384,7 @@ Defaults and deployment hard limits:
 
 Visitor sessions use the proof-of-play retention setting.
 
-Two telemetry datasets deliberately do **not** appear in that table, because neither grows: the snapshot is one row per screen updated in place, and raw high-frequency samples are never stored at all. Rollups are the only telemetry that accumulates, which is why they are the only telemetry with a retention bound.
+Two telemetry datasets do **not** appear in that table, because neither grows: the snapshot is one row per screen updated in place, and raw high-frequency samples are never stored at all. Rollups are the only telemetry that accumulates, which is why they are the only telemetry with a retention bound.
 
 Cleanup runs periodically and after Activity ingestion, changing at most 500 rows per dataset per invocation in short statements. It never deletes open playback sessions or open screen-state intervals, restores the default singleton safely if it is missing, and logs only safe row counts and errors. Derived sessions retain the evidence needed for reporting after their source raw events age out.
 

@@ -11,7 +11,7 @@ BrightSign's [Author documentation](https://docs.brightsign.biz/author) describe
 
 Tilecast Server is a central self-hosted application with native Players and no required per-screen software fee. You provide the host, storage and network.
 
-BrightSign has local publishing and device management options. Do not assume every BrightSign deployment requires a paid cloud subscription.
+BrightSign also has local publishing and device management options.
 
 ## Feature-by-feature comparison
 
@@ -46,7 +46,7 @@ Keep BrightSign for displays that rely on its operating system, physical trigger
 
 A BrightSign Player is a dedicated appliance. Its supported outputs, decoding formats and features depend on its model. Tilecast Edge runs on compatible dedicated Linux computers, with a qualified Debian 13 Intel i915 DRM/KMS HDMI reference configuration.
 
-Tilecast does not document native Player support for BrightSignOS. Do not install a Linux Edge archive on a BrightSign device merely because both systems use Linux components.
+Tilecast does not document native Player support for BrightSignOS. Do not install a Linux Edge archive on a BrightSign device.
 
 If your installation relies on specialized hardware interfaces, interactive triggers or exact video-wall behavior, compare the documented requirements and test them on the intended device.
 

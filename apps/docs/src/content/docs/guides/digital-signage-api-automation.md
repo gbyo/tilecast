@@ -13,7 +13,7 @@ Use the API to update the presentation or data source that owns the information.
 | Run supported Studio management tasks from a terminal | [Tilecast CLI](../../integrations/cli/)                      |
 | Connect a custom application                          | [HTTP API reference](../../reference/api/)                   |
 
-Use the documented token type and permissions for the selected interface. Do not assume that one integration token grants access to every API endpoint.
+Use the documented token type and permissions for the selected interface.
 
 ## Prepare a safe update
 

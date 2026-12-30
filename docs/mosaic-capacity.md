@@ -99,7 +99,7 @@ to 7 days.
 - `config.max_daily_reports` is a global cap on accepted reports for each UTC day. The default is 20,000. After the cap, the collector answers `503 capacity_reached` with a `Retry-After` past the next UTC midnight plus a random spread of up to 6 hours.
 - When D1 fails, for example at a daily limit, the collector answers `503` with the same spread. Servers honor `Retry-After` and add jitter, so a quota reset does not cause a retry storm.
 - The kill switch (`config.ingestion_enabled`) stops ingestion at once and tells Servers to wait one day.
-- The collector never enables billing or upgrades the account. No public service can guarantee availability or immunity to quota exhaustion.
+- The collector never enables billing or upgrades the account.
 
 ## Assumptions to check after deployment
 

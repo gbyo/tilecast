@@ -35,7 +35,7 @@ Keeping rendering shared is important to Tilecast's platform model. A Widget can
 
 tvOS is different because Apple lists web views as [unsupported on tvOS](https://developer.apple.com/design/human-interface-guidelines/web-views). Apple's current tvOS development model uses native interfaces built with SwiftUI or UIKit.
 
-As a result, the existing Tilecast renderer can't simply be packaged as a tvOS app.
+As a result, the existing Tilecast renderer can't be packaged as a tvOS app.
 
 ### What about TVML or JavaScriptCore?
 
@@ -59,7 +59,7 @@ Content storage works differently from the existing Players. tvOS is designed ar
 
 ## Features that would need different implementations
 
-The main work is not pairing an Apple TV with Tilecast. It is deciding how Tilecast content should be rendered once it gets there.
+The main work is deciding how Tilecast content should be rendered on tvOS.
 
 | Feature          | tvOS considerations                                                                                                                                                             |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

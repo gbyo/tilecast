@@ -179,7 +179,7 @@ the presentation that the operator assigned.
 
 The contract version is a property of this document, not a field on the wire. Version 1 events remain acceptable when they use the enumerated legacy fields: unrelated unknown fields are rejected by strict JSON decoding, absent `sessionType` and `terminalReason` are derived from the event name and identifiers, and every version 1 name in the table above resolves to its version 2 equivalent before derivation.
 
-Two consequences follow, and both are deliberate:
+Two consequences follow:
 
 - A version 1 event's derived `terminalReason` is often `unknown`, so its session is not counted as an interruption. Under-reporting an interruption is safer than inventing one.
 - The reported `eventType` is stored verbatim. The Screen Events report shows exactly what the Player said. Only derivation uses the canonical name.

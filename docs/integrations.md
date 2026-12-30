@@ -57,7 +57,7 @@ between a token that stops on its own and one that keeps working until somebody
 remembers it exists.
 
 The token list says **Active**, **Expired**, or **Revoked**, and shows the expiry
-date. Expired and revoked are different answers on purpose: one is a date that
+date. Expired and revoked are different answers: one is a date that
 passed, the other is a decision somebody made. Both answer `401 invalid_token` to
 the caller, which learns nothing about which it was.
 

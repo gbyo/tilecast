@@ -17,7 +17,7 @@ Use dated offers and a separate ordinary showroom presentation. Check the offer'
 
 Show the service desk location, check-in instructions and general notices. Do not display customer names, vehicle registration numbers or private work orders unless an appropriate public-facing workflow has been approved.
 
-If an existing queue system supplies a public view, test it as [Website content](../../website-content/) on the actual Player. Tilecast is not a service booking or vehicle tracking system.
+If an existing queue system supplies a public view, test it as [Website content](../../website-content/) on the actual Player.
 
 ## Assign responsibility for changes
 

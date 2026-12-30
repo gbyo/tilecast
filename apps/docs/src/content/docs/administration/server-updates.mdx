@@ -91,7 +91,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Stable and Beta builds report their version and channel there too. Development builds report a `-dev` version and the `development` channel in **Settings** → **Operations**, so they are never mistaken for a release. To build and run the server from a source checkout instead, add the development Compose override:
+Stable and Beta builds report their version and channel there too. Development builds report a `-dev` version and the `development` channel in **Settings** → **Operations**. To build and run the server from a source checkout instead, add the development Compose override:
 
 ```sh title="Repository root · Run from source"
 docker compose --env-file deploy/docker/.env -f deploy/docker/compose.yml -f deploy/docker/compose.dev.yml up -d --build

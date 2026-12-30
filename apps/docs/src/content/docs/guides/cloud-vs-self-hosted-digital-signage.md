@@ -3,7 +3,7 @@ title: "Cloud vs self-hosted digital signage"
 description: "Compare hosted signage services and self-hosted servers by network dependencies, administration, access, updates and costs."
 ---
 
-A cloud signage service runs the management server for you. A self-hosted installation puts that server on infrastructure you control. Neither model guarantees that every presentation works without Internet access; that depends on the Player and the kind of content you publish.
+A cloud signage service runs the management server for you. A self-hosted installation puts that server on infrastructure you control. In either model, playback without Internet access depends on the Player and the kind of content you publish.
 
 ## Compare operational responsibilities
 
@@ -14,7 +14,7 @@ A cloud signage service runs the management server for you. A self-hosted instal
 | How are fees charged?                | Check the plan and Player terms                | Check licenses, hosting and operating costs |
 | Who handles backups?                 | Check service retention and export options     | Your administrator                          |
 
-A self-hosted server can run in a rented virtual machine as well as on premises. The important distinction is who operates it, not whether it sits in your building.
+You can run a self-hosted server on premises or in a rented virtual machine that you operate.
 
 ## Understand offline playback
 

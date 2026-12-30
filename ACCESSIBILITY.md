@@ -8,7 +8,7 @@ This document describes the accessibility outcomes Tilecast works toward, what w
 
 ## Priorities
 
-Tilecast targets **WCAG 2.2 Level AA** for applicable user-facing software and documentation. Independent evaluation and full conformance have not been established.
+Tilecast targets **WCAG 2.2 Level AA** for applicable user-facing software and documentation.
 
 We prioritize:
 
@@ -21,7 +21,7 @@ We prioritize:
 - **Localization.** User-facing text belongs in Tilecast's localization system. English, Spanish, and Russian are currently shipped, and language metadata and translated labels should remain usable by assistive technology.
 - **Consistent interaction patterns.** Prefer established Tilecast design-system components and platform-native controls over custom interaction models when they provide the required behavior.
 
-Accessibility is part of product quality. It is not something that should be deferred until after a feature is otherwise considered complete.
+Accessibility is part of product quality. Do not defer it until a feature is otherwise complete.
 
 ## Contributor expectations
 
@@ -75,7 +75,7 @@ make check
 
 For relevant Studio changes, also run the appropriate browser or visual tests described in [`docs/testing.md`](docs/testing.md).
 
-Tilecast does **not currently have a dedicated automated accessibility scanner as a required CI gate**. Contributors should not treat a passing CI run or visual comparison as accessibility certification.
+Tilecast does **not currently have a dedicated automated accessibility scanner as a required CI gate**.
 
 ### Documentation and content
 
@@ -203,18 +203,14 @@ Player playback is primarily presentation output rather than a conventional inte
 
 ## Known limitations
 
-Tilecast's accessibility work is ongoing.
-
 Current limitations in our accessibility assurance include:
 
-- Tilecast has not undergone a complete independent WCAG 2.2 accessibility audit, so this document does not make a conformance claim.
+- Tilecast has not had a complete independent WCAG 2.2 accessibility audit.
 - Required CI does not currently include a dedicated automated accessibility scanner.
 - Chromium is the primary browser used for automated Studio end-to-end and visual testing; Firefox and Safari are not part of the same continuous browser test matrix.
 - The project does not currently maintain complete VoiceOver, NVDA, JAWS, or TalkBack test matrices.
 - Player setup and maintenance experiences have not been formally evaluated across every supported device and assistive-technology combination.
 - Content displayed by Tilecast can include uploaded media, websites, custom Widgets, plugins, and material created by an administrator. Tilecast cannot guarantee the accessibility of third-party or user-authored content.
-
-These limitations should not be interpreted as acceptable reasons to leave a known barrier unfixed.
 
 If you encounter a specific barrier, please report it even if the affected combination is not listed as formally tested.
 

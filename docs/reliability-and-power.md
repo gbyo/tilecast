@@ -62,7 +62,7 @@ were detected. Provider calls are fixed, shell-free, and time-bounded. Linux
 reports a command as sent separately from a display state confirmed by a later
 heartbeat; unsupported hardware is not an outage.
 
-Sleep strategy is capability ordered: authorized device policy, optional Accessibility global lock, then black screen. Wake is best effort through supported activity/alarm behavior. Studio’s per-screen wizard stores administrator-confirmed device sleep, TV standby, device wake, TV wake, input selection, and Tilecast startup separately. Results are device-specific, not universal compatibility claims.
+Sleep strategy is capability ordered: authorized device policy, optional Accessibility global lock, then black screen. Wake is best effort through supported activity/alarm behavior. Studio’s per-screen wizard stores administrator-confirmed device sleep, TV standby, device wake, TV wake, input selection, and Tilecast startup separately. Each result applies only to that device.
 
 ## Accessibility Control Assist
 
@@ -84,7 +84,7 @@ Progress is recognised from real signals: video position advancing, an item tran
 
 ### Content-aware expectations
 
-Silence means different things depending on what is on screen, so each kind of content is judged on its own terms. Getting this wrong in either direction is costly: too strict calls a valid still image frozen, too loose lets a genuinely frozen video pass.
+Silence means different things depending on what is on screen, so each kind of content is judged on its own terms. A rule that is too strict reports a valid still image as frozen. A rule that is too loose misses a frozen video.
 
 | Content           | Progress is                                              | Silence is                                        | Tolerance                                                                   |
 | ----------------- | -------------------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------- |

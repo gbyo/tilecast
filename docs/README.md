@@ -4,7 +4,7 @@ Engineering contracts, technical references, and qualification records. See the 
 
 ## How to use these files
 
-- **Current contract:** Use the source code plus the matching architecture/protocol document. A normative contract defines boundaries and invariants, not proof of device qualification.
+- **Current contract:** Use the source code plus the matching architecture/protocol document. A normative contract defines boundaries and invariants.
 - **Implementation/qualification record:** Read the recorded date, branch, release, target hardware, and test coverage. An older passing result never qualifies current `main` or a different device.
 - **Historical plan or spike:** Keep it for decisions and traceability, but do not implement its proposed work or copy its former UI/components without checking the current contract.
 - **Documentation conflict:** Check source and tests, reconcile the owning specification, and update both engineering and [public docs](../apps/docs/src/content/docs/) where users are affected. Preserve security and migration history.

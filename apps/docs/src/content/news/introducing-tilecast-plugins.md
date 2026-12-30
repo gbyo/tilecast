@@ -16,6 +16,6 @@ A plugin can add a page in Studio, run a task on the Server, or draw something o
 
 Brand Bug and Noise Meter are retired. Tilecast keeps their saved data until you remove it. Players ignore older references to either plugin.
 
-Version 1 of the plugin API is now frozen, so plugins written against it keep working while we learn what the next version needs.
+Version 1 of the plugin API is now frozen, so plugins written against it keep working.
 
 [Read about plugins](/operations/plugins/) · [Building plugins](/developers/plugins/)

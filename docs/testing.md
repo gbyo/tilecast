@@ -54,7 +54,7 @@ The Demo Mode browser job builds and starts the production server image. It also
 
 ## Verification entrypoints
 
-These commands are entrypoints, not evidence that a platform was tested. Use the root Makefile and platform READMEs for prerequisites and full scopes.
+Use the root Makefile and platform READMEs for prerequisites and full scopes.
 
 ```sh
 make doctor AREA=dashboard # or server|edge|windows|android|media|docs

@@ -9,7 +9,7 @@ A Tilecast plugin is one directory below `plugins/`. Tilecast discovers its serv
 
 Plugins ship with Tilecast. Bundled plugins never download or run third-party code.
 
-A plugin extends Tilecast. It isn't the same thing as a Widget, which is content you place in a playlist or Layout. A plugin can add server behavior, Studio pages, Player behavior, or any mix of the three, and drawing on screen is just one thing Player behavior can do.
+A plugin extends Tilecast. It isn't the same thing as a Widget, which is content you place in a playlist or Layout. A plugin can add server behavior, Studio pages, Player behavior, or any mix of the three. Player behavior doesn't have to draw on screen.
 
 Two plugin API versions are supported side by side. **Plugin API v2** keeps the server, Studio, and Player parts independent, and Player behavior asks for the services it needs. **Plugin Manifest API 3** adds settings and instances that Tilecast stores, with generated routes and Studio pages. Every bundled plugin uses Plugin Manifest API 3. Plugin API v1 is retired.
 

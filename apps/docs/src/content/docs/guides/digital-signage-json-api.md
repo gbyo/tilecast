@@ -23,4 +23,4 @@ Change a test record, wait for the source to refresh and confirm that the physic
 
 If your source system must push values instead of exposing a feed, consider the documented [Manual Table integration](../../integrations/manual-table/). It replaces a complete set of rows rather than appending partial changes.
 
-Keep critical alarms and operational controls in their original systems. A cached signage value is not evidence that the source is still current.
+Keep critical alarms and operational controls in their original systems. A cached signage value can be out of date.

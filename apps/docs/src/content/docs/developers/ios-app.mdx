@@ -23,9 +23,9 @@ Use Studio's shared `useConfirm` hook for confirmations. It queues overlapping r
 
 Once you sign in, the app replaces Studio's sidebar with native navigation: tabs on iPhone, and a sidebar on iPad. Studio still draws everything else, including its top bar with breadcrumbs, search, notifications, and your account menu.
 
-Studio decides what the app shows. Each navigation destination is metadata on its Studio route: an ID, a translated label, a group, an icon token, an order, and whether it prefers a tab on iPhone. Studio sends the app that list, already translated, and the app just draws it. Swift never has a list of Tilecast pages.
+Studio decides what the app shows. Each navigation destination is metadata on its Studio route: an ID, a translated label, a group, an icon token, an order, and whether it prefers a tab on iPhone. Studio sends the app that list, already translated, and the app draws it. Swift never has a list of Tilecast pages.
 
-To add a destination, give your Studio route a `navigation` entry in its route handle. That's all. Don't touch `apps/ios`. After the server updates:
+To add a destination, give your Studio route a `navigation` entry in its route handle. Don't touch `apps/ios`. After the server updates:
 
 - On iPad, it appears in its sidebar group.
 - On iPhone, it appears under **More**, or as a tab if you mark it `primary`.

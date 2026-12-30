@@ -584,8 +584,7 @@ Telemetry and Activity events use a bounded outbox in SQLite (at most 500 rows, 
 ## 18. Release and qualification
 
 This architecture defines Edge ownership, trust boundaries, persistence,
-playback, migration, and update guarantees. It does not by itself qualify a
-release or hardware class.
+playback, migration, and update guarantees.
 
 ### 18.1 Current readiness evidence
 

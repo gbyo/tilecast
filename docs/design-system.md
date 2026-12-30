@@ -6,8 +6,7 @@ decoration, while using different rendering systems.
 
 This specification is for contributors designing or implementing Tilecast
 interfaces. It records what is available today and the rules new work must
-follow. It is not a component gallery, a marketing style guide, or permission
-to present planned features as complete.
+follow. Do not present planned features as complete.
 
 ## System boundaries
 

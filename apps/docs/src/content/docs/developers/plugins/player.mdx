@@ -3,7 +3,7 @@ title: Add Player behavior
 description: Send plugin state to screens and react to it in the shared Player runtime, with or without drawing anything.
 ---
 
-A plugin's Player behavior has two halves: the server projects **Player state** for each screen, and the plugin's Player code reacts to that state. Drawing on screen is optional. A plugin that plays background audio, watches what's on screen, or drives hardware is just as much a Player plugin as one that shows a ticker.
+A plugin's Player behavior has two halves: the server projects **Player state** for each screen, and the plugin's Player code reacts to that state. Drawing on screen is optional. A Player plugin can also play background audio, watch what's on screen, or drive hardware.
 
 The shared Player Runtime runs the same `runtime/index.ts` on Tilecast Edge, Windows, Android, and the Browser Player. Each Player reports what it supports, so your plugin never checks which platform it's on. See the [Player Runtime contract](https://github.com/gbyo/tilecast/blob/main/docs/player-runtime.md) for the host boundary.
 
