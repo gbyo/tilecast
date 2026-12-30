@@ -38,6 +38,9 @@ const MAX_ENVELOPE_BYTES: usize = 4096;
 const MAX_PLAINTEXT_BYTES: usize = 1024;
 const CODE_BYTES: usize = 16;
 const ENCAPSULATED_KEY_BYTES: usize = 1120;
+/// Proves to the relay which Player owns the slot. The setup code cannot,
+/// because it is on the screen.
+const OWNER_HEADER: &str = "tilecast-setup-owner";
 const TAG_BYTES: usize = 16;
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -63,6 +66,7 @@ pub struct SetupKey {
     private: <XWing as Kem>::PrivateKey,
     public: Vec<u8>,
     code: String,
+    owner: String,
 }
 
 impl std::fmt::Debug for SetupKey {
@@ -76,20 +80,28 @@ impl SetupKey {
         let rng = SystemRandom::new();
         let (private, public) = XWing::gen_keypair();
         let public = public.to_bytes().to_vec();
-        let mut code = [0u8; CODE_BYTES];
-        rng.fill(&mut code).map_err(|_| PhoneSetupError::Key)?;
-        Ok(Self { private, public, code: URL_SAFE_NO_PAD.encode(code) })
+        let random = || {
+            let mut bytes = [0u8; CODE_BYTES];
+            rng.fill(&mut bytes).map_err(|_| PhoneSetupError::Key)?;
+            Ok(URL_SAFE_NO_PAD.encode(bytes))
+        };
+        Ok(Self { private, public, code: random()?, owner: random()? })
     }
 
     pub fn code(&self) -> &str {
         &self.code
     }
 
+    /// The token that keeps the relay slot for this Player. Never show it.
+    pub fn owner(&self) -> &str {
+        &self.owner
+    }
+
     /// Code entry uses a different recipient key in the same rendezvous
     /// slot. Never publish the QR recipient key to the relay.
     pub fn code_entry_key(&self) -> Self {
         let (private, public) = XWing::gen_keypair();
-        Self { private, public: public.to_bytes().to_vec(), code: self.code.clone() }
+        Self { private, public: public.to_bytes().to_vec(), code: self.code.clone(), owner: self.owner.clone() }
     }
 
     /// A human-readable commitment to the code-entry key and slot (40 bits).
@@ -126,6 +138,7 @@ impl SetupKey {
         let response = client
             .post(format!("{}/v2/rendezvous", relay.origin))
             .header("Authorization", format!("Rendezvous {}", self.code))
+            .header(OWNER_HEADER, &self.owner)
             .json(&body)
             .send()
             .await
@@ -251,7 +264,7 @@ pub enum RelayOutcome {
     Envelope(Envelope),
     /// The setup code expired (close code 4408).
     Expired,
-    /// A newer connection took this setup code (close code 4409).
+    /// Another connection has this setup code (close code 4409 or status 409).
     Replaced,
     /// The relay refused the setup code: it expired or was already used.
     Closed,
@@ -260,16 +273,17 @@ pub enum RelayOutcome {
 /// Waits on the relay for one envelope. Cancel the future to stop waiting.
 pub async fn wait_for_envelope(
     relay: &RelayAddress,
-    code: &str,
+    key: &SetupKey,
     user_agent: &str,
 ) -> Result<RelayOutcome, PhoneSetupError> {
-    wait_with_ping_interval(relay, code, user_agent, PING_INTERVAL).await
+    wait_with_ping_interval(relay, key.code(), key.owner(), user_agent, PING_INTERVAL).await
 }
 
 #[doc(hidden)]
 pub async fn wait_with_ping_interval(
     relay: &RelayAddress,
     code: &str,
+    owner: &str,
     user_agent: &str,
     ping_interval: Duration,
 ) -> Result<RelayOutcome, PhoneSetupError> {
@@ -278,6 +292,7 @@ pub async fn wait_with_ping_interval(
     let mut request = relay.socket_url()?.into_client_request().map_err(|_| PhoneSetupError::RelayUrl)?;
     let headers = request.headers_mut();
     headers.insert("authorization", format!("Rendezvous {code}").parse().map_err(|_| PhoneSetupError::Key)?);
+    headers.insert(OWNER_HEADER, owner.parse().map_err(|_| PhoneSetupError::Key)?);
     headers.insert("user-agent", user_agent.parse().map_err(|_| PhoneSetupError::RelayUrl)?);
     let tls = Connector::Rustls(Arc::new(tls_config(&[]).map_err(|_| PhoneSetupError::RelayUrl)?));
     let config =
@@ -292,6 +307,7 @@ pub async fn wait_with_ping_interval(
         Ok((stream, _)) => stream,
         Err(Error::Http(response)) => {
             return match response.status().as_u16() {
+                409 => Ok(RelayOutcome::Replaced),
                 410 => Ok(RelayOutcome::Closed),
                 429 => Err(PhoneSetupError::RateLimited),
                 _ => Err(PhoneSetupError::Network),
@@ -362,7 +378,7 @@ mod tests {
         let public = decode(&fixture["player"]["publicKey"]);
         let code = fixture["player"]["setupCode"].as_str().expect("code");
         let envelope = Envelope::parse(&fixture["envelope"].to_string()).expect("envelope");
-        let key = SetupKey { private, public, code: code.into() };
+        let key = SetupKey { private, public, code: code.into(), owner: String::new() };
         assert_eq!(key.short_code(), "VCPGYHV2");
         let secondary = key.code_entry_key();
         assert_eq!(key.code(), secondary.code());
@@ -436,6 +452,15 @@ mod tests {
         let (code, public) = fragment.split_once("&k=").expect("key");
         assert_eq!(code.len(), 22);
         assert_eq!(public.len(), 1622);
+    }
+
+    #[test]
+    fn the_owner_token_is_never_in_the_qr_code() {
+        let key = SetupKey::generate().expect("key");
+        assert_eq!(key.owner().len(), 22);
+        assert_ne!(key.owner(), key.code());
+        assert!(!key.qr_url(&RelayAddress::default()).contains(key.owner()));
+        assert_eq!(key.code_entry_key().owner(), key.owner());
     }
 
     #[test]

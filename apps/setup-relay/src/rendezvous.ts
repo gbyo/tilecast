@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { CloseCode, SLOT_LIFETIME_MS } from "./protocol";
+import { CloseCode, ownerToken, sha256, SLOT_LIFETIME_MS } from "./protocol";
 
 const ENVELOPE_SENT = "envelope-sent";
 
@@ -21,8 +21,12 @@ export class Rendezvous extends DurableObject<Env> {
   private acknowledged: (() => void) | undefined;
 
   // Only the Worker calls this, with a WebSocket upgrade from the Player.
-  async fetch(): Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
+    const owner = await ownerHash(ownerToken(request.headers));
     if (await this.isClosed()) return new Response(null, { status: 410 });
+    if (!(await this.isOwner(owner)))
+      return new Response(null, { status: 409 });
+    if (owner !== null) await this.ctx.storage.put("owner", owner);
 
     for (const previous of this.ctx.getWebSockets()) {
       previous.close(CloseCode.replaced, "Replaced by a newer connection.");
@@ -66,12 +70,16 @@ export class Rendezvous extends DurableObject<Env> {
   // Rotation abandons the recipient keys. Retain the same terminal marker
   // as delivery, including when no Player has connected yet, so a page that
   // already resolved the code cannot reopen or fill the abandoned slot.
-  async revoke(): Promise<void> {
-    if (await this.isClosed()) return;
+  // Returns false, and changes nothing, for anyone but the owner.
+  async revoke(token: string | null): Promise<boolean> {
+    const owner = await ownerHash(token);
+    if (!(await this.isOwner(owner))) return false;
+    if (await this.isClosed()) return true;
     await this.markClosed();
     for (const socket of this.ctx.getWebSockets()) {
       socket.close(CloseCode.expired, "Revoked.");
     }
+    return true;
   }
 
   async alarm(): Promise<void> {
@@ -101,6 +109,13 @@ export class Rendezvous extends DurableObject<Env> {
     this.acknowledged?.();
   }
 
+  // The first Player that sends a token owns the slot. A slot without an owner
+  // belongs to a Player from before the token, so any connection may use it.
+  private async isOwner(owner: string | null): Promise<boolean> {
+    const current = await this.ctx.storage.get<string>("owner");
+    return current === undefined || current === owner;
+  }
+
   private send(socket: WebSocket, envelope: string): void {
     // The attachment survives hibernation.
     socket.serializeAttachment(ENVELOPE_SENT);
@@ -126,4 +141,8 @@ export class Rendezvous extends DurableObject<Env> {
     await this.ctx.storage.delete("envelope");
     await this.ctx.storage.put("delivered", true);
   }
+}
+
+async function ownerHash(token: string | null): Promise<string | null> {
+  return token === null ? null : sha256(token);
 }

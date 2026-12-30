@@ -211,8 +211,15 @@ The Player sends `GET /v2/rendezvous` with a WebSocket upgrade.
   Object for a ping frame, and Cloudflare does not bill ping frames.
 - The Player must not send data messages. The relay closes the socket with code
   `1003` when it gets a data message.
-- A new connection for the same setup code replaces the old connection. The
-  relay closes the old connection with code `4409`.
+- The Player makes a random token of 16 bytes for each setup code. It sends the
+  token as base64url in the `Tilecast-Setup-Owner` header of each connection,
+  registration, and revocation. The Player never shows the token.
+- The first connection with a token owns the slot. The relay keeps only the
+  SHA-256 hash of the token. It refuses a later connection or revocation without
+  the same token, with status `409` and code `rendezvous_owned`.
+- A new connection from the owner replaces the old connection. The relay closes
+  the old connection with code `4409`. A Player from before the token does not
+  own its slot, so any new connection for the same setup code replaces it.
 - The relay closes the socket with code `4408` when the setup code expires
   or the Player revokes it.
 
@@ -236,7 +243,8 @@ When a Player is connected, the relay waits a maximum of 5 seconds for the
 close frame from the Player. Without this frame, the answer is
 `"delivered":false`.
 
-A Player connection also gets `410`, `401`, or `429` with the same codes.
+A Player connection also gets `410`, `401`, or `429` with the same codes. It
+gets `409` with code `rendezvous_owned` when another Player owns the slot.
 
 ### Slot lifetime
 
@@ -254,8 +262,8 @@ the slot with the SHA-256 hash of the setup code.
 ## Player requirements
 
 - Show the setup QR code only when the Player has no server.
-- Make a new key pair and a new setup code for each setup session, after code
-  `4408`, and after each envelope.
+- Make a new key pair, setup code, and owner token for each setup session, after
+  code `4408` or `4409`, after status `409` or `410`, and after each envelope.
 - Stop the setup session 30 minutes after it starts if no envelope arrives.
   Close the relay connection. Replace the QR code with a prompt to press the
   remote select button. Start a new setup session when the person presses the
@@ -339,13 +347,13 @@ The current confirmation token is consumed exactly once by Core.
 
 ## Security
 
-| Threat                                   | Result                                                                                                                                                                                                                  |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A person reads the QR code on the screen | The person can deliver a different address. The Player shows the server organization before pairing. Approval needs a Studio sign-in on that server.                                                                    |
-| The relay or its operator is hostile     | The relay cannot open the envelope. It can drop or delay delivery. It cannot forge a QR delivery without the QR public key; it can forge a code-entry delivery, which requires local confirmation of the exact address. |
-| A person repeats an old envelope         | The slot accepts one envelope. The additional data binds the envelope to one setup code. The Player makes a new key for each QR code.                                                                                   |
-| A person guesses a setup code            | The QR rendezvous ID has 128 random bits. The typed code has a 40-bit space, rate limits, and local confirmation.                                                                                                       |
-| A person sends too many requests         | The relay limits connections/registrations to 60, deliveries to 20, and lookups to 10 each minute for each client address. An envelope is at most 4096 bytes.                                                           |
+| Threat                                   | Result                                                                                                                                                                                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person reads the QR code on the screen | The person can deliver a different address. The Player shows the server organization before pairing. Approval needs a Studio sign-in on that server. The person cannot take the slot from a connected Player or revoke it, because the owner token is not in the QR code. |
+| The relay or its operator is hostile     | The relay cannot open the envelope. It can drop or delay delivery. It cannot forge a QR delivery without the QR public key; it can forge a code-entry delivery, which requires local confirmation of the exact address.                                                   |
+| A person repeats an old envelope         | The slot accepts one envelope. The additional data binds the envelope to one setup code. The Player makes a new key for each QR code.                                                                                                                                     |
+| A person guesses a setup code            | The QR rendezvous ID has 128 random bits. The typed code has a 40-bit space, rate limits, and local confirmation.                                                                                                                                                         |
+| A person sends too many requests         | The relay limits connections/registrations to 60, deliveries to 20, and lookups to 10 each minute for each client address. An envelope is at most 4096 bytes.                                                                                                             |
 
 The relay sees client IP addresses and the time of each setup. It does not see
 the server address or the installation ID.

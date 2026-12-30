@@ -40,10 +40,17 @@ interface PlayerSocket {
   closed: Promise<{ code: number; reason: string }>;
 }
 
-async function connect(id: string): Promise<PlayerSocket> {
-  const response = await exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
-    headers: { Upgrade: "websocket", Authorization: `Rendezvous ${id}` },
-  });
+function upgrade(id: string, owner?: string) {
+  const headers: Record<string, string> = {
+    Upgrade: "websocket",
+    Authorization: `Rendezvous ${id}`,
+  };
+  if (owner !== undefined) headers["Tilecast-Setup-Owner"] = owner;
+  return exports.default.fetch(`${ORIGIN}/v2/rendezvous`, { headers });
+}
+
+async function connect(id: string, owner?: string): Promise<PlayerSocket> {
+  const response = await upgrade(id, owner);
   expect(response.status).toBe(101);
   const socket = response.webSocket;
   if (socket === null) throw new Error("no WebSocket in response");
@@ -232,6 +239,42 @@ describe("rendezvous", () => {
     expect(second.messages).toHaveLength(1);
   });
 
+  it("keeps the slot for the Player that owns it", async () => {
+    const id = newId();
+    const owner = newId();
+    const player = await connect(id, owner);
+    for (const other of [undefined, newId(), "short"]) {
+      const refused = await upgrade(id, other);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toMatchObject({
+        error: { code: "rendezvous_owned" },
+      });
+    }
+
+    const response = await put(id, JSON.stringify(envelope), "198.51.100.13");
+    expect(await response.json()).toEqual({ data: { delivered: true } });
+    expect((await player.closed).code).toBe(1000);
+    expect(player.messages).toEqual([JSON.stringify(envelope)]);
+  });
+
+  it("lets the owner connect again", async () => {
+    const id = newId();
+    const owner = newId();
+    const first = await connect(id, owner);
+    const second = await connect(id, owner);
+    expect((await first.closed).code).toBe(4409);
+    await put(id, JSON.stringify(envelope), "198.51.100.13");
+    expect((await second.closed).code).toBe(1000);
+  });
+
+  it("gives a slot without an owner to the first Player with a token", async () => {
+    const id = newId();
+    const early = await connect(id);
+    await connect(id, newId());
+    expect((await early.closed).code).toBe(4409);
+    expect((await upgrade(id)).status).toBe(409);
+  });
+
   it("closes a Player that sends a data message", async () => {
     const player = await connect(newId());
     player.socket.send("ping");
@@ -276,10 +319,14 @@ async function runInSlot(
 
 describe("typeable setup codes", () => {
   const k = "A".repeat(1622);
-  function post(auth: string, body?: string) {
+  function post(auth: string, body?: string, owner?: string) {
     return exports.default.fetch(`${ORIGIN}/v2/rendezvous`, {
       method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
+      headers: {
+        Authorization: auth,
+        "Content-Type": "application/json",
+        ...(owner !== undefined && { "Tilecast-Setup-Owner": owner }),
+      },
       body,
     });
   }
@@ -339,6 +386,21 @@ describe("typeable setup codes", () => {
     expect(
       (await put(r, JSON.stringify(envelope), "198.51.100.11")).status,
     ).toBe(410);
+  });
+
+  it("lets only the owner revoke an owned slot", async () => {
+    const r = newId();
+    const owner = newId();
+    const code = await setupCode(r, k);
+    await post(`Rendezvous ${r}`, JSON.stringify({ k }), owner);
+    const player = await connect(r, owner);
+    const revoke = (as?: string) =>
+      post(`Rendezvous ${r}`, JSON.stringify({ k, revoke: true }), as);
+    expect((await revoke()).status).toBe(409);
+    expect((await revoke(newId())).status).toBe(409);
+    expect((await post(`SetupCode ${code}`)).status).toBe(200);
+    expect((await revoke(owner)).status).toBe(204);
+    expect(await player.closed).toEqual({ code: 4408, reason: "Revoked." });
   });
 
   it("refuses delivery from a page that resolved a code before rotation", async () => {
