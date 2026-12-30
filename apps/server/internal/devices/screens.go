@@ -316,6 +316,11 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 	if _, err := tx.Exec(ctx, `DELETE FROM screen_group_memberships WHERE screen_id=$1`, id); err != nil {
 		return fmt.Errorf("detach archived screen from sync groups: %w", err)
 	}
+	// As when a screen is removed from a group: the preferred AirPlay gateway
+	// must be a member.
+	if _, err := tx.Exec(ctx, `UPDATE screen_groups SET presentation_gateway_screen_id=NULL,updated_at=now() WHERE presentation_gateway_screen_id=$1`, id); err != nil {
+		return fmt.Errorf("clear archived screen AirPlay gateway: %w", err)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM screen_playlist_assignments WHERE screen_id=$1`, id); err != nil {
 		return fmt.Errorf("remove archived screen content assignment: %w", err)
 	}
