@@ -78,7 +78,7 @@ export function useComponentPreview({
   const media = useMemo(
     () =>
       widgetPreviewMedia(
-        fields as ContentDefinitionField[],
+        fields,
         widgetPreviewConfiguration(configuration, managedDataSourceId),
       ),
     [fields, configuration, managedDataSourceId],

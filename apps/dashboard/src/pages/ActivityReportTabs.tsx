@@ -30,9 +30,6 @@ import {
   listProofOfPlay,
   listScreenEvents,
   normalizeScreenEvent,
-  type AuditFilters,
-  type EventFilters,
-  type ProofFilters,
 } from "../api/domains/activity";
 import { MetricTile } from "../components/MetricTile";
 import { Button } from "../components/ui/button";
@@ -125,8 +122,7 @@ export function ProofTab({
   if (pagination.cursor) pageParams.set("cursor", pagination.cursor);
   const query = useQuery({
     queryKey: ["activity", "proof", pageParams.toString()],
-    queryFn: () =>
-      listProofOfPlay(Object.fromEntries(pageParams.entries()) as ProofFilters),
+    queryFn: () => listProofOfPlay(Object.fromEntries(pageParams.entries())),
     placeholderData: keepPreviousData,
   });
   const summaryParams = new URLSearchParams(params);
@@ -134,11 +130,7 @@ export function ProofTab({
   const summary = useQuery({
     queryKey: ["activity", "proof-summary", summaryParams.toString()],
     queryFn: () =>
-      getProofOfPlaySummary(
-        Object.fromEntries(summaryParams.entries()) as ProofFilters & {
-          dimension?: string;
-        },
-      ),
+      getProofOfPlaySummary(Object.fromEntries(summaryParams.entries())),
     placeholderData: keepPreviousData,
   });
   const screenSummaryParams = new URLSearchParams(params);
@@ -146,11 +138,7 @@ export function ProofTab({
   const screenSummary = useQuery({
     queryKey: ["activity", "proof-summary", screenSummaryParams.toString()],
     queryFn: () =>
-      getProofOfPlaySummary(
-        Object.fromEntries(screenSummaryParams.entries()) as ProofFilters & {
-          dimension?: string;
-        },
-      ),
+      getProofOfPlaySummary(Object.fromEntries(screenSummaryParams.entries())),
     placeholderData: keepPreviousData,
   });
   const metrics = useMemo(() => {
@@ -923,12 +911,12 @@ export function EventsTab({
   const query = useQuery({
     queryKey: ["activity", "events", pageParams.toString()],
     queryFn: () =>
-      listScreenEvents(
-        Object.fromEntries(pageParams.entries()) as EventFilters,
-      ).then((page) => ({
-        ...page,
-        items: page.items.map(normalizeScreenEvent),
-      })),
+      listScreenEvents(Object.fromEntries(pageParams.entries())).then(
+        (page) => ({
+          ...page,
+          items: page.items.map(normalizeScreenEvent),
+        }),
+      ),
     placeholderData: keepPreviousData,
     refetchInterval: 20_000,
   });
@@ -1131,10 +1119,7 @@ export function AuditTab({
   if (pagination.cursor) pageParams.set("cursor", pagination.cursor);
   const query = useQuery({
     queryKey: ["activity", "audit", pageParams.toString()],
-    queryFn: () =>
-      listAuditActivity(
-        Object.fromEntries(pageParams.entries()) as AuditFilters,
-      ),
+    queryFn: () => listAuditActivity(Object.fromEntries(pageParams.entries())),
     placeholderData: keepPreviousData,
   });
   if (query.isLoading) return <Loading />;
