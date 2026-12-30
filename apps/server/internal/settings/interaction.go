@@ -2,10 +2,10 @@ package settings
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 // VisitorInputKey allows visitors to use the actions of a presentation. The
@@ -20,7 +20,7 @@ var screenOnlyKeys = []string{"edge.airplay.beta_enabled", VisitorInputKey}
 func refuseScreenOnlyKeys(values map[string]any) error {
 	for _, key := range screenOnlyKeys {
 		if _, ok := values[key]; ok {
-			return fmt.Errorf("setting_not_allowed_at_scope: %s", key)
+			return invalid.Errorf("setting_not_allowed_at_scope: %s", key)
 		}
 	}
 	return nil

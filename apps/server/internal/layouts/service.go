@@ -19,6 +19,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
@@ -89,10 +90,10 @@ func defaultDocument(orientation string, width, height int) Document {
 func validateDetails(name, description, orientation string, width, height int) error {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 180 {
-		return errors.New("layout name must be between 1 and 180 characters")
+		return invalid.New("layout name must be between 1 and 180 characters")
 	}
 	if utf8.RuneCountInString(description) > 2000 {
-		return errors.New("layout description must be at most 2000 characters")
+		return invalid.New("layout description must be at most 2000 characters")
 	}
 	return ValidateDocument(defaultDocument(orientation, width, height))
 }
@@ -367,18 +368,18 @@ func (s *Service) saveDraft(ctx context.Context, id, userID uuid.UUID, expected 
 
 func validatePreviewImage(data []byte, canvasWidth, canvasHeight int) (int, int, error) {
 	if len(data) < 1 || len(data) > MaxPreviewImageBytes {
-		return 0, 0, fmt.Errorf("layout preview image must be between 1 and %d bytes", MaxPreviewImageBytes)
+		return 0, 0, invalid.Errorf("layout preview image must be between 1 and %d bytes", MaxPreviewImageBytes)
 	}
 	config, err := jpeg.DecodeConfig(bytes.NewReader(data))
 	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 960 || config.Height > 960 {
-		return 0, 0, errors.New("layout preview image must be a JPEG no larger than 960 by 960")
+		return 0, 0, invalid.New("layout preview image must be a JPEG no larger than 960 by 960")
 	}
 	difference := config.Width*canvasHeight - config.Height*canvasWidth
 	if difference < 0 {
 		difference = -difference
 	}
 	if difference*200 > config.Width*canvasHeight {
-		return 0, 0, errors.New("layout preview image aspect ratio must match the Layout canvas")
+		return 0, 0, invalid.New("layout preview image aspect ratio must match the Layout canvas")
 	}
 	return config.Width, config.Height, nil
 }
@@ -763,7 +764,7 @@ func ValidatePlaybackLimits(ctx context.Context, tx queryer, document Document, 
 				// shared Player Runtime refuses smaller YouTube surfaces with a
 				// typed error, so authoring rejects them first.
 				if placement.Width < 200 || placement.Height < 200 {
-					return errors.New("youtube placements must be at least 200 by 200 pixels")
+					return invalid.New("youtube placements must be at least 200 by 200 pixels")
 				}
 			}
 			muted := false
@@ -793,7 +794,7 @@ func ValidatePlaybackLimits(ctx context.Context, tx queryer, document Document, 
 			if youtube {
 				youtubePlacements++
 				if placement.Width < 200 || placement.Height < 200 {
-					return errors.New("youtube playlist zones must be at least 200 by 200 pixels")
+					return invalid.New("youtube playlist zones must be at least 200 by 200 pixels")
 				}
 			}
 			audio = video && (placement.Playback == nil || !placement.Playback.Muted)
@@ -806,13 +807,13 @@ func ValidatePlaybackLimits(ctx context.Context, tx queryer, document Document, 
 		}
 	}
 	if youtubePlacements > 1 {
-		return errors.New("layout may contain only one visible youtube placement")
+		return invalid.New("layout may contain only one visible youtube placement")
 	}
 	if videoCapable > 1 {
-		return errors.New("layout may contain only one visible video-capable placement or playlist zone")
+		return invalid.New("layout may contain only one visible video-capable placement or playlist zone")
 	}
 	if audioEmitting > 1 {
-		return errors.New("layout may contain only one audio-emitting placement or playlist zone")
+		return invalid.New("layout may contain only one audio-emitting placement or playlist zone")
 	}
 	return nil
 }
@@ -826,7 +827,7 @@ func ValidatePlaylistZoneItems(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, playlistID *uuid.UUID) error {
 	if playlistID == nil {
-		return errors.New("playlist zone is missing its playlist")
+		return invalid.New("playlist zone is missing its playlist")
 	}
 	var unsupported bool
 	if err := q.QueryRow(ctx, `SELECT EXISTS(
@@ -922,7 +923,7 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 		var provider string
 		if err := tx.QueryRow(ctx, `SELECT provider FROM data_sources WHERE id=$1 AND deleted_at IS NULL`, binding.DataSourceID).Scan(&provider); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
-				return errors.New("structured binding references an unknown data Source")
+				return invalid.New("structured binding references an unknown data Source")
 			}
 			return err
 		}
@@ -943,13 +944,13 @@ func (s *Service) validateStructuredBindingsTx(ctx context.Context, tx pgx.Tx, d
 				usable = installed[owner]
 			}
 			if !usable {
-				return errors.New("a layout text or group uses a Data Source whose plugin is not installed")
+				return invalid.New("a layout text or group uses a Data Source whose plugin is not installed")
 			}
 			continue
 		}
 		// A details page shows a record that a Widget lists.
 		if !s.suppliesRecords(provider) {
-			return errors.New("a layout text that shows a selected record requires a Data Source that supplies records")
+			return invalid.New("a layout text that shows a selected record requires a Data Source that supplies records")
 		}
 	}
 	return nil
@@ -995,10 +996,10 @@ func (s *Service) validateDependencyQuery(ctx context.Context, q queryer, deps [
 				return err
 			}
 		default:
-			return errors.New("layout dependency type is invalid")
+			return invalid.New("layout dependency type is invalid")
 		}
 		if !valid {
-			return fmt.Errorf("layout %s dependency %s is unavailable", dep.Type, dep.ID)
+			return invalid.Errorf("layout %s dependency %s is unavailable", dep.Type, dep.ID)
 		}
 	}
 	return nil

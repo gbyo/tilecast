@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 type PresentationIdentity struct {
@@ -26,7 +27,7 @@ func (s *Service) PresentationIdentityInTx(ctx context.Context, tx pgx.Tx, kind 
 	case "asset":
 		query = `SELECT name,NULL::bigint FROM assets WHERE id=$1 AND deleted_at IS NULL`
 	default:
-		return PresentationIdentity{}, errors.New("unsupported presentation type")
+		return PresentationIdentity{}, invalid.New("unsupported presentation type")
 	}
 	var identity PresentationIdentity
 	err := tx.QueryRow(ctx, query, id).Scan(&identity.Name, &identity.Revision)

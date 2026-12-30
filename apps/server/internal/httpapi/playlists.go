@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/playlists"
 )
 
@@ -436,6 +437,7 @@ func (s *server) unassignPlaylist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err error) {
+	var refused *invalid.Error
 	switch {
 	case errors.Is(err, approvals.ErrNotApproved):
 		// A refusal an operator can act on, not a server fault: the content
@@ -462,8 +464,8 @@ func (s *server) writePlaylistError(w http.ResponseWriter, r *http.Request, err 
 		writeError(w, http.StatusUnprocessableEntity, "presentation_not_ready", strings.TrimPrefix(err.Error(), playlists.ErrPresentationNotReady.Error()+": "))
 	case errors.Is(err, playlists.ErrConflict):
 		writeError(w, http.StatusConflict, "playlist_conflict", strings.TrimPrefix(err.Error(), playlists.ErrConflict.Error()+": "))
-	case strings.Contains(err.Error(), "must be") || strings.Contains(err.Error(), "duration") || strings.Contains(err.Error(), "offset") || strings.Contains(err.Error(), "order") || strings.Contains(err.Error(), "itemIds") || strings.Contains(err.Error(), "in use") || strings.Contains(err.Error(), "cannot be added"):
-		writeError(w, http.StatusUnprocessableEntity, "playlist_validation_failed", err.Error())
+	case errors.As(err, &refused):
+		writeError(w, http.StatusUnprocessableEntity, "playlist_validation_failed", refused.Error())
 	default:
 		s.internalError(w, r, err)
 	}

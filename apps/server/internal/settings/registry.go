@@ -1,13 +1,13 @@
 package settings
 
 import (
-	"errors"
 	"fmt"
 	"net/mail"
 	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/regional"
 )
 
@@ -255,14 +255,14 @@ func Validate(values map[string]any, scope Scope) (map[string]any, error) {
 	for key, value := range values {
 		d, ok := byKey[key]
 		if !ok {
-			return nil, fmt.Errorf("unknown_setting: %s", key)
+			return nil, invalid.Errorf("unknown_setting: %s", key)
 		}
 		if !WritableAtScope(d, scope) {
-			return nil, fmt.Errorf("setting_not_allowed_at_scope: %s", key)
+			return nil, invalid.Errorf("setting_not_allowed_at_scope: %s", key)
 		}
 		normalized, err := validateValue(d, value)
 		if err != nil {
-			return nil, fmt.Errorf("invalid_setting_value: %s: %w", key, err)
+			return nil, invalid.Errorf("invalid_setting_value: %s: %w", key, err)
 		}
 		out[key] = normalized
 	}
@@ -272,42 +272,42 @@ func validateValue(d Definition, value any) (any, error) {
 	switch d.Type {
 	case "bool":
 		if _, ok := value.(bool); !ok {
-			return nil, errors.New("must be boolean")
+			return nil, invalid.New("must be boolean")
 		}
 	case "string", "email", "color", "timezone", "uuid_or_empty", "enum", "locale", "local_time":
 		s, ok := value.(string)
 		if !ok || len(s) > 2000 {
-			return nil, errors.New("must be a bounded string")
+			return nil, invalid.New("must be a bounded string")
 		}
 		s = strings.TrimSpace(s)
 		if d.Type == "email" && s != "" {
 			if _, err := mail.ParseAddress(s); err != nil {
-				return nil, errors.New("must be an email address")
+				return nil, invalid.New("must be an email address")
 			}
 		}
 		if d.Type == "color" && !colorPattern.MatchString(s) {
-			return nil, errors.New("must be a six-digit hex color")
+			return nil, invalid.New("must be a six-digit hex color")
 		}
 		if d.Type == "timezone" {
 			return regional.NormalizeTimezone(s)
 		}
 		if d.Type == "locale" {
 			if len(s) > 255 {
-				return nil, errors.New("must be a BCP-47 language tag")
+				return nil, invalid.New("must be a BCP-47 language tag")
 			}
 			canonical, err := regional.CanonicalLocale(s)
 			if err != nil {
-				return nil, errors.New("must be a valid BCP-47 language tag")
+				return nil, invalid.New("must be a valid BCP-47 language tag")
 			}
 			return canonical, nil
 		}
 		if d.Type == "uuid_or_empty" && s != "" {
 			if _, err := uuid.Parse(s); err != nil {
-				return nil, errors.New("must be a UUID or empty")
+				return nil, invalid.New("must be a UUID or empty")
 			}
 		}
 		if d.Type == "enum" && !contains(d.Allowed, s) {
-			return nil, errors.New("is not allowed")
+			return nil, invalid.New("is not allowed")
 		}
 		if d.Type == "local_time" {
 			switch {
@@ -315,14 +315,14 @@ func validateValue(d Definition, value any) (any, error) {
 			case legacyLocalTimePattern.MatchString(s):
 				s = strings.TrimSuffix(s, ":00")
 			default:
-				return nil, errors.New("must use HH:mm local time")
+				return nil, invalid.New("must use HH:mm local time")
 			}
 		}
 		return s, nil
 	case "weekday_list", "package_list":
 		values, ok := value.([]any)
 		if !ok || len(values) > 50 || (d.Type == "weekday_list" && len(values) == 0) {
-			return nil, errors.New("must be a bounded non-empty list")
+			return nil, invalid.New("must be a bounded non-empty list")
 		}
 		seen := map[string]bool{}
 		normalized := make([]any, 0, len(values))
@@ -330,7 +330,7 @@ func validateValue(d Definition, value any) (any, error) {
 			if d.Type == "weekday_list" {
 				n, ok := item.(float64)
 				if !ok || n < 1 || n > 7 || n != float64(int(n)) || seen[fmt.Sprint(n)] {
-					return nil, errors.New("weekdays must be unique ISO values from 1 through 7")
+					return nil, invalid.New("weekdays must be unique ISO values from 1 through 7")
 				}
 				seen[fmt.Sprint(n)] = true
 				normalized = append(normalized, n)
@@ -339,7 +339,7 @@ func validateValue(d Definition, value any) (any, error) {
 			s, ok := item.(string)
 			s = strings.TrimSpace(s)
 			if !ok || len(s) > 200 || !packagePattern.MatchString(s) || seen[s] {
-				return nil, errors.New("package names must be unique Android application IDs")
+				return nil, invalid.New("package names must be unique Android application IDs")
 			}
 			seen[s] = true
 			normalized = append(normalized, s)
@@ -348,13 +348,13 @@ func validateValue(d Definition, value any) (any, error) {
 	case "int", "int64", "float":
 		n, ok := value.(float64)
 		if !ok {
-			return nil, errors.New("must be numeric")
+			return nil, invalid.New("must be numeric")
 		}
 		if (d.Type == "int" || d.Type == "int64") && n != float64(int64(n)) {
-			return nil, errors.New("must be an integer")
+			return nil, invalid.New("must be an integer")
 		}
 		if d.Min != nil && n < *d.Min || d.Max != nil && n > *d.Max {
-			return nil, errors.New("is outside the allowed range")
+			return nil, invalid.New("is outside the allowed range")
 		}
 		return n, nil
 	}

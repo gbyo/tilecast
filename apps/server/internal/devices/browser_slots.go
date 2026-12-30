@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 
 	"github.com/tilecast/tilecast/apps/server/internal/audit"
 )
@@ -51,7 +52,7 @@ func (launch BrowserLaunch) GoString() string { return launch.String() }
 func (s *Service) CreateBrowserSlot(ctx context.Context, userID uuid.UUID, input PairingApproval) (BrowserLaunch, error) {
 	input.Name, input.RoomName, input.RoomNumber, input.Description = strings.TrimSpace(input.Name), strings.TrimSpace(input.RoomName), strings.TrimSpace(input.RoomNumber), strings.TrimSpace(input.Description)
 	if len(input.Name) < 2 || len(input.Name) > 120 || len(input.RoomName) > 120 || len(input.RoomNumber) > 80 || len(input.Description) > 1000 || input.ReplaceExistingCredential || input.ReplaceHardware || input.ReplacementScreenID != nil {
-		return BrowserLaunch{}, errors.New("browser screen details are invalid")
+		return BrowserLaunch{}, invalid.New("browser screen details are invalid")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

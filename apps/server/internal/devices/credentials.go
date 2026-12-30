@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 // Autostart values the Linux player is defined to report. Anything else is a
@@ -318,17 +319,17 @@ func reportedPlayerFamily(family, architecture string) (string, string) {
 
 func (s *Service) Heartbeat(ctx context.Context, principal DevicePrincipal, heartbeat Heartbeat, address string) error {
 	if len(heartbeat.PlayerVersion) > 120 {
-		return errors.New("heartbeat metadata is invalid")
+		return invalid.New("heartbeat metadata is invalid")
 	}
 	if len(heartbeat.CommissioningState) > 40 || len(heartbeat.CommissioningStep) > 80 || len(heartbeat.UpdateReadiness) > 40 || len(heartbeat.SelfTestResult) > 120 || heartbeat.BootAttemptCount != nil && (*heartbeat.BootAttemptCount < 0 || *heartbeat.BootAttemptCount > 1000) {
-		return errors.New("heartbeat reliability metadata is invalid")
+		return invalid.New("heartbeat reliability metadata is invalid")
 	}
 	if len(heartbeat.PresentationSchemaVersions) > 8 || len(heartbeat.NativePresentationCapabilities) > maxPresentationCapabilities || (heartbeat.WebRuntimeVersion != nil && *heartbeat.WebRuntimeVersion < 0) || heartbeat.WebBundleLimitBytes < 0 {
-		return errors.New("heartbeat presentation capabilities are invalid")
+		return invalid.New("heartbeat presentation capabilities are invalid")
 	}
 	for capability, version := range heartbeat.NativePresentationCapabilities {
 		if len(capability) < 1 || len(capability) > 80 || version < 1 || version > 100 {
-			return errors.New("heartbeat presentation capabilities are invalid")
+			return invalid.New("heartbeat presentation capabilities are invalid")
 		}
 	}
 	ip := remoteAddress(address)

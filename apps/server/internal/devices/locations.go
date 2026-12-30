@@ -13,6 +13,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 )
 
@@ -58,13 +59,13 @@ func normalizeLocationInput(input LocationInput) (LocationInput, error) {
 	if len(input.Name) < 1 || len(input.Name) > 120 || len(input.AddressLine1) > 240 ||
 		len(input.AddressLine2) > 240 || len(input.City) > 120 || len(input.State) > 120 ||
 		len(input.PostalCode) > 40 || len(input.Country) > 120 {
-		return LocationInput{}, errors.New("location details are invalid")
+		return LocationInput{}, invalid.New("location details are invalid")
 	}
 	if input.Latitude != nil && (*input.Latitude < -90 || *input.Latitude > 90) {
-		return LocationInput{}, errors.New("latitude must be between -90 and 90")
+		return LocationInput{}, invalid.New("latitude must be between -90 and 90")
 	}
 	if input.Longitude != nil && (*input.Longitude < -180 || *input.Longitude > 180) {
-		return LocationInput{}, errors.New("longitude must be between -180 and 180")
+		return LocationInput{}, invalid.New("longitude must be between -180 and 180")
 	}
 	return input, nil
 }

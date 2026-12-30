@@ -17,6 +17,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/authz"
 	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 )
 
 type Service struct {
@@ -142,7 +143,7 @@ func approvalURLForPairing(publicURL, code, installationID string) string {
 
 func validateMetadata(metadata DeviceMetadata) error {
 	if _, err := uuid.Parse(metadata.PlayerInstallationID); err != nil {
-		return errors.New("playerInstallationId must be a random UUID")
+		return invalid.New("playerInstallationId must be a random UUID")
 	}
 	stringsToValidate := map[string]string{
 		"platform": metadata.Platform, "manufacturer": metadata.Manufacturer, "model": metadata.Model,
@@ -150,14 +151,14 @@ func validateMetadata(metadata DeviceMetadata) error {
 	}
 	for name, value := range stringsToValidate {
 		if strings.TrimSpace(value) == "" || utf8.RuneCountInString(value) > 120 {
-			return fmt.Errorf("%s must be between 1 and 120 characters", name)
+			return invalid.Errorf("%s must be between 1 and 120 characters", name)
 		}
 	}
 	if metadata.ScreenWidth < 1 || metadata.ScreenWidth > 16384 || metadata.ScreenHeight < 1 || metadata.ScreenHeight > 16384 {
-		return errors.New("screen dimensions must be between 1 and 16384 pixels")
+		return invalid.New("screen dimensions must be between 1 and 16384 pixels")
 	}
 	if metadata.Density < 0.5 || metadata.Density > 10 {
-		return errors.New("density must be between 0.5 and 10")
+		return invalid.New("density must be between 0.5 and 10")
 	}
 	return nil
 }
@@ -283,7 +284,7 @@ func (s *Service) ApprovePairingWithOptions(ctx context.Context, id, userID uuid
 		return Screen{}, fmt.Errorf("replacement screen is required: %w", ErrConflict)
 	}
 	if !input.ReplaceHardware && (len(input.Name) < 2 || len(input.Name) > 120 || len(input.RoomName) > 120 || len(input.RoomNumber) > 80 || len(input.Description) > 1000) {
-		return Screen{}, errors.New("screen name, room details, or description are invalid")
+		return Screen{}, invalid.New("screen name, room details, or description are invalid")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -296,7 +297,7 @@ func (s *Service) ApprovePairingWithOptions(ctx context.Context, id, userID uuid
 			return Screen{}, err
 		}
 		if !exists {
-			return Screen{}, errors.New("location is invalid")
+			return Screen{}, invalid.New("location is invalid")
 		}
 	}
 	var status string
@@ -430,7 +431,7 @@ func (s *Service) ApprovePairingWithOptions(ctx context.Context, id, userID uuid
 func (s *Service) RejectPairing(ctx context.Context, id, userID uuid.UUID, reason string) error {
 	reason = strings.TrimSpace(reason)
 	if utf8.RuneCountInString(reason) > 500 {
-		return errors.New("rejection reason must not exceed 500 characters")
+		return invalid.New("rejection reason must not exceed 500 characters")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

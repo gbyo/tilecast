@@ -20,6 +20,7 @@ import (
 	"github.com/tilecast/tilecast/apps/server/internal/contentdefs"
 	"github.com/tilecast/tilecast/apps/server/internal/externalplugins"
 	"github.com/tilecast/tilecast/apps/server/internal/ids"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/keyset"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
@@ -173,17 +174,17 @@ func normalizeSourceType(sourceType string) (string, error) {
 		return "static", nil
 	}
 	if sourceType != "static" && sourceType != "tag" {
-		return "", errors.New("playlist sourceType must be static or tag")
+		return "", invalid.New("playlist sourceType must be static or tag")
 	}
 	return sourceType, nil
 }
 
 func validateDetails(name, description string) error {
 	if name == "" || utf8.RuneCountInString(name) > 180 {
-		return errors.New("playlist name must be between 1 and 180 characters")
+		return invalid.New("playlist name must be between 1 and 180 characters")
 	}
 	if utf8.RuneCountInString(description) > 2000 {
-		return errors.New("playlist description must be at most 2000 characters")
+		return invalid.New("playlist description must be at most 2000 characters")
 	}
 	return nil
 }
@@ -456,20 +457,20 @@ func (s *Service) SetTagRule(ctx context.Context, id, userID uuid.UUID, input Ta
 		input.Match = "any"
 	}
 	if input.Match != "any" && input.Match != "all" {
-		return Playlist{}, errors.New("tag match must be any or all")
+		return Playlist{}, invalid.New("tag match must be any or all")
 	}
 	if input.ImageDurationMS == 0 {
 		input.ImageDurationMS = 10000
 	}
 	if input.ImageDurationMS < 1000 || input.ImageDurationMS > 86400000 {
-		return Playlist{}, errors.New("tag playlist image duration must be between 1 second and 24 hours")
+		return Playlist{}, invalid.New("tag playlist image duration must be between 1 second and 24 hours")
 	}
 	if input.Enabled && (len(input.TagIDs) < 1 || len(input.TagIDs) > 20) {
-		return Playlist{}, errors.New("tagIds must contain between 1 and 20 tags")
+		return Playlist{}, invalid.New("tagIds must contain between 1 and 20 tags")
 	}
 	tagIDs := uniqueUUIDs(input.TagIDs)
 	if input.Enabled && len(tagIDs) != len(input.TagIDs) {
-		return Playlist{}, errors.New("tagIds must not contain duplicates")
+		return Playlist{}, invalid.New("tagIds must not contain duplicates")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -813,7 +814,7 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, input ItemInput) (ItemInput, assetInfo, error) {
 	if (input.AssetID == uuid.Nil) == (input.LayoutID == nil) {
-		return input, assetInfo{}, errors.New("playlist item must reference exactly one asset or Layout")
+		return input, assetInfo{}, invalid.New("playlist item must reference exactly one asset or Layout")
 	}
 	if input.LayoutID != nil {
 		input = normalizeItemDefaults(input, "layout")
@@ -823,7 +824,7 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		// hold a playlist dependency lock.
 		err := q.QueryRow(ctx, `SELECT published_revision_id IS NOT NULL FROM layouts WHERE id=$1 AND deleted_at IS NULL FOR KEY SHARE`, *input.LayoutID).Scan(&published)
 		if errors.Is(err, pgx.ErrNoRows) || !published {
-			return input, assetInfo{}, errors.New("Layout must be published before it can be added")
+			return input, assetInfo{}, invalid.New("Layout must be published before it can be added")
 		}
 		if err != nil {
 			return input, assetInfo{}, err
@@ -836,7 +837,7 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 			return input, assetInfo{}, ErrDetailsPageAlone
 		}
 		if input.DurationMS == nil || *input.DurationMS <= 0 {
-			return input, assetInfo{}, errors.New("Layout durationMs must be positive")
+			return input, assetInfo{}, invalid.New("Layout durationMs must be positive")
 		}
 		input.DeliveryPolicy = "stream"
 		input.VideoStartOffsetMS, input.VideoEndOffsetMS = nil, nil
@@ -858,24 +859,24 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 		return input, a, defaultsErr
 	}
 	if input.FitMode != "contain" && input.FitMode != "cover" && input.FitMode != "stretch" {
-		return input, a, errors.New("fitMode must be contain, cover, or stretch")
+		return input, a, invalid.New("fitMode must be contain, cover, or stretch")
 	}
 	if input.Transition != "none" && input.Transition != "fade" && input.Transition != "crossfade" {
-		return input, a, errors.New("transition must be none, fade, or crossfade")
+		return input, a, invalid.New("transition must be none, fade, or crossfade")
 	}
 	if input.DeliveryPolicy != "download" && input.DeliveryPolicy != "stream" && input.DeliveryPolicy != "automatic" {
-		return input, a, errors.New("deliveryPolicy must be download, stream, or automatic")
+		return input, a, invalid.New("deliveryPolicy must be download, stream, or automatic")
 	}
 	if input.Volume == nil || *input.Volume < 0 || *input.Volume > 1 {
-		return input, a, errors.New("volume must be between 0 and 1")
+		return input, a, invalid.New("volume must be between 0 and 1")
 	}
 	if a.Type == "image" && (input.DurationMS == nil || *input.DurationMS <= 0) && !input.UsePlayerDefaults {
-		return input, a, errors.New("image durationMs must be positive")
+		return input, a, invalid.New("image durationMs must be positive")
 	}
 	if a.Type == "widget" {
 		if input.DurationMS == nil || *input.DurationMS <= 0 {
 			if a.Provider == "website" {
-				return input, a, errors.New("website source durationMs must be positive")
+				return input, a, invalid.New("website source durationMs must be positive")
 			}
 		}
 		input.DeliveryPolicy = "stream"
@@ -896,11 +897,11 @@ func (s *Service) validateItem(ctx context.Context, q interface {
 			start = *input.VideoStartOffsetMS
 		}
 		if start < 0 || (durationMS > 0 && start >= durationMS) {
-			return input, a, errors.New("video start offset is outside the asset duration")
+			return input, a, invalid.New("video start offset is outside the asset duration")
 		}
 		if input.VideoEndOffsetMS != nil {
 			if *input.VideoEndOffsetMS <= start || (durationMS > 0 && *input.VideoEndOffsetMS > durationMS) {
-				return input, a, errors.New("video end offset must be after the start and within the asset duration")
+				return input, a, invalid.New("video end offset must be after the start and within the asset duration")
 			}
 		}
 	}
@@ -1041,7 +1042,7 @@ func validateLayoutItemCycle(ctx context.Context, q interface {
 		return err
 	}
 	if reachesPlaylist {
-		return errors.New("Layout cannot be added because it contains this playlist")
+		return invalid.New("Layout cannot be added because it contains this playlist")
 	}
 	return nil
 }
@@ -1096,21 +1097,21 @@ func (s *Service) AddItem(ctx context.Context, playlistID, userID uuid.UUID, inp
 
 func validateBulkItemInput(input BulkItemInput) error {
 	if (input.Transition == nil) == (input.DurationMS == nil) {
-		return errors.New("bulk playlist update must set exactly one field")
+		return invalid.New("bulk playlist update must set exactly one field")
 	}
 	if input.Transition != nil && *input.Transition != "none" && *input.Transition != "fade" && *input.Transition != "crossfade" {
-		return errors.New("transition must be none, fade, or crossfade")
+		return invalid.New("transition must be none, fade, or crossfade")
 	}
 	if input.DurationMS != nil && *input.DurationMS <= 0 {
-		return errors.New("image durationMs must be positive")
+		return invalid.New("image durationMs must be positive")
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, id := range input.ItemIDs {
 		if id == uuid.Nil {
-			return errors.New("itemIds must contain valid item IDs")
+			return invalid.New("itemIds must contain valid item IDs")
 		}
 		if seen[id] {
-			return errors.New("itemIds contains a duplicate")
+			return invalid.New("itemIds contains a duplicate")
 		}
 		seen[id] = true
 	}
@@ -1139,7 +1140,7 @@ func (s *Service) BulkUpdateItems(ctx context.Context, playlistID, userID uuid.U
 			return Playlist{}, err
 		}
 		if count != len(input.ItemIDs) {
-			return Playlist{}, errors.New("itemIds contains an unknown playlist item")
+			return Playlist{}, invalid.New("itemIds contains an unknown playlist item")
 		}
 	}
 
@@ -1263,12 +1264,12 @@ func (s *Service) Reorder(ctx context.Context, playlistID, userID uuid.UUID, ids
 		return Playlist{}, err
 	}
 	if len(ids) != count {
-		return Playlist{}, errors.New("item order must contain every playlist item exactly once")
+		return Playlist{}, invalid.New("item order must contain every playlist item exactly once")
 	}
 	seen := map[uuid.UUID]bool{}
 	for _, id := range ids {
 		if seen[id] {
-			return Playlist{}, errors.New("item order contains a duplicate")
+			return Playlist{}, invalid.New("item order contains a duplicate")
 		}
 		seen[id] = true
 	}
@@ -1281,7 +1282,7 @@ func (s *Service) Reorder(ctx context.Context, playlistID, userID uuid.UUID, ids
 			return Playlist{}, e
 		}
 		if tag.RowsAffected() != 1 {
-			return Playlist{}, errors.New("item order contains an unknown item")
+			return Playlist{}, invalid.New("item order contains an unknown item")
 		}
 	}
 	if _, err = bumpDraftTx(ctx, tx, playlistID, userID); err != nil {
@@ -1383,7 +1384,7 @@ func (s *Service) Assign(ctx context.Context, screenID, playlistID, userID uuid.
 
 func (s *Service) AssignPresentation(ctx context.Context, screenID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID) (Assignment, error) {
 	if (playlistID == nil) == (layoutID == nil) {
-		return Assignment{}, errors.New("assignment requires exactly one presentation")
+		return Assignment{}, invalid.New("assignment requires exactly one presentation")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -1549,7 +1550,7 @@ func (s *Service) AssignGroup(ctx context.Context, groupID, playlistID, userID u
 
 func (s *Service) AssignGroupPresentation(ctx context.Context, groupID uuid.UUID, playlistID, layoutID *uuid.UUID, userID uuid.UUID) error {
 	if (playlistID == nil) == (layoutID == nil) {
-		return errors.New("assignment requires exactly one presentation")
+		return invalid.New("assignment requires exactly one presentation")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

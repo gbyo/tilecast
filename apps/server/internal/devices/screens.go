@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/coreevents"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/takeovers/precedence"
@@ -151,10 +152,10 @@ func valueOrEmpty(value *string) string {
 func (s *Service) UpdateScreen(ctx context.Context, id, userID uuid.UUID, name string, locationID *uuid.UUID, roomName, roomNumber string, mapPosition *MapCoordinates, updateMapPosition bool, description string) (Screen, error) {
 	name, roomName, roomNumber, description = strings.TrimSpace(name), strings.TrimSpace(roomName), strings.TrimSpace(roomNumber), strings.TrimSpace(description)
 	if len(name) < 2 || len(name) > 120 || len(roomName) > 120 || len(roomNumber) > 80 || len(description) > 1000 {
-		return Screen{}, errors.New("screen details are invalid")
+		return Screen{}, invalid.New("screen details are invalid")
 	}
 	if mapPosition != nil && (mapPosition.Latitude < -90 || mapPosition.Latitude > 90 || mapPosition.Longitude < -180 || mapPosition.Longitude > 180) {
-		return Screen{}, errors.New("map position is invalid")
+		return Screen{}, invalid.New("map position is invalid")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -174,7 +175,7 @@ func (s *Service) UpdateScreen(ctx context.Context, id, userID uuid.UUID, name s
 			return Screen{}, err
 		}
 		if !exists {
-			return Screen{}, errors.New("location is invalid")
+			return Screen{}, invalid.New("location is invalid")
 		}
 	}
 	var mapLatitude, mapLongitude *float64
@@ -259,7 +260,7 @@ func (s *Service) Revoke(ctx context.Context, id, userID uuid.UUID, reason strin
 		reason = "Revoked by administrator"
 	}
 	if len(reason) > 500 {
-		return errors.New("revocation reason is too long")
+		return invalid.New("revocation reason is too long")
 	}
 	tx, err := s.db.Begin(ctx)
 	if err != nil {

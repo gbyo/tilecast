@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/tilecast/tilecast/apps/server/internal/approvals"
 	"github.com/tilecast/tilecast/apps/server/internal/editorial"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/manifestchanges"
@@ -277,16 +278,16 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 		return err
 	}
 	if document.SourceType != "static" && document.SourceType != "tag" {
-		return errors.New("playlist sourceType must be static or tag")
+		return invalid.New("playlist sourceType must be static or tag")
 	}
 	if document.TagMatch != "any" && document.TagMatch != "all" {
-		return errors.New("tag match must be any or all")
+		return invalid.New("tag match must be any or all")
 	}
 	if document.TagImageDurationMS < 1000 || document.TagImageDurationMS > 86400000 {
-		return errors.New("tag playlist image duration is invalid")
+		return invalid.New("tag playlist image duration is invalid")
 	}
 	if document.SourceType == "tag" && len(document.TagIDs) == 0 {
-		return errors.New("tag playlist must select at least one tag")
+		return invalid.New("tag playlist must select at least one tag")
 	}
 	for _, tagID := range document.TagIDs {
 		var exists bool
@@ -294,7 +295,7 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 			return err
 		}
 		if !exists {
-			return fmt.Errorf("tag %s is missing", tagID)
+			return invalid.Errorf("tag %s is missing", tagID)
 		}
 	}
 	seen := map[uuid.UUID]bool{}
@@ -309,7 +310,7 @@ func (s *Service) ValidateSnapshotTx(ctx context.Context, tx pgx.Tx, id uuid.UUI
 	}
 	for _, item := range document.Items {
 		if item.ID == uuid.Nil || seen[item.ID] {
-			return errors.New("playlist snapshot contains duplicate item ids")
+			return invalid.New("playlist snapshot contains duplicate item ids")
 		}
 		seen[item.ID] = true
 		input := ItemInput{AssetID: uuid.Nil, LayoutID: item.LayoutID, DurationMS: item.DurationMS, FitMode: item.FitMode, Transition: item.Transition, AudioEnabled: &item.AudioEnabled, Volume: &item.Volume, VideoStartOffsetMS: item.VideoStartOffsetMS, VideoEndOffsetMS: item.VideoEndOffsetMS, DeliveryPolicy: item.DeliveryPolicy, UsePlayerDefaults: item.UsePlayerDefaults}

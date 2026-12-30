@@ -14,6 +14,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/tilecast/tilecast/apps/server/internal/auth"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/settings"
 	"github.com/tilecast/tilecast/apps/server/internal/version"
 )
@@ -536,7 +537,12 @@ func (s *server) writeSettingsError(w http.ResponseWriter, r *http.Request, err 
 		writeError(w, 409, "settings_revision_conflict", "Settings changed in another session. Reload and try again.")
 		return
 	}
-	message := err.Error()
+	var refused *invalid.Error
+	if !errors.As(err, &refused) {
+		s.internalError(w, r, err)
+		return
+	}
+	message := refused.Error()
 	code := "invalid_setting_value"
 	for _, candidate := range []string{"unknown_setting", "setting_not_allowed_at_scope", "setting_exceeds_hard_limit", "branding_asset_invalid"} {
 		if strings.HasPrefix(message, candidate) {

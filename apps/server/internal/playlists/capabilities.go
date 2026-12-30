@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/tilecast/tilecast/apps/server/internal/invalid"
 	"github.com/tilecast/tilecast/apps/server/internal/layouts/layoutgraph"
 	"github.com/tilecast/tilecast/apps/server/internal/plugins"
 )
@@ -65,7 +66,7 @@ func (s *Service) ValidatePresentationTargets(ctx context.Context, playlistID, l
 // schedule would reach there, including the members of their Display Groups.
 func (s *Service) ValidatePresentationTargetsAt(ctx context.Context, playlistID, layoutID *uuid.UUID, screenIDs, groupIDs, locationIDs []uuid.UUID) error {
 	if (playlistID == nil) == (layoutID == nil) {
-		return errors.New("presentation requires exactly one playlist or Layout")
+		return invalid.New("presentation requires exactly one playlist or Layout")
 	}
 	contentType, contentID := "layout", layoutID
 	if playlistID != nil {
@@ -113,7 +114,7 @@ func (s *Service) ValidatePresentationForScreensInTx(ctx context.Context, tx pgx
 	case "asset":
 		assetID = &contentID
 	default:
-		return errors.New("unsupported presentation type")
+		return invalid.New("unsupported presentation type")
 	}
 	return s.validateRootForScreens(ctx, tx, playlistID, layoutID, assetID, screenIDs)
 }
