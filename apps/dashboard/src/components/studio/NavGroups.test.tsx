@@ -108,7 +108,7 @@ describe("sidebar navigation and focus", () => {
     await waitFor(() =>
       expect(screen.getByTestId("current-path")).toHaveTextContent("/screens"),
     );
-    await waitFor(() => expect(sheet).not.toHaveAttribute("data-open"));
+    await waitFor(() => expect(sheet).not.toBeInTheDocument());
   });
 
   it("removes a collapsed offcanvas sidebar from focus navigation", async () => {

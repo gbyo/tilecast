@@ -89,10 +89,13 @@ test("mobile activity picks reports from a menu and keeps filters on screen", as
   await page.getByRole("button", { name: "Filters", exact: true }).click();
   const filters = page.getByRole("dialog", { name: "Filters" });
   await expect(filters).toBeVisible();
-  const filterBounds = await filters.boundingBox();
-  expect(filterBounds).not.toBeNull();
-  expect(filterBounds!.x).toBeGreaterThanOrEqual(0);
-  expect(filterBounds!.x + filterBounds!.width).toBeLessThanOrEqual(375);
+  // The sheet slides in, so wait for the position it settles at.
+  await expect
+    .poll(async () => {
+      const bounds = await filters.boundingBox();
+      return bounds !== null && bounds.x >= 0 && bounds.x + bounds.width <= 375;
+    })
+    .toBe(true);
   await page.keyboard.press("Escape");
 
   const last = await reports.locator("option").last().textContent();
