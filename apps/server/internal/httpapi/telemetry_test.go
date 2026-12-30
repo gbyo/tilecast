@@ -238,6 +238,40 @@ func TestCooldownSuppressesRapidRepeatTransitions(t *testing.T) {
 	})
 }
 
+// The cooldown delays a report. It must not lose one: an incident that opened
+// has to close, and a problem that returned has to open another.
+func TestAChangeInsideTheCooldownIsReportedAfterIt(t *testing.T) {
+	withActivityDatabase(t, func(env activityTestEnvironment) {
+		start := time.Now().UTC().Add(-2 * time.Hour)
+		// The cooldown for storage is fifteen minutes.
+		for _, step := range []struct {
+			minute, percent int
+			open            bool
+		}{
+			{0, 95, true}, {5, 40, true}, {10, 40, true}, {20, 40, false},
+			{25, 95, false}, {30, 95, false}, {40, 95, true},
+		} {
+			postTelemetry(t, env, telemetrySampleInput{
+				ObservedAt:      start.Add(time.Duration(step.minute) * time.Minute),
+				CacheUsedBytes:  pointer(int64(step.percent)),
+				CacheLimitBytes: pointer(int64(100)),
+			})
+			var open bool
+			if err := env.pool.QueryRow(context.Background(),
+				`SELECT EXISTS(SELECT 1 FROM incidents WHERE primary_screen_id=$1 AND incident_type=$2 AND status='open')`,
+				env.screenID, incidentStorage).Scan(&open); err != nil {
+				t.Fatal(err)
+			}
+			if open != step.open {
+				t.Fatalf("minute %d, %d%% used: incident open = %v, want %v", step.minute, step.percent, open, step.open)
+			}
+		}
+		if entered, exited := telemetryEventCount(t, env, "storage.pressure"), telemetryEventCount(t, env, "storage.recovered"); entered != 2 || exited != 1 {
+			t.Fatalf("events = %d entered, %d recovered, want 2 and 1", entered, exited)
+		}
+	})
+}
+
 func TestUnreportedMeasurementsDoNotFireEvents(t *testing.T) {
 	withActivityDatabase(t, func(env activityTestEnvironment) {
 		// A player that cannot measure luminance reports nothing for it. That
