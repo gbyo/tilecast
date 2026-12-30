@@ -213,11 +213,8 @@ type Heartbeat struct {
 	UptimeSeconds         *int64 `json:"uptimeSeconds,omitempty"`
 	PlayerVersion         string `json:"playerVersion"`
 	PlayerVersionCode     *int64 `json:"playerVersionCode,omitempty"`
-	// PlayerFamily and PlayerArchitecture say which Player release family
-	// the running player installs (`android`, `electron-linux`, `edge`,
-	// `windows`, `browser`) and, for Tilecast Edge and Windows Player, its
-	// architecture. A release reaches only screens of its family; older
-	// players omit both.
+	// PlayerFamily identifies the running Player. Tilecast Edge, Windows, and
+	// macOS Players also report their architecture. Older Players omit both.
 	PlayerFamily                   string         `json:"playerFamily,omitempty"`
 	PlayerArchitecture             string         `json:"playerArchitecture,omitempty"`
 	PresentationSchemaVersions     []int          `json:"presentationSchemaVersions,omitempty"`
