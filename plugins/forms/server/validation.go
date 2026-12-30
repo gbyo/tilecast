@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -247,8 +248,9 @@ func asFloat(raw any) (float64, bool) {
 	case int:
 		return float64(v), true
 	case string:
+		// ParseFloat also reads "NaN" and "Infinity", which no answer can store.
 		f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
-		return f, err == nil
+		return f, err == nil && !math.IsNaN(f) && !math.IsInf(f, 0)
 	default:
 		return 0, false
 	}

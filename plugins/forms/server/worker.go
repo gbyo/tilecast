@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -97,13 +98,15 @@ func (s *Service) RunDue(ctx context.Context) error {
 		return err
 	}
 	// Rebuild after the claim commits so the projection reflects the expirations and the refresh
-	// state is rescheduled to the next boundary.
+	// state is rescheduled to the next boundary. A form that fails stays due, and does not hold back
+	// the others.
+	var failed error
 	for _, id := range ids {
 		if err := s.RebuildProjection(ctx, id); err != nil {
-			return err
+			failed = errors.Join(failed, fmt.Errorf("form %s: %w", id, err))
 		}
 	}
-	return nil
+	return failed
 }
 
 // expireOverdueRecords locks and expires records whose window has closed, capturing each record's
