@@ -29,6 +29,10 @@ final class StudioSlot {
     private var tabBarWindow: CGRect?
     private var tabContentFrame: CGRect?
     private var tabContentSafeBottom: CGFloat = 0
+    /// What an iPad's tab bar and sidebar leave for content.
+    private var contentArea: CGRect?
+    private var contentAreaWindow: CGRect?
+    @ObservationIgnored private var contentAreaSource: ObjectIdentifier?
     @ObservationIgnored private var owner: UUID?
 
     func show(_ frame: CGRect, coveredBottom: CGFloat, extendsBelowTabBar: Bool, for slot: UUID) {
@@ -51,9 +55,40 @@ final class StudioSlot {
         tabContentSafeBottom = contentSafeBottom
     }
 
+    /// A tiled sidebar insets the tab's content but not the measured slot,
+    /// which keeps the whole width of the tab. Studio is above the tabs, so
+    /// without this it covers the open sidebar and takes its touches.
+    func reportContentArea(_ area: CGRect, window: CGRect, from source: ObjectIdentifier) {
+        contentAreaSource = source
+        guard contentArea != area || contentAreaWindow != window else { return }
+        contentArea = area
+        contentAreaWindow = window
+    }
+
+    /// The tabs are gone, for example after sign-out, and the fallback chrome
+    /// has no sidebar. New tabs can report before the old ones leave.
+    func removeContentArea(from source: ObjectIdentifier) {
+        guard contentAreaSource == source else { return }
+        contentAreaSource = nil
+        contentArea = nil
+        contentAreaWindow = nil
+    }
+
     func layout(in container: CGRect) -> (frame: CGRect, coveredBottom: CGFloat) {
         var result = frame ?? lastFrame
         var covered = coveredBottom
+        if !extendsBelowTabBar,
+           let area = contentArea, let window = contentAreaWindow,
+           abs(window.width - container.width) < 2,
+           abs(window.height - container.height) < 2 {
+            // As below, an old measurement during rotation does not count.
+            let left = max(result.minX, container.minX + area.minX - window.minX)
+            let right = min(result.maxX, container.minX + area.maxX - window.minX)
+            if left < right {
+                result.origin.x = left
+                result.size.width = right - left
+            }
+        }
         if extendsBelowTabBar,
            let window = tabBarWindow,
            abs(window.width - container.width) < 2,
