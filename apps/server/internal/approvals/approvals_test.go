@@ -156,6 +156,25 @@ func TestSemanticPlaylistDiffNamesMeaningfulChanges(t *testing.T) {
 	}
 }
 
+func TestSemanticDiffReportsEverySnapshotField(t *testing.T) {
+	for _, tc := range []struct {
+		name, contentType, before, after, kind string
+	}{
+		{"video start", TypePlaylist, `{"items":[{"id":"a","position":0}]}`, `{"items":[{"id":"a","position":0,"videoStartOffsetMs":5000}]}`, "item_changed"},
+		{"video end", TypePlaylist, `{"items":[{"id":"a","position":0,"videoEndOffsetMs":9000}]}`, `{"items":[{"id":"a","position":0,"videoEndOffsetMs":8000}]}`, "item_changed"},
+		{"visitor interaction", TypeLayout, `{"canvas":{},"placements":[]}`, `{"canvas":{},"placements":[],"interaction":{"idleSeconds":30}}`, "interaction_changed"},
+		{"campaign owner", TypeCampaign, `{"name":"Fall"}`, `{"name":"Fall","ownerId":"7f1c0f0a-5a0f-4f0e-8a51-0d2f5f0c1a11"}`, "campaign_changed"},
+	} {
+		changes := semanticChanges(tc.contentType, json.RawMessage(tc.before), json.RawMessage(tc.after))
+		if len(changes) != 1 || changes[0].Kind != tc.kind {
+			t.Errorf("%s: changes=%#v, want one %s", tc.name, changes, tc.kind)
+		}
+		if same := semanticChanges(tc.contentType, json.RawMessage(tc.after), json.RawMessage(tc.after)); len(same) != 0 {
+			t.Errorf("%s: an equal snapshot reports %#v", tc.name, same)
+		}
+	}
+}
+
 // builtin is a built-in role's authority, as the request layer resolves it.
 func builtin(role string) Authority {
 	capabilities, _ := auth.BuiltinCapabilities(role)
