@@ -275,6 +275,27 @@ func (s *Service) Delete(ctx context.Context, id uuid.UUID, force bool) (Archive
 	return archive, nil
 }
 
+// createdArchive describes an archive that Create just wrote and verified.
+func createdArchive(result CreateResult, kind Kind) Archive {
+	now := time.Now().UTC()
+	return Archive{
+		ID:               uuid.New(),
+		FileName:         result.FileName,
+		Kind:             kind,
+		Status:           "complete",
+		SizeBytes:        result.SizeBytes,
+		ArchiveSHA256:    result.ArchiveSHA256,
+		TilecastVersion:  result.Manifest.TilecastVersion,
+		SchemaVersion:    result.Manifest.SchemaVersion,
+		InstallationID:   result.Manifest.InstallationID,
+		OrganizationName: result.Manifest.OrganizationName,
+		Components:       result.Manifest.Components,
+		Verification:     "verified",
+		VerifiedAt:       &now,
+		CreatedAt:        result.Manifest.CreatedAt,
+	}
+}
+
 // RegisterArchive upserts a catalog row and writes the sidecar metadata file
 // so the catalog can be rebuilt from disk after a restore or restart.
 func (s *Service) RegisterArchive(ctx context.Context, archive Archive) error {
@@ -312,11 +333,15 @@ func (s *Service) MarkVerification(ctx context.Context, id uuid.UUID, verified b
 }
 
 func (s *Service) writeSidecar(archive Archive) error {
+	return writeSidecar(s.root, archive)
+}
+
+func writeSidecar(root string, archive Archive) error {
 	payload, err := json.MarshalIndent(archive, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode sidecar: %w", err)
 	}
-	path := filepath.Join(s.root, archive.FileName+metaSuffix)
+	path := filepath.Join(root, archive.FileName+metaSuffix)
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, payload, 0o640); err != nil {
 		return fmt.Errorf("write sidecar: %w", err)

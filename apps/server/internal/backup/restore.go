@@ -210,6 +210,12 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 			return ApplyResult{}, fmt.Errorf("pre-restore backup failed; nothing was changed: %w", err)
 		}
 		result.PreRestoreBackup = preRestore.FileName
+		// The restore replaces the catalog, so describe the archive in its
+		// sidecar. Without it the catalog lists the file as an unrecognized
+		// import, which cannot be restored before somebody verifies it.
+		if err := writeSidecar(opts.BackupRoot, createdArchive(preRestore, KindPreRestore)); err != nil {
+			opts.Logger.Warn("describe the pre-restore backup", "file", preRestore.FileName, "error", err)
+		}
 	}
 
 	opts.Progress("staging_files", 35)
@@ -223,13 +229,13 @@ func Apply(ctx context.Context, opts ApplyOptions) (ApplyResult, error) {
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		return ApplyResult{}, err
 	}
-	if err := discardInterruptedUploads(ctx, opts.DatabaseURL); err != nil {
+	if err := discardInterruptedWork(ctx, opts.DatabaseURL); err != nil {
 		rollbackErr := rollbackDatabase(ctx, opts.DatabaseURL)
 		cleanupStaging(opts.MediaRoot, opts.UpdatesRoot)
 		if rollbackErr != nil {
-			return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
+			return ApplyResult{}, fmt.Errorf("discarding interrupted work failed (%v) and database rollback also failed: %w: %w", err, ErrRollbackFailed, rollbackErr)
 		}
-		return ApplyResult{}, fmt.Errorf("discarding interrupted uploads failed; the previous state was restored: %w", err)
+		return ApplyResult{}, fmt.Errorf("discarding interrupted work failed; the previous state was restored: %w", err)
 	}
 
 	opts.Progress("activating_files", 80)
@@ -287,24 +293,34 @@ func cleanupStaging(mediaRoot, updatesRoot string) {
 	os.RemoveAll(updatesRoot + stagingSuffix)
 }
 
-// restoreDatabase rebuilds the database from the archive inside a fresh
-// public schema. The previous schema stays renamed until finalizeDatabase.
-// discardInterruptedUploads removes restored upload sessions that were still in
-// progress. The archive omits their temporary files, so resuming one would
-// append to an empty file at the saved offset and corrupt the media object.
-// Removing the session makes a resume fail cleanly, and the upload starts again.
-func discardInterruptedUploads(ctx context.Context, databaseURL string) error {
+// discardInterruptedWork removes restored rows of work that was in progress
+// when the archive was made. It ran in the past and cannot go on.
+//
+// Upload sessions: the archive omits their temporary files, so resuming one
+// would append to an empty file at the saved offset and corrupt the media
+// object. Removing the session makes a resume fail cleanly, and the upload
+// starts again.
+//
+// Backup jobs: every archive holds the job that made it, still running. Only
+// one job can be active, so that row would block every later backup, or start
+// the old one again when its lease ends.
+func discardInterruptedWork(ctx context.Context, databaseURL string) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
-		return fmt.Errorf("connect to discard uploads: %w", err)
+		return fmt.Errorf("connect to discard interrupted work: %w", err)
 	}
 	defer conn.Close(ctx)
 	if _, err := conn.Exec(ctx, `DELETE FROM upload_sessions WHERE status IN ('pending','uploading','finalizing')`); err != nil {
 		return fmt.Errorf("discard interrupted uploads: %w", err)
 	}
+	if _, err := conn.Exec(ctx, `DELETE FROM backup_jobs WHERE status IN ('queued','running')`); err != nil {
+		return fmt.Errorf("discard interrupted backup jobs: %w", err)
+	}
 	return nil
 }
 
+// restoreDatabase rebuilds the database from the archive inside a fresh
+// public schema. The previous schema stays renamed until finalizeDatabase.
 func restoreDatabase(ctx context.Context, opts ApplyOptions, manifest Manifest) error {
 	conn, err := pgx.Connect(ctx, opts.DatabaseURL)
 	if err != nil {
