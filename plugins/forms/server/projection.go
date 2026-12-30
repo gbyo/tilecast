@@ -379,6 +379,15 @@ func sortCandidates[T any](items []T, rules []SortRule, resolve func(T, string) 
 					less = af < bf
 				}
 			}
+			// Two answers can name the same day with different UTC offsets.
+			if at, err1 := time.Parse(time.RFC3339, a); err1 == nil {
+				if bt, err2 := time.Parse(time.RFC3339, b); err2 == nil {
+					if at.Equal(bt) {
+						continue
+					}
+					less = at.Before(bt)
+				}
+			}
 			if rule.Direction == "desc" {
 				return !less
 			}
