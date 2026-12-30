@@ -465,7 +465,8 @@
       "notCompatible": "Non compatible",
       "upToDate": "À jour · {{version}}",
       "notInstalled": "Non installé",
-      "installedOn": "{{date}} installé"
+      "installedOn": "{{date}} installé",
+      "newerRequires": "La version {{version}} nécessite Tilecast {{range}} ; ce serveur reçoit donc la version la plus récente qu’il peut exécuter."
     },
     "update": {
       "check": "Vérifier les mises à jour",
@@ -572,6 +573,12 @@
       "blocked_other": "{{screens}} ne peuvent pas retirer les données à leur expiration. Mettez leurs lecteurs à jour ou changez ce qu’ils affichent, puis recherchez à nouveau les mises à jour.",
       "afterwards": "Après la mise à jour, vous ne pourrez plus revenir à une version qui utilise la présentation gérée. Pour modifier la présentation plus tard, créez une copie modifiable de son widget.",
       "confirm": "Déplacer les données vers « {{feed}} »"
+    },
+    "history": {
+      "title": "Historique des versions",
+      "notes": "Notes de version",
+      "notesLabel": "Notes de la version {{version}} (s’ouvre dans un nouvel onglet)",
+      "earlier": "Versions antérieures"
     }
   },
   "hosted": {

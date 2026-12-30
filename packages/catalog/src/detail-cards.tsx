@@ -29,12 +29,22 @@ export function DetailRow({
   );
 }
 
-function ExternalLinkItem({ href, label }: { href: string; label: string }) {
+export function ExternalLinkItem({
+  href,
+  label,
+  accessibleLabel,
+}: {
+  href: string;
+  label: string;
+  /** Names the target where the visible label repeats on the page. */
+  accessibleLabel?: string;
+}) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noreferrer"
+      aria-label={accessibleLabel}
       className="inline-flex items-center gap-1.5 text-sm underline-offset-4 outline-none hover:underline focus-visible:rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
       <ExternalLink

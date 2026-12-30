@@ -87,6 +87,9 @@ var (
 	// that no longer matches a fresh resolution, or for an installation
 	// that was removed or replaced while the update was prepared.
 	ErrDigestMismatch = errors.New("update check expired")
+	// ErrReviewExpired answers an install confirmation for a release that is
+	// no longer the one offered.
+	ErrReviewExpired = errors.New("install review expired")
 	// ErrSourceConflict answers a repository already bound to another
 	// package.
 	ErrSourceConflict = errors.New("repository is already bound to another package")
@@ -101,6 +104,7 @@ var (
 type GitHub interface {
 	Repo(ctx context.Context, repo github.Repository) (string, error)
 	LatestRelease(ctx context.Context, repo github.Repository) (github.Release, error)
+	Releases(ctx context.Context, repo github.Repository) ([]github.Release, error)
 	Manifest(ctx context.Context, repo github.Repository, ref string) (json.RawMessage, error)
 	Attestations(ctx context.Context, repo github.Repository, digest string) ([][]byte, error)
 }
@@ -122,7 +126,7 @@ type AttestationVerifier interface {
 // tests stub it.
 type Catalog interface {
 	ListingFor(ctx context.Context, packageID string) (catalog.Listing, catalog.Cached, error)
-	Refresh(ctx context.Context) error
+	RefreshPackage(ctx context.Context, packageID string) error
 }
 
 var (
@@ -378,6 +382,42 @@ func (s *Service) ResolveCustom(ctx context.Context, repoURL string) (Resolution
 	if err != nil {
 		return Resolution{}, mapGitHubError(err)
 	}
+	resolution, err := s.resolveRelease(ctx, repo, release)
+	if err == nil && resolution.Compatible {
+		return resolution, nil
+	}
+	if err != nil && !errors.Is(err, ErrManifestInvalid) {
+		return Resolution{}, err
+	}
+	// This server cannot run the latest release, or cannot read its manifest.
+	// Offer the newest earlier release that it can run.
+	earlier, listErr := s.github.Releases(ctx, repo)
+	if listErr != nil {
+		return resolution, err
+	}
+	tried := 0
+	for _, candidate := range earlier {
+		if candidate.Tag == release.Tag {
+			continue
+		}
+		if tried == maxEarlierReleases {
+			break
+		}
+		tried++
+		older, olderErr := s.resolveRelease(ctx, repo, candidate)
+		if olderErr == nil && older.Compatible && (err != nil || older.Manifest.PackageID == resolution.Manifest.PackageID) {
+			return older, nil
+		}
+	}
+	return resolution, err
+}
+
+// maxEarlierReleases bounds how far back a repository install looks for a
+// release this server can run.
+const maxEarlierReleases = 10
+
+// resolveRelease resolves and verifies the package of one release.
+func (s *Service) resolveRelease(ctx context.Context, repo github.Repository, release github.Release) (Resolution, error) {
 	raw, err := s.github.Manifest(ctx, repo, release.Tag)
 	if err != nil {
 		return Resolution{}, mapGitHubError(err)
@@ -473,9 +513,18 @@ func (s *Service) provenance(ctx context.Context, repo github.Repository, digest
 // pulls and verifies the artifact, and activates it. An installed
 // package answers ErrAlreadyInstalled: updates go through ApplyUpdate.
 func (s *Service) InstallCustom(ctx context.Context, repoURL string, userID uuid.UUID) (installer.InstalledPackage, error) {
+	return s.InstallReviewedCustom(ctx, repoURL, "", userID)
+}
+
+// InstallReviewedCustom is InstallCustom bound to the digest the install
+// review showed. An empty digest binds nothing.
+func (s *Service) InstallReviewedCustom(ctx context.Context, repoURL, digest string, userID uuid.UUID) (installer.InstalledPackage, error) {
 	resolution, err := s.ResolveCustom(ctx, repoURL)
 	if err != nil {
 		return installer.InstalledPackage{}, err
+	}
+	if digest != "" && resolution.Digest != digest {
+		return installer.InstalledPackage{}, ErrReviewExpired
 	}
 	if _, err := s.installer.Get(ctx, resolution.Manifest.PackageID); err == nil {
 		return installer.InstalledPackage{}, ErrAlreadyInstalled
@@ -779,6 +828,14 @@ func (s *Service) resolveMarketplace(ctx context.Context, packageID string) (Res
 // the published manifest against the listing. Marketplace installs keep
 // no custom source: the catalog is the update plane.
 func (s *Service) InstallMarketplace(ctx context.Context, packageID string, userID uuid.UUID) (installer.InstalledPackage, error) {
+	return s.InstallReviewedMarketplace(ctx, packageID, "", userID)
+}
+
+// InstallReviewedMarketplace is InstallMarketplace bound to the digest the
+// install review showed. A release published after the review changes what the
+// listing offers, so a different digest answers ErrReviewExpired. An empty
+// digest binds nothing.
+func (s *Service) InstallReviewedMarketplace(ctx context.Context, packageID, digest string, userID uuid.UUID) (installer.InstalledPackage, error) {
 	if _, err := s.installer.Get(ctx, packageID); err == nil {
 		return installer.InstalledPackage{}, ErrAlreadyInstalled
 	} else if !errors.Is(err, installer.ErrNotFound) {
@@ -787,6 +844,9 @@ func (s *Service) InstallMarketplace(ctx context.Context, packageID string, user
 	resolution, contributions, err := s.resolveMarketplace(ctx, packageID)
 	if err != nil {
 		return installer.InstalledPackage{}, err
+	}
+	if digest != "" && resolution.Digest != digest {
+		return installer.InstalledPackage{}, ErrReviewExpired
 	}
 	installed, err := s.installer.Activate(ctx, Activation(resolution, resolution.Manifest, contributions, userID))
 	if err != nil {
@@ -824,7 +884,7 @@ func (s *Service) UpdateCheck(ctx context.Context, packageID string) (UpdateChec
 			return UpdateCheck{}, err
 		}
 	case installer.SourceMarketplace:
-		if err := s.catalog.Refresh(ctx); err != nil {
+		if err := s.catalog.RefreshPackage(ctx, packageID); err != nil {
 			return UpdateCheck{}, fmt.Errorf("%w: marketplace refresh failed", ErrUpstream)
 		}
 		listing, _, err := s.catalog.ListingFor(ctx, packageID)
@@ -972,6 +1032,9 @@ func mapActivationError(err error) error {
 // to a verified resolution. The listing carries identity and version for
 // the cross-check; the published manifest supplies the rest.
 func (s *Service) resolveListing(ctx context.Context, listing catalog.Listing) (Resolution, error) {
+	if listing.Withdrawn {
+		return Resolution{}, fmt.Errorf("%w: the publisher took every release down", ErrNoPublishedPackage)
+	}
 	repo, err := github.ParseRepositoryURL(listing.Repository)
 	if err != nil {
 		return Resolution{}, ErrNotGitHub

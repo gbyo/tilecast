@@ -58,7 +58,11 @@ export function AddCustomRepositoryDialog({
   const installReviewed = () => {
     if (!review) return;
     install.mutate(
-      { packageId: review.packageId, repository: review.repositoryUrl },
+      {
+        packageId: review.packageId,
+        repository: review.repositoryUrl,
+        digest: review.digest,
+      },
       {
         onSuccess: (installed) => {
           const path = `/plugins/store/${encodeURIComponent(installed.packageId)}`;

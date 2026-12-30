@@ -6920,7 +6920,9 @@ paths:
         Installs the store entry. A marketplace entry installs from its
         listing with an empty body; a custom entry installs when the body
         names its repository. The package ID must match the resolved
-        manifest. Audited.
+        manifest. A digest from the install review makes the install fail
+        with install_review_expired when another artifact would install.
+        Audited.
       parameters:
         - { $ref: "#/components/parameters/PackageID" }
         - { $ref: "#/components/parameters/CSRFToken" }
@@ -6936,6 +6938,11 @@ paths:
                     format: uri,
                     description: "Custom repository URL. Omit for marketplace listings.",
                   }
+                digest:
+                  {
+                    type: string,
+                    description: "Artifact digest the install review showed. Omit to install what the server resolves.",
+                  }
       responses:
         "201":
           description: Package installed
@@ -6950,7 +6957,7 @@ paths:
         "403": { description: Owner or Administrator role required }
         "404": { description: repository_not_found or plugin_not_found }
         "409":
-          description: package_mismatch, package_installed, contribution_collision, or source_conflict
+          description: package_mismatch, package_installed, contribution_collision, source_conflict, or install_review_expired
         "422":
           description: repository_private, no_published_release, manifest_not_found, manifest_invalid, release_tag_unusable, no_published_package, package_unsigned, artifact_invalid, package_incompatible, or namespace_violation
         "502":
@@ -19130,6 +19137,27 @@ components:
         installed: { type: boolean }
         installedVersion: { type: string }
         updateAvailable: { type: boolean }
+        releases:
+          {
+            type: array,
+            description: "The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases.",
+            items: { $ref: "#/components/schemas/PluginStoreRelease" },
+          }
+    PluginStoreRelease:
+      type: object
+      required: [version, tilecastRange, compatible, url]
+      description: One published version of a marketplace listing.
+      properties:
+        version: { type: string }
+        publishedAt: { type: string, format: date-time }
+        tilecastRange: { type: string }
+        compatible:
+          {
+            type: boolean,
+            description: "Whether this server can run the version.",
+          }
+        url:
+          { type: string, format: uri, description: "The release on GitHub." }
     PluginStoreArtwork:
       type: object
       description: Presentation artwork a marketplace listing or an included plugin declares, as Tilecast Server paths. The catalog's own image addresses never reach Studio. Artwork never affects package identity, trust, or install.

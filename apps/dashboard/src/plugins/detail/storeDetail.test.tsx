@@ -72,6 +72,7 @@ let feeds: unknown[] = [];
 let removeError: unknown;
 let rollbackError: unknown;
 let calls: Call[] = [];
+let installBodies: unknown[] = [];
 let managedPlaylists: Array<{
   playlistId: string;
   name: string;
@@ -132,6 +133,7 @@ beforeEach(async () => {
   resolveGate = undefined;
   viewport = { compact: false, wide: false };
   stubViewport({});
+  installBodies = [];
   jobsStub.mockReset();
   jobsStub.mockResolvedValue([]);
   vi.stubGlobal(
@@ -144,6 +146,9 @@ beforeEach(async () => {
       );
       const method = init?.method ?? "GET";
       calls.push({ method, path });
+      if (path.startsWith("/plugin-store/") && path.endsWith("/install")) {
+        if (init?.body) installBodies.push(JSON.parse(init.body as string));
+      }
       const id = decodeURIComponent(path.split("/")[2] ?? "");
       const missing = () =>
         Promise.resolve(
@@ -848,6 +853,81 @@ describe("Marketplace detail page", () => {
   });
 });
 
+describe("Version history", () => {
+  const release = (
+    version: string,
+    tilecastRange: string,
+    compatible = true,
+  ) => ({
+    version,
+    publishedAt: "2026-12-06T18:07:45Z",
+    tilecastRange,
+    compatible,
+    url: `https://github.com/acme/tilecast-weather/releases/tag/v${version}`,
+  });
+
+  it("lists every version and says why an older one is offered", async () => {
+    entries["acme.weather"] = marketplaceEntry({
+      version: "1.4.0",
+      installed: true,
+      installedVersion: "1.3.0",
+      updateAvailable: true,
+      releases: [
+        release("2.0.0", ">=99.0.0", false),
+        release("1.4.0", ">=0.0.0"),
+        release("1.3.0", ">=0.0.0"),
+      ],
+    });
+    renderDetail("acme.weather");
+    const history = await screen.findByRole("region", {
+      name: "Version history",
+    });
+    const [newest, offered, installed] =
+      within(history).getAllByRole("listitem");
+    expect(newest).toHaveTextContent("2.0.0");
+    expect(newest).toHaveTextContent("Not compatible");
+    expect(newest).toHaveTextContent("Requires Tilecast >=99.0.0");
+    expect(offered).not.toHaveTextContent("Not compatible");
+    expect(installed).toHaveTextContent("Installed");
+    expect(
+      within(history).getByRole("link", {
+        name: "Release notes for version 2.0.0 (opens in a new tab)",
+      }),
+    ).toHaveAttribute("href", release("2.0.0", "").url);
+    const status = screen.getByRole("region", { name: "Package status" });
+    expect(within(status).getByText("From 1.3.0 to 1.4.0")).toBeInTheDocument();
+    expect(status).toHaveTextContent(
+      "Version 2.0.0 requires Tilecast >=99.0.0, so this server gets the newest version it can run.",
+    );
+  });
+
+  it("folds away older versions and says nothing without a history", async () => {
+    entries["acme.weather"] = marketplaceEntry({
+      version: "1.6.0",
+      releases: ["1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0"].map(
+        (version) => release(version, ">=0.0.0"),
+      ),
+    });
+    const { unmount } = renderDetail("acme.weather");
+    const history = await screen.findByRole("region", {
+      name: "Version history",
+    });
+    expect(within(history).getByText("1.2.0")).toBeVisible();
+    expect(within(history).getByText("1.1.0")).not.toBeVisible();
+    await userEvent.click(within(history).getByText("Earlier versions"));
+    expect(within(history).getByText("1.1.0")).toBeVisible();
+    expect(screen.queryByText(/newest version it can run/)).toBeNull();
+    unmount();
+
+    entries["acme.weather"] = marketplaceEntry();
+    renderDetail("acme.weather");
+    await screen.findByRole("heading", { level: 1, name: "Weather" });
+    expect(
+      screen.queryByRole("region", { name: "Version history" }),
+    ).toBeNull();
+  });
+});
+
 describe("Incompatible package", () => {
   it("shows an alert near the top and disables the action with the reason", async () => {
     entries["acme.weather"] = marketplaceEntry({
@@ -1347,6 +1427,10 @@ describe("Install review", () => {
       method: "POST",
       path: "/plugin-store/acme.weather/install",
     });
+    // The install names the artifact the review showed.
+    expect(installBodies).toEqual([
+      { digest: reviews["acme.weather"]?.digest },
+    ]);
   });
 
   it("will not install an incompatible review", async () => {

@@ -76,6 +76,7 @@ export function buildDetailView(
       updateAvailable: marketplace.updateAvailable,
       compatible: marketplace.compatible,
       tilecastRange: marketplace.tilecastRange,
+      releases: marketplace.releases,
       license: marketplace.license,
       digest: marketplace.digest,
       repository: marketplace.repository,

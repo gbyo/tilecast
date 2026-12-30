@@ -227,6 +227,7 @@ func serve() {
 		pipelineOptions = append(pipelineOptions, pipeline.WithAllowUnsigned())
 	}
 	pipelineService := pipeline.NewService(db, installService, cfg.Packages.Root, version.Display(), pipelineOptions...)
+	marketplaceCatalog.SetReleaseSource(pipelineService, version.Display(), logger)
 	wasmStore := wasm.NewPostgresKV(db)
 	wasmService, err := wasm.NewService(ctx, installService, pipelineService.ContentDir, wasmStore, logger,
 		wasm.WithVerifiedModuleReader(func(ctx context.Context, ref, digest, module string) ([]byte, error) {
@@ -620,15 +621,25 @@ func serve() {
 		go wasm.NewScheduler(db, wasmService.InvokeJob, time.Minute, logger).Run(shutdownCtx)
 		go wasm.NewRealtimeScheduler(db, wasmService.InvokeJob, logger).Run(shutdownCtx)
 	}
-	// Refresh the marketplace in the background at startup so a fresh
-	// boot picks up the current catalog without delaying traffic. The
-	// bundled snapshot serves until the refresh lands.
+	// Refresh the marketplace in the background, so a fresh boot picks up
+	// the current catalog without delaying traffic; the bundled snapshot
+	// serves until the refresh lands. A refresh also verifies new plugin
+	// releases, so it runs apart from the maintenance loop below. An
+	// operator's manual refresh stays available for fetching now.
 	go func() {
-		if !backupGuard.BackgroundJobsAllowed() {
-			return
-		}
-		if err := marketplaceCatalog.RefreshIfStale(shutdownCtx); err != nil {
-			logger.Error("marketplace catalog refresh failed", "error", err)
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			if backupGuard.BackgroundJobsAllowed() {
+				if err := marketplaceCatalog.RefreshIfStale(shutdownCtx); err != nil {
+					logger.Error("marketplace catalog refresh failed", "error", err)
+				}
+			}
+			select {
+			case <-shutdownCtx.Done():
+				return
+			case <-ticker.C:
+			}
 		}
 	}()
 	go func() {
@@ -666,12 +677,6 @@ func serve() {
 					logger.Error("challenge purge failed", "error", err)
 				}
 				updateService.Cleanup(shutdownCtx, cfg.Updates.RetentionDays)
-				// The catalog refreshes itself while stale; an
-				// operator's manual refresh stays available for
-				// fetching now.
-				if err := marketplaceCatalog.RefreshIfStale(shutdownCtx); err != nil {
-					logger.Error("marketplace catalog refresh failed", "error", err)
-				}
 				_, _ = db.Exec(shutdownCtx, `UPDATE player_commands SET state='expired',completed_at=now(),updated_at=now() WHERE state IN ('pending','delivered','acknowledged','running') AND expires_at<=now()`)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM player_commands WHERE completed_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.command_history_days')::int FROM organization_runtime_settings),$1))`, cfg.Operations.CommandRetentionDays)
 				_, _ = db.Exec(shutdownCtx, `DELETE FROM audit_logs WHERE created_at<now()-make_interval(days=>COALESCE((SELECT (settings->>'retention.audit_days')::int FROM organization_runtime_settings),365))`)

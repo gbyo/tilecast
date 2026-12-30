@@ -361,11 +361,13 @@ func (s *server) resolveMarketplacePackage(w http.ResponseWriter, r *http.Reques
 
 // installStorePackage installs the store entry: a marketplace listing by
 // package ID, or a custom repository when the body names one. The
-// package ID must match the resolved manifest; the server re-resolves
-// and never trusts a Studio-supplied digest.
+// package ID must match the resolved manifest. The server re-resolves and
+// installs only what it resolved; a digest from the install review only makes
+// the install fail when the offer has changed since.
 func (s *server) installStorePackage(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Repository string `json:"repository,omitempty"`
+		Digest     string `json:"digest,omitempty"`
 	}
 	if r.ContentLength != 0 {
 		if err := decodeJSON(w, r, &input); err != nil {
@@ -394,9 +396,9 @@ func (s *server) installStorePackage(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, "package_mismatch", "The repository supplies "+resolution.Manifest.PackageID+", not "+packageID+".")
 			return
 		}
-		installed, err = s.packages.InstallCustom(r.Context(), input.Repository, principal.User.ID)
+		installed, err = s.packages.InstallReviewedCustom(r.Context(), input.Repository, input.Digest, principal.User.ID)
 	} else {
-		installed, err = s.packages.InstallMarketplace(r.Context(), packageID, principal.User.ID)
+		installed, err = s.packages.InstallReviewedMarketplace(r.Context(), packageID, input.Digest, principal.User.ID)
 	}
 	if err != nil {
 		s.writePackageError(w, r, err)
@@ -582,6 +584,8 @@ func (s *server) writePackageError(w http.ResponseWriter, r *http.Request, err e
 		writeError(w, http.StatusConflict, "package_installed", "The package is already installed.")
 	case errors.Is(err, pipeline.ErrNotInstalled):
 		writeError(w, http.StatusNotFound, "package_not_installed", "The package is not installed.")
+	case errors.Is(err, pipeline.ErrReviewExpired):
+		writeError(w, http.StatusConflict, "install_review_expired", "The offered release changed after the review. Review it again and confirm.")
 	case errors.Is(err, pipeline.ErrDigestMismatch):
 		writeError(w, http.StatusConflict, "update_check_expired", "The update check expired. Check again and confirm the new digest.")
 	case errors.Is(err, pipeline.ErrSourceConflict):

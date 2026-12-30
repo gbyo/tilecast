@@ -1066,5 +1066,11 @@
     "file": "00182_reproject_opening_hours.sql",
     "owner": "core",
     "sha256": "f30b6f955463da2fe4fca5ca9ae3b52032438f39a66125eea841b3403d6a0018"
+  },
+  {
+    "version": 183,
+    "file": "00183_marketplace_releases.sql",
+    "owner": "core",
+    "sha256": "3bbbe789ee100d0f9a07861966754c97ad641b7068d0464fe1023ad1e55ca3b6"
   }
 ]

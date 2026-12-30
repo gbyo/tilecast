@@ -119,3 +119,82 @@ func TestWriteRemovesADelistedPackage(t *testing.T) {
 		t.Errorf("a delisted package was kept: %+v", saved)
 	}
 }
+
+// published answers a repository's releases without a network.
+type published struct {
+	releases map[string]catalog.Release
+	err      error
+	verified []string
+}
+
+func (p *published) PublishedReleases(context.Context, string) ([]catalog.PublishedRelease, error) {
+	out := []catalog.PublishedRelease{}
+	for tag := range p.releases {
+		out = append(out, catalog.PublishedRelease{Tag: tag})
+	}
+	return out, p.err
+}
+
+func (p *published) VerifyRelease(_ context.Context, _ catalog.Listing, one catalog.PublishedRelease) (catalog.Release, error) {
+	p.verified = append(p.verified, one.Tag)
+	return p.releases[one.Tag], nil
+}
+
+func TestOfferReleasesFollowsTheStableRelease(t *testing.T) {
+	out := t.TempDir()
+	document := listed(digestOne)
+	document.Listings[0].Repository = "https://github.com/acme/board"
+	source := &published{releases: map[string]catalog.Release{
+		"v1.0.0": {Version: "1.0.0", Tag: "v1.0.0", ManifestAPI: 1, TilecastRange: ">=1.6.0", Digest: digestOne},
+		"v2.0.0": {Version: "2.0.0", Tag: "v2.0.0", ManifestAPI: 1, TilecastRange: ">=1.7.0", Digest: digestTwo},
+	}}
+	ignore := func(string, error) {}
+	offered := offerReleases(t.Context(), document, snapshot{}, "1.6.0", source, ignore)
+	saved, _ := publish(t, out, offered, resolves, serves)
+	record := saved.Packages["acme.board"]
+	if record.Version != "1.0.0" || record.Digest != digestOne || len(record.Releases) != 2 ||
+		record.Releases[0].URL != "https://github.com/acme/board/releases/tag/v2.0.0" {
+		t.Fatalf("record = %+v", record)
+	}
+
+	// A verified release keeps its digest, and the history outlives an outage.
+	source.verified, source.err, source.releases = nil, errors.New("GitHub is down"), nil
+	next := offerReleases(t.Context(), document, saved, "1.7.0", source, ignore).Listings[0]
+	if next.Version != "2.0.0" || next.Digest != digestTwo || len(source.verified) != 0 {
+		t.Fatalf("offered %+v after verifying %v", next, source.verified)
+	}
+}
+
+// A record kept because its package cannot be verified now still carries this
+// run's history, so a withdrawn release does not come back. A record written
+// before releases were listed gains the fields the website reads.
+func TestWriteRefreshesTheHistoryOfAKeptRecord(t *testing.T) {
+	out := t.TempDir()
+	document := listed(digestOne)
+	listing := &document.Listings[0]
+	listing.Repository, listing.Version = "https://github.com/acme/board", "1.0.0"
+	listing.Releases = []catalog.Release{{Version: "2.0.0", Tag: "v2.0.0"}, {Version: "1.0.0", Tag: "v1.0.0"}}
+	publish(t, out, document, resolves, serves)
+
+	listing.Releases = listing.Releases[1:]
+	saved, _ := publish(t, out, document, refuses, serves)
+	if record := saved.Packages["acme.board"]; len(record.Releases) != 1 || record.Releases[0].Version != "1.0.0" {
+		t.Fatalf("record = %+v", record)
+	}
+
+	old := `{"formatVersion":1,"packages":{"acme.board":{"digest":"` + digestOne + `"}}}`
+	if err := os.WriteFile(filepath.Join(out, snapshotFile), []byte(old), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	listing.Releases = nil
+	saved, _ = publish(t, out, document, refuses, serves)
+	record := saved.Packages["acme.board"]
+	if record.Version != "1.0.0" || record.Releases == nil || record.Repository != listing.Repository {
+		t.Fatalf("record = %+v", record)
+	}
+
+	listing.Repository = "https://github.com/other/board"
+	if moved, _ := publish(t, out, document, refuses, serves); len(moved.Packages) != 0 {
+		t.Fatalf("another repository's record was kept: %+v", moved)
+	}
+}

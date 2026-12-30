@@ -240,6 +240,7 @@ function UpdateActions({
 /** Whether this server satisfies the package's Tilecast range, and the range. */
 function CompatibilityNote({ view }: { view: PluginDetailViewModel }) {
   const { t } = useTranslation("plugins");
+  const newest = view.releases?.[0];
   return (
     <p className="flex items-start gap-2 text-sm text-muted-foreground">
       {view.compatible ? (
@@ -257,6 +258,14 @@ function CompatibilityNote({ view }: { view: PluginDetailViewModel }) {
         <span className="block text-xs">
           {t("store.detail.requires", { range: view.tilecastRange })}
         </span>
+        {newest && newest.version !== view.version && (
+          <span className="mt-1 block text-xs">
+            {t("storeDetail.status.newerRequires", {
+              version: newest.version,
+              range: newest.tilecastRange,
+            })}
+          </span>
+        )}
       </span>
     </p>
   );

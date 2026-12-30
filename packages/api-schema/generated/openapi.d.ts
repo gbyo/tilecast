@@ -3644,7 +3644,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** @description Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited. */
+    /** @description Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited. */
     post: operations["installStorePackage"];
     delete?: never;
     options?: never;
@@ -11543,6 +11543,22 @@ export interface components {
       installed: boolean;
       installedVersion?: string;
       updateAvailable: boolean;
+      /** @description The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases. */
+      releases?: components["schemas"]["PluginStoreRelease"][];
+    };
+    /** @description One published version of a marketplace listing. */
+    PluginStoreRelease: {
+      version: string;
+      /** Format: date-time */
+      publishedAt?: string;
+      tilecastRange: string;
+      /** @description Whether this server can run the version. */
+      compatible: boolean;
+      /**
+       * Format: uri
+       * @description The release on GitHub.
+       */
+      url: string;
     };
     /** @description Presentation artwork a marketplace listing or an included plugin declares, as Tilecast Server paths. The catalog's own image addresses never reach Studio. Artwork never affects package identity, trust, or install. */
     PluginStoreArtwork: {
@@ -29589,6 +29605,8 @@ export interface operations {
            * @description Custom repository URL. Omit for marketplace listings.
            */
           repository?: string;
+          /** @description Artifact digest the install review showed. Omit to install what the server resolves. */
+          digest?: string;
         };
       };
     };
@@ -29625,7 +29643,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description package_mismatch, package_installed, contribution_collision, or source_conflict */
+      /** @description package_mismatch, package_installed, contribution_collision, source_conflict, or install_review_expired */
       409: {
         headers: {
           [name: string]: unknown;

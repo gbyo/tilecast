@@ -19,6 +19,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -55,6 +56,9 @@ const (
 	// manifest document itself stays far below this; the cap only stops
 	// a hostile or confused upstream from filling memory.
 	maxBodyBytes = 1 << 20
+	// maxReleasesBytes caps a page of releases, which carries the notes and
+	// assets of each one.
+	maxReleasesBytes = 16 << 20
 )
 
 // Repository is the canonical parsed repository address. The parser lives
@@ -136,6 +140,44 @@ func (c *Client) Repo(ctx context.Context, repo Repository) (string, error) {
 		return "", fmt.Errorf("GitHub repository %s has no default branch", repo.URL())
 	}
 	return body.DefaultBranch, nil
+}
+
+const (
+	// releasesPerPage is the most releases GitHub serves on a page.
+	releasesPerPage = 100
+	// maxReleasePages bounds one listing.
+	maxReleasePages = 10
+)
+
+// Releases lists every published release, newest first, without drafts and
+// prereleases. A repository with none answers an empty list. It never answers
+// a partial list, because callers treat a missing tag as a withdrawn release.
+func (c *Client) Releases(ctx context.Context, repo Repository) ([]Release, error) {
+	releases := []Release{}
+	for page := 1; page <= maxReleasePages; page++ {
+		var body []struct {
+			TagName     string    `json:"tag_name"`
+			Name        string    `json:"name"`
+			Draft       bool      `json:"draft"`
+			Prerelease  bool      `json:"prerelease"`
+			PublishedAt time.Time `json:"published_at"`
+		}
+		path := fmt.Sprintf("/repos/%s/%s/releases?per_page=%d&page=%d", repo.Owner, repo.Name, releasesPerPage, page)
+		if err := c.getUpTo(ctx, path, maxReleasesBytes, &body); err != nil {
+			return nil, err
+		}
+		for _, release := range body {
+			if release.Draft || release.Prerelease || release.TagName == "" {
+				continue
+			}
+			releases = append(releases, Release{Tag: release.TagName, Name: release.Name, PublishedAt: release.PublishedAt})
+		}
+		if len(body) < releasesPerPage {
+			slices.SortStableFunc(releases, func(a, b Release) int { return b.PublishedAt.Compare(a.PublishedAt) })
+			return releases, nil
+		}
+	}
+	return nil, fmt.Errorf("GitHub repository %s has too many releases to list", repo.URL())
 }
 
 // LatestRelease reports the latest published release. GitHub excludes
@@ -236,6 +278,10 @@ func (c *Client) Manifest(ctx context.Context, repo Repository, ref string) (jso
 }
 
 func (c *Client) get(ctx context.Context, path string, out any) error {
+	return c.getUpTo(ctx, path, maxBodyBytes, out)
+}
+
+func (c *Client) getUpTo(ctx context.Context, path string, limit int64, out any) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.apiBase+path, nil)
 	if err != nil {
 		return err
@@ -263,12 +309,12 @@ func (c *Client) get(ctx context.Context, path string, out any) error {
 	default:
 		return fmt.Errorf("GitHub answered HTTP %d", response.StatusCode)
 	}
-	raw, err := io.ReadAll(io.LimitReader(response.Body, maxBodyBytes+1))
+	raw, err := io.ReadAll(io.LimitReader(response.Body, limit+1))
 	if err != nil {
 		return fmt.Errorf("GitHub request failed: %w", err)
 	}
-	if int64(len(raw)) > maxBodyBytes {
-		return fmt.Errorf("GitHub response exceeds %d bytes", maxBodyBytes)
+	if int64(len(raw)) > limit {
+		return fmt.Errorf("GitHub response exceeds %d bytes", limit)
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	if err := decoder.Decode(out); err != nil {

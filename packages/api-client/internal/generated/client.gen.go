@@ -16442,11 +16442,26 @@ type PluginStoreMarketplace struct {
 	PublisherId     string  `json:"publisherId"`
 	PublisherName   string  `json:"publisherName"`
 
+	// Releases The published versions, newest first. The entry's version is the newest one this server supports. Absent until the server has read the repository's releases.
+	Releases *[]PluginStoreRelease `json:"releases,omitempty"`
+
 	// Repository Public source repository as a github.com https URL with an owner and name.
 	Repository      string `json:"repository"`
 	TilecastRange   string `json:"tilecastRange"`
 	UpdateAvailable bool   `json:"updateAvailable"`
 	Version         string `json:"version"`
+}
+
+// PluginStoreRelease One published version of a marketplace listing.
+type PluginStoreRelease struct {
+	// Compatible Whether this server can run the version.
+	Compatible    bool       `json:"compatible"`
+	PublishedAt   *time.Time `json:"publishedAt,omitempty"`
+	TilecastRange string     `json:"tilecastRange"`
+
+	// Url The release on GitHub.
+	Url     string `json:"url"`
+	Version string `json:"version"`
 }
 
 // PluginStoreSource Where a store entry comes from. "included" entries are compiled into the release; "marketplace" entries come from the official catalog and carry its catalog ID; "custom" entries come from a bound repository and carry its URL. Clients must tolerate values they do not know.
@@ -20560,6 +20575,9 @@ type ResolveGitHubRepositoryParams struct {
 
 // InstallStorePackageJSONBody defines parameters for InstallStorePackage.
 type InstallStorePackageJSONBody struct {
+	// Digest Artifact digest the install review showed. Omit to install what the server resolves.
+	Digest *string `json:"digest,omitempty"`
+
 	// Repository Custom repository URL. Omit for marketplace listings.
 	Repository *string `json:"repository,omitempty"`
 }
@@ -25724,13 +25742,13 @@ type ClientInterface interface {
 	// InstallStorePackageWithBody performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 	InstallStorePackageWithBody(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallStorePackage performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request.
 	// Takes a body of the `application/json` content type.
 	//
-	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 	InstallStorePackage(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, body InstallStorePackageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ResolveMarketplacePackage performs a POST /api/v1/plugin-store/{packageId}/resolve (the `ResolveMarketplacePackage` operationId) request.
@@ -34610,7 +34628,7 @@ func (c *Client) GetMarketplaceScreenshot(ctx context.Context, packageId Package
 // InstallStorePackageWithBody performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 func (c *Client) InstallStorePackageWithBody(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallStorePackageRequestWithBody(c.Server, packageId, params, contentType, body)
 	if err != nil {
@@ -34626,7 +34644,7 @@ func (c *Client) InstallStorePackageWithBody(ctx context.Context, packageId Pack
 // InstallStorePackage performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request.
 // Takes a body of the `application/json` content type.
 //
-// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 func (c *Client) InstallStorePackage(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, body InstallStorePackageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallStorePackageRequest(c.Server, packageId, params, body)
 	if err != nil {
@@ -71715,7 +71733,7 @@ type ClientWithResponsesInterface interface {
 	// InstallStorePackageWithBodyWithResponse performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request,
 	// with any type of body and a specified content type.
 	//
-	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	InstallStorePackageWithBodyWithResponse(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*InstallStorePackageResponse, error)
@@ -71723,7 +71741,7 @@ type ClientWithResponsesInterface interface {
 	// InstallStorePackageWithResponse performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
-	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+	// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 	InstallStorePackageWithResponse(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, body InstallStorePackageJSONRequestBody, reqEditors ...RequestEditorFn) (*InstallStorePackageResponse, error)
 
 	// ResolveMarketplacePackageWithResponse performs a POST /api/v1/plugin-store/{packageId}/resolve (the `ResolveMarketplacePackage` operationId) request.
@@ -105737,7 +105755,7 @@ func (c *ClientWithResponses) GetMarketplaceScreenshotWithResponse(ctx context.C
 // InstallStorePackageWithBodyWithResponse performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request,
 // with any type of body and a specified content type.
 //
-// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 //
 // Returns a wrapper object for the known response body format(s).
 func (c *ClientWithResponses) InstallStorePackageWithBodyWithResponse(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*InstallStorePackageResponse, error) {
@@ -105751,7 +105769,7 @@ func (c *ClientWithResponses) InstallStorePackageWithBodyWithResponse(ctx contex
 // InstallStorePackageWithResponse performs a POST /api/v1/plugin-store/{packageId}/install (the `InstallStorePackage` operationId) request.
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
-// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. Audited.
+// Requires the Owner or Administrator role with the admin scope. Cookie requests additionally require the X-CSRF-Token header. Installs the store entry. A marketplace entry installs from its listing with an empty body; a custom entry installs when the body names its repository. The package ID must match the resolved manifest. A digest from the install review makes the install fail with install_review_expired when another artifact would install. Audited.
 func (c *ClientWithResponses) InstallStorePackageWithResponse(ctx context.Context, packageId PackageID, params *InstallStorePackageParams, body InstallStorePackageJSONRequestBody, reqEditors ...RequestEditorFn) (*InstallStorePackageResponse, error) {
 	rsp, err := c.InstallStorePackage(ctx, packageId, params, body, reqEditors...)
 	if err != nil {

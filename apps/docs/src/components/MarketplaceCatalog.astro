@@ -1,5 +1,6 @@
 ---
 import catalog from "../../../../marketplace/catalog.json";
+import verified from "../catalog/marketplace/packages.json";
 
 type Listing = {
   packageId: string;
@@ -17,7 +18,20 @@ type Listing = {
 };
 
 const byName = (a: Listing, b: Listing) => a.name.localeCompare(b.name);
-const listings = [...(catalog.listings as Listing[])].sort(byName);
+// The listing names the version for a server that has not read the releases.
+const records: Record<
+  string,
+  { repository: string; version: string; tilecastRange: string }
+> = verified.packages;
+const listings = (catalog.listings as Listing[])
+  .map((listing) => {
+    const record = records[listing.packageId];
+    // A record from another repository describes an earlier listing.
+    if (record?.repository !== listing.repository) return listing;
+    const { version, tilecastRange } = record;
+    return { ...listing, version, tilecastRange };
+  })
+  .sort(byName);
 const featured = listings.filter((listing) => listing.featured);
 const rest = listings.filter((listing) => !listing.featured);
 ---

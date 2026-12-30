@@ -14,6 +14,17 @@ One file powers both surfaces:
 - Tilecast Studio reads the catalog through Tilecast Server.
 - The public Marketplace page reads this same file.
 
+## New releases need no pull request
+
+A listing accepts a repository. Servers later than Tilecast 1.7.0 read the GitHub
+releases of that repository, verify each one, and offer the newest release that
+the server can run. Publish a GitHub release, and servers find it within about
+one hour. Open a pull request only to add a listing or to change its text,
+links, or artwork.
+
+Servers on 1.7.0 or earlier install the exact `version` and `digest` in this file. Do
+not move them to a release that needs a later Tilecast version.
+
 ## Catalog shape
 
 ```json
@@ -144,7 +155,8 @@ A maintainer reviews each submission for these properties:
 - The Tilecast range matches the tested releases.
 
 A listing means the Tilecast project accepted the repository into the
-official Marketplace. A listing is not a security audit of the package.
+official Marketplace. Later releases of the repository are not reviewed one by
+one. A listing is not a security audit of the package.
 Install integrity stays with the package pipeline: digest pinning,
 provenance verification, manifest validation, and runtime boundaries.
 Package bytes never live in this file.

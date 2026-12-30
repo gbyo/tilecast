@@ -60,7 +60,11 @@ const listing = (extra = {}): CatalogSources["listings"][number] => ({
 });
 
 const record = (extra = {}): CatalogSources["packages"][string] => ({
+  repository: "https://github.com/acme/board",
+  version: "1.2.3",
+  tilecastRange: ">=1.6.0",
   digest,
+  releases: [],
   capabilities: null,
   contributions: [],
   widgets: [],
@@ -182,21 +186,24 @@ test("lists only registered Widgets a person can add", () => {
   ]);
 });
 
-test("uses a verified package only for the release the listing names", () => {
-  const packages = {
-    "acme.board": record({
-      digest: "sha256:" + "b".repeat(64),
-      contributions: [{ kind: "widget", id: "acme.board.clock", path: "./w" }],
-      widgets: [{ id: "acme.board.clock", manifest: widget("clock") }],
-    }),
-  };
-  const { plugins, widgets } = buildCatalog(
-    only({ listings: [listing()], packages }),
-    assets,
-  );
-  assert.equal(plugins[0].capabilities, null);
-  assert.equal(plugins[0].contributions, null);
-  assert.deepEqual(widgets, []);
+test("states the release Stable runs and every version, not the listed one", () => {
+  const releases = ["2.0.0", "1.3.0"].map((version) => ({
+    version,
+    publishedAt: "2026-01-02T03:04:05Z",
+    tilecastRange: ">=1.6.0",
+    url: `https://github.com/acme/board/releases/tag/v${version}`,
+  }));
+  const build = (packages: CatalogSources["packages"]) =>
+    buildCatalog(only({ listings: [listing()], packages }), assets).plugins[0];
+  const { detail } = build({
+    "acme.board": record({ version: "1.3.0", releases }),
+  });
+  assert.equal(detail.version, "1.3.0");
+  assert.deepEqual(detail.releases, releases);
+  // Without a verified package, the listing speaks for itself.
+  const unverified = build({});
+  assert.equal(unverified.detail.version, "1.2.3");
+  assert.equal(unverified.capabilities, null);
 });
 
 test("shows only pictures this website saved for the listed address", () => {
@@ -245,6 +252,17 @@ test("shows only pictures this website saved for the listed address", () => {
   for (const { detail } of catalog.plugins)
     for (const url of [detail.iconUrl, ...detail.screenshots.map((s) => s.url)])
       assert.ok(!url || url.startsWith("/"), `${url} is not on this website`);
+});
+
+test("ignores a record read from another repository", () => {
+  const { plugins } = buildCatalog(
+    only({
+      listings: [listing({ repository: "https://github.com/other/board" })],
+      packages: { "acme.board": record({ version: "9.9.9" }) },
+    }),
+    assets,
+  );
+  assert.equal(plugins[0].detail.version, "1.2.3");
 });
 
 test("never lists a package the Marketplace does not", () => {
