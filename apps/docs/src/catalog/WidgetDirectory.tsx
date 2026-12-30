@@ -15,6 +15,7 @@ import {
   ItemTitle,
 } from "@tilecast/ui/item";
 import { SearchField } from "@tilecast/ui/search-field";
+import { useHydrated } from "./use-hydrated";
 
 /** The Widget gallery as a public page. Every Widget is in the HTML. */
 export function WidgetDirectory({
@@ -25,12 +26,14 @@ export function WidgetDirectory({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<WidgetCategoryFilter>(ALL_WIDGETS);
   const query = useDeferredValue(search.trim());
+  const hydrated = useHydrated();
   return (
     <div className="@container/explorer grid min-w-0 gap-5">
       <div
         className="flex min-w-0 gap-2 @2xl/explorer:max-w-xl"
         data-needs-script=""
         data-pagefind-ignore=""
+        inert={!hydrated}
       >
         <SearchField
           value={search}

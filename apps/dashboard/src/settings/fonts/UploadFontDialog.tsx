@@ -19,6 +19,7 @@ import { Input } from "../../components/ui/input";
 import { Spinner } from "../../components/ui/spinner";
 import { apiErrorMessage, useFormatLocale } from "../../i18n";
 import { formatBytes } from "../../lib/formatBytes";
+import { newUuid } from "../../lib/uuid";
 
 type UploadOutcome = {
   name: string;
@@ -266,7 +267,8 @@ function FilePreview({ file }: { file: File }) {
     void file
       .arrayBuffer()
       .then((data) => {
-        const name = `tcu-${crypto.randomUUID()}`;
+        // randomUUID exists only in secure contexts; Studio also runs on HTTP.
+        const name = `tcu-${newUuid()}`;
         return new FontFace(name, data).load();
       })
       .then((loaded) => {

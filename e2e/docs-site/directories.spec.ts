@@ -103,6 +103,11 @@ test.describe("without JavaScript", () => {
     ).toBeVisible();
     // Controls that need a script are not offered.
     await expect(main.getByLabel(/^Search/)).toBeHidden();
+    // Until React hydrates them they take no input, which it would clear.
+    await expect(main.locator("[data-needs-script]")).toHaveAttribute(
+      "inert",
+      "",
+    );
 
     await page.goto("/plugins/gbyo.fleet-monitor/");
     await expect(main.getByText("Review & install")).toBeVisible();
@@ -113,6 +118,9 @@ test.describe("without JavaScript", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/widgets/");
     await expect(main.getByLabel(/^Search/)).toBeHidden();
+    await expect(
+      main.locator("[data-needs-script]", { has: page.getByLabel(/^Search/) }),
+    ).toHaveAttribute("inert", "");
     await expect(
       main.getByRole("button", { name: /^Integrations/ }),
     ).toBeHidden();
