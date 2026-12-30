@@ -131,13 +131,15 @@ updates:
           - "*"
     ignore:
       # The Kotlin plugins are deliberately held back in
-      # apps/player-android/build.gradle.kts: the CodeQL extractor does not yet
-      # support Kotlin 2.4.10, and AGP 9 takes its compiler version from these
-      # plugin declarations, so bumping them fails the CodeQL analysis. Without
-      # this, Dependabot reproposes the bump every week. Remove the ignore when
-      # the extractor supports the newer Kotlin, and bump deliberately.
+      # apps/player-android/build.gradle.kts: the CodeQL extractor supports
+      # Kotlin up to 2.4.2x, and AGP 9 takes its compiler version from these
+      # plugin declarations, so 2.5 fails the CodeQL analysis. Without this,
+      # Dependabot reproposes the bump every week. Raise the bound when the
+      # extractor supports the newer Kotlin, and bump deliberately.
       - dependency-name: "org.jetbrains.kotlin.plugin.compose"
+        versions: [">= 2.5"]
       - dependency-name: "org.jetbrains.kotlin.plugin.serialization"
+        versions: [">= 2.5"]
       # Newer versions raise the minimum supported Android API to 24.
       - dependency-name: "androidx.work:work-runtime-ktx"
         versions: [">= 2.12"]
