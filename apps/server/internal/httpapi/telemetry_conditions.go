@@ -195,22 +195,18 @@ type telemetryTransition struct {
 func (s *server) applyTelemetryTransition(
 	r *http.Request, tx pgx.Tx, screenID uuid.UUID, transition telemetryTransition,
 ) error {
-	// The condition itself is always recorded, even when the event is
-	// suppressed, so the next sample compares against the truth.
-	suppressed := transition.State.Known &&
-		transition.Now.Sub(transition.State.LastEventAt) < transition.Cooldown
-	lastEventAt := transition.State.LastEventAt
-	if !suppressed && transition.Now.After(lastEventAt) {
-		// Never moved backwards: a late-arriving sample must not reopen the
-		// cooldown window for transitions that already happened.
-		lastEventAt = transition.Now
+	// Inside the cooldown the condition stays as it was last reported. The next
+	// sample compares against that, so a change that lasts is reported once the
+	// cooldown ends. Recording it now would lose its event for good: a short
+	// problem would leave its incident open, and one that came back would never
+	// open another.
+	if transition.State.Known &&
+		transition.Now.Sub(transition.State.LastEventAt) < transition.Cooldown {
+		return nil
 	}
 	if err := storeTelemetryCondition(r, tx, screenID, transition.Condition,
-		transition.Active, lastEventAt, transition.Now, transition.Active); err != nil {
+		transition.Active, transition.Now, transition.Now, transition.Active); err != nil {
 		return err
-	}
-	if suppressed {
-		return nil
 	}
 
 	metadata := map[string]any{"condition": transition.Condition}
