@@ -105,7 +105,7 @@ jobs:
           comment: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           review-comments: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
           commit-status: false
-          version: 0.9.14
+          version: 0.9.23
 
       # Compact PRs reuse this runner's installed dependency graph. Both
       # shards still run, including when the build or lint failed.
