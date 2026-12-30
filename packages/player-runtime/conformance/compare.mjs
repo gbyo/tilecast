@@ -37,13 +37,22 @@ const LEGACY = args.get("subset") === "legacy";
 /** Share of pixels allowed to differ in a visual checkpoint. */
 const BUDGET = Number(args.get("budget") ?? 0.015);
 /**
- * Fixtures whose Electron and WPE renders are known to differ by more than
- * BUDGET. Only the visual allowance is raised, only for the named fixture, and
- * to just above the divergence measured on main (event-scroller: 1.86%
- * fullscreen), so a larger regression still fails. State, evidence, errors, and
- * results are still compared exactly. Remove an entry when the engines agree.
+ * Fixtures and checkpoints whose renders are known to differ by more than
+ * BUDGET. Only the visual allowance is raised, only for the named entry, and
+ * to just above the divergence measured on main, so a larger regression still
+ * fails. State, evidence, errors, and results are still compared exactly.
+ * Remove an entry when the engines agree.
+ *
+ * - event-scroller: 1.86% between Electron and WPE, fullscreen.
+ * - catalog-tilecast-daily-quote: 2.26% between Chromium and the WebView 113 of
+ *   the Android 14 emulator image. The quote uses `text-wrap: balance`, which
+ *   Chromium has from 114, so its lines break at other words. Without that
+ *   property, the two differ by 0.02%.
  */
-const VISUAL_BUDGET_OVERRIDES = new Map([["event-scroller", 0.025]]);
+const VISUAL_BUDGET_OVERRIDES = new Map([
+  ["event-scroller", 0.025],
+  ["catalog-tilecast-daily-quote", 0.025],
+]);
 fs.rmSync(reportDir, { recursive: true, force: true });
 fs.mkdirSync(reportDir, { recursive: true });
 
@@ -225,8 +234,11 @@ for (const name of names) {
       },
     );
     const ratio = mismatched / (ia.width * ia.height);
-    const passed =
-      LEGACY || ratio <= (VISUAL_BUDGET_OVERRIDES.get(name) ?? BUDGET);
+    const budget =
+      VISUAL_BUDGET_OVERRIDES.get(ca.name) ??
+      VISUAL_BUDGET_OVERRIDES.get(name) ??
+      BUDGET;
+    const passed = LEGACY || ratio <= budget;
     entry.visual.push({
       checkpoint: ca.name,
       mismatchRatio: Number(ratio.toFixed(5)),
