@@ -26,6 +26,9 @@ assigns every member.
 The preview adds those screens, marks each one with the group that included it,
 and states the total in a warning.
 
+Only the assignment is shared. Enabling or disabling playback and sending a
+command change the screens that you selected, not the rest of their group.
+
 ## Actions
 
 | Action                     | Notes                                                            |

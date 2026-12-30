@@ -183,6 +183,18 @@ func (r Request) Reversible() bool {
 	return r.Action != ActionSendCommand
 }
 
+// sharedBySyncGroup reports whether the action reaches every member of a sync
+// group. Members share an assignment. Playback being enabled and commands
+// belong to one screen.
+func (r Request) sharedBySyncGroup() bool {
+	switch r.Action {
+	case ActionAssignPlaylist, ActionAssignLayout, ActionClearAssignment:
+		return true
+	default:
+		return false
+	}
+}
+
 // ScreenChange is what will happen, or did happen, to one screen.
 type ScreenChange struct {
 	ScreenID uuid.UUID `json:"screenId"`
@@ -253,7 +265,7 @@ func (s *Service) Build(ctx context.Context, request Request) (Preview, error) {
 	if err := request.Validate(); err != nil {
 		return Preview{}, err
 	}
-	rows, err := s.expand(ctx, request.ScreenIDs)
+	rows, err := s.expand(ctx, request.ScreenIDs, request.sharedBySyncGroup())
 	if err != nil {
 		return Preview{}, err
 	}
@@ -347,9 +359,9 @@ func (s *Service) Build(ctx context.Context, request Request) (Preview, error) {
 	return preview, nil
 }
 
-// expand reads the selected screens and pulls in the rest of any sync group
-// they belong to, because that is what assignment actually does.
-func (s *Service) expand(ctx context.Context, selected []uuid.UUID) ([]screenRow, error) {
+// expand reads the selected screens. With syncGroups it pulls in the rest of
+// any sync group they belong to, because that is what assignment actually does.
+func (s *Service) expand(ctx context.Context, selected []uuid.UUID, syncGroups bool) ([]screenRow, error) {
 	rows, err := s.db.Query(ctx, `
 		WITH selected AS (SELECT unnest($1::uuid[]) AS id),
 		groups AS (
@@ -361,6 +373,7 @@ func (s *Service) expand(ctx context.Context, selected []uuid.UUID) ([]screenRow
 			UNION
 			SELECT m.screen_id FROM screen_group_memberships m
 			JOIN groups g ON g.screen_group_id=m.screen_group_id
+			WHERE $2::boolean
 		)
 		SELECT DISTINCT ON (sc.id)
 		       sc.id, sc.name, COALESCE(l.name,''), sc.enabled,
@@ -389,7 +402,7 @@ func (s *Service) expand(ctx context.Context, selected []uuid.UUID) ([]screenRow
 		-- DISTINCT ON needs sc.id leading; the caller-facing order is restored
 		-- by the sort below. Without this a screen in several groups appears
 		-- once per membership and inflates every count in the preview.
-		ORDER BY sc.id, g.name`, selected)
+		ORDER BY sc.id, g.name`, selected, syncGroups)
 	if err != nil {
 		return nil, err
 	}

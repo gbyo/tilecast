@@ -237,6 +237,23 @@ func TestNewFeatureQueries(t *testing.T) {
 		if preview.GroupAddedCount != 1 {
 			t.Errorf("group added %d screens, want 1", preview.GroupAddedCount)
 		}
+		// The members share an assignment and nothing else. Disabling playback
+		// or restarting one Player must not touch the rest of the group.
+		disabled := false
+		for _, request := range []fleetops.Request{
+			{Action: fleetops.ActionSetEnabled, Enabled: &disabled},
+			{Action: fleetops.ActionSendCommand, CommandType: "restart_app"},
+		} {
+			request.ScreenIDs = []uuid.UUID{screenA}
+			single, err := service.Build(ctx, request)
+			if err != nil {
+				t.Fatalf("Build(%s): %v", request.Action, err)
+			}
+			if len(single.Screens) != 1 || single.Screens[0].ScreenID != screenA || single.GroupAddedCount != 0 {
+				t.Errorf("%s covers %d screens with %d added by the group, want only the selected one",
+					request.Action, len(single.Screens), single.GroupAddedCount)
+			}
+		}
 		if _, err := service.Recent(ctx, authz.Actor{UserID: owner.User.ID, Owner: true, Capabilities: auth.NewCapabilitySet(auth.CapScreenManage)}, 5); err != nil {
 			t.Fatalf("Recent: %v", err)
 		}
