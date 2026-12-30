@@ -110,8 +110,20 @@ func TestRevokedScreenArchiveDoesNotAffectLiveConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	group := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO screen_groups(id,organization_id,name,created_by,presentation_gateway_screen_id) SELECT $1,id,'Lobby wall',$2,$3 FROM organization_settings WHERE singleton=TRUE`, group, owner.User.ID, screen.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO screen_group_memberships(screen_group_id,screen_id,added_by) VALUES($1,$2,$3)`, group, screen.ID, owner.User.ID); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := service.Revoke(ctx, screen.ID, owner.User.ID, "Player was replaced"); err != nil {
 		t.Fatal(err)
+	}
+	var gateway *uuid.UUID
+	if err := pool.QueryRow(ctx, `SELECT presentation_gateway_screen_id FROM screen_groups WHERE id=$1`, group).Scan(&gateway); err != nil || gateway != nil {
+		t.Fatalf("the group kept the archived screen as its AirPlay gateway: %v err=%v", gateway, err)
 	}
 	// Stop cannot reach an archived screen, so archiving stops its sessions.
 	var running bool
