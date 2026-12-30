@@ -474,7 +474,8 @@ type EmptyPlaylist struct {
 	ScreenCount int       `json:"screenCount"`
 }
 
-// UnassignedScreen is a screen with no playlist. It is a setup state, not a
+// UnassignedScreen is a screen with no assigned content and no schedule that
+// can still give it any. It is a setup state, not a
 // fault, which is why it is reported here and never opens an incident.
 type UnassignedScreen struct {
 	ID   uuid.UUID `json:"id"`
@@ -610,6 +611,16 @@ func (s *Service) Report(ctx context.Context) (Report, error) {
 		      SELECT 1 FROM screen_group_memberships m
 		      JOIN screen_group_playlist_assignments g ON g.screen_group_id=m.screen_group_id
 		      WHERE m.screen_id=s.id)
+		  -- A schedule with content that has not ended also feeds the screen.
+		  -- One day of slack on the end date covers every schedule timezone
+		  -- and a window that runs past midnight.
+		  AND NOT EXISTS(
+		      SELECT 1 FROM schedule_target_screens t
+		      JOIN schedules sch ON sch.id=t.schedule_id
+		      WHERE t.screen_id=s.id AND sch.enabled AND sch.deleted_at IS NULL
+		        AND (sch.playlist_id IS NOT NULL OR sch.layout_id IS NOT NULL)
+		        AND CASE WHEN sch.type='one_time' THEN sch.one_time_end>now()
+		            ELSE sch.end_date IS NULL OR sch.end_date>=(now() AT TIME ZONE 'UTC')::date-1 END)
 		ORDER BY s.name LIMIT 100`)
 	if err != nil {
 		return Report{}, err

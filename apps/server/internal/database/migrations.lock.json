@@ -1066,5 +1066,11 @@
     "file": "00182_reproject_opening_hours.sql",
     "owner": "core",
     "sha256": "f30b6f955463da2fe4fca5ca9ae3b52032438f39a66125eea841b3403d6a0018"
+  },
+  {
+    "version": 183,
+    "file": "00183_resolve_archived_screen_incidents.sql",
+    "owner": "core",
+    "sha256": "35059bd2d031ea5c8a48a8499f4f48d518d58e42581870e9ac72d4f398edf151"
   }
 ]

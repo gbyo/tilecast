@@ -43,7 +43,7 @@ func TestRevokedScreenArchiveDoesNotAffectLiveConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
-	if _, err := pool.Exec(ctx, `TRUNCATE device_pairing_sessions,device_credentials,screens,sessions,audit_logs,users,organization_settings CASCADE`); err != nil {
+	if _, err := pool.Exec(ctx, `TRUNCATE device_pairing_sessions,device_credentials,screens,sessions,audit_logs,incidents,users,organization_settings CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -110,8 +110,40 @@ func TestRevokedScreenArchiveDoesNotAffectLiveConfiguration(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// Two active incidents of the screen, and one that is not about a screen.
+	openIncident, acknowledgedIncident, otherIncident := uuid.New(), uuid.New(), uuid.New()
+	for _, incident := range []struct {
+		id       uuid.UUID
+		kind     string
+		status   string
+		screenID *uuid.UUID
+	}{
+		{openIncident, "connectivity", "open", &screen.ID},
+		{acknowledgedIncident, "storage", "acknowledged", &screen.ID},
+		{otherIncident, "playback", "open", nil},
+	} {
+		if _, err := pool.Exec(ctx, `INSERT INTO incidents(id,incident_type,status,title,primary_screen_id,dedupe_key) VALUES($1,$2,$3,'Test',$4,$5)`, incident.id, incident.kind, incident.status, incident.screenID, incident.id.String()); err != nil {
+			t.Fatal(err)
+		}
+	}
+
 	if err := service.Revoke(ctx, screen.ID, owner.User.ID, "Player was replaced"); err != nil {
 		t.Fatal(err)
+	}
+	// Nothing can recover an archived screen, so archiving closes its incidents.
+	for id, want := range map[uuid.UUID]string{openIncident: "resolved", acknowledgedIncident: "resolved", otherIncident: "open"} {
+		var status string
+		var events int
+		if err := pool.QueryRow(ctx, `SELECT status,(SELECT count(*) FROM incident_events e WHERE e.incident_id=i.id AND e.role='action') FROM incidents i WHERE id=$1`, id).Scan(&status, &events); err != nil {
+			t.Fatal(err)
+		}
+		wantEvents := 0
+		if want == "resolved" {
+			wantEvents = 1
+		}
+		if status != want || events != wantEvents {
+			t.Fatalf("incident %s: status %q with %d events, want %q with %d", id, status, events, want, wantEvents)
+		}
 	}
 	// Stop cannot reach an archived screen, so archiving stops its sessions.
 	var running bool
