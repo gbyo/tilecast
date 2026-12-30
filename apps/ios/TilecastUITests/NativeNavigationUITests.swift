@@ -125,8 +125,14 @@ final class NativeNavigationUITests: XCTestCase {
         tabBar.buttons["Fleet"].tap()
         XCTAssertTrue(studioText("Fleet page").waitForExistence(timeout: 5))
         let bottom = app.webViews.buttons["Bottom action"]
-        for _ in 0..<15 where !(bottom.exists && bottom.isHittable && bottom.frame.maxY <= tabBar.frame.minY) {
-            app.webViews.firstMatch.swipeUp()
+        // `swipeUp()` starts near the bottom of the web view, which is the tab
+        // bar in landscape. Start above the bar instead.
+        let origin = webView.coordinate(withNormalizedOffset: .zero)
+        let x = webView.frame.width / 2
+        let start = origin.withOffset(CGVector(dx: x, dy: tabBar.frame.minY - webView.frame.minY - 24))
+        let end = origin.withOffset(CGVector(dx: x, dy: 16))
+        for _ in 0..<40 where !(bottom.exists && bottom.isHittable && bottom.frame.maxY <= tabBar.frame.minY) {
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         }
         XCTAssertTrue(bottom.isHittable)
         XCTAssertLessThanOrEqual(bottom.frame.maxY, tabBar.frame.minY, "the last control is not left under the tab bar")
