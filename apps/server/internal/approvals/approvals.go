@@ -1590,9 +1590,12 @@ func semanticChanges(contentType string, from, to json.RawMessage) []SemanticCha
 		if !jsonEqual(before["placements"], after["placements"]) && len(changes) == 0 {
 			add("placements_changed", "/placements", "Layout placements changed.")
 		}
+		if !jsonEqual(before["interaction"], after["interaction"]) {
+			add("interaction_changed", "/interaction", "Visitor interaction settings changed.")
+		}
 		return changes
 	}
-	for _, key := range []string{"name", "description", "timezone", "campaignStart", "campaignEnd", "destinations", "blocks"} {
+	for _, key := range []string{"name", "description", "ownerId", "timezone", "campaignStart", "campaignEnd", "destinations", "blocks"} {
 		if !jsonEqual(before[key], after[key]) {
 			kind := "campaign_changed"
 			if key == "blocks" {
@@ -1631,7 +1634,7 @@ func playlistItemChanges(beforeValue, afterValue any, add func(string, string, s
 		if !jsonEqual(old["position"], afterByID[key]["position"]) {
 			add("item_reordered", "/items", "Playlist item order changed.")
 		}
-		for _, field := range []string{"durationMs", "fitMode", "transition", "audioEnabled", "volume", "deliveryPolicy", "usePlayerDefaults", "assetId", "layoutId"} {
+		for _, field := range []string{"durationMs", "fitMode", "transition", "audioEnabled", "volume", "videoStartOffsetMs", "videoEndOffsetMs", "deliveryPolicy", "usePlayerDefaults", "assetId", "layoutId"} {
 			if !jsonEqual(old[field], afterByID[key][field]) {
 				add("item_changed", "/items", "A playlist item's playback or content settings changed.")
 				break
