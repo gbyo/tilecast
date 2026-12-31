@@ -175,19 +175,47 @@ test("Features groups the public directories and Guides stays in the footer", as
   page,
 }) => {
   await page.goto("/features/");
-  const links = ["Features", "Docs", "News", "Download"];
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    const mobile = width < 896;
-    if (mobile)
-      await page.getByRole("button", { name: "Navigation menu" }).click();
-    const nav = page.getByRole("navigation", {
-      name: mobile ? "Mobile navigation" : "Main navigation",
-      exact: true,
-    });
-    await expect(nav.getByRole("link")).toHaveText(links);
-    if (mobile) await page.keyboard.press("Escape");
-  }
+  const main = page.getByRole("navigation", { name: "Main navigation" });
+  const features = main.getByRole("button", { name: "Features" });
+  const featuresMenu = page.locator("#tilecast-features-menu");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(main.getByRole("link")).toHaveText(["Docs", "News", "Download"]);
+  await expect(features).toHaveAttribute("aria-expanded", "false");
+  await features.focus();
+  await page.keyboard.press("Enter");
+  await expect(features).toHaveAttribute("aria-expanded", "true");
+  await expect(featuresMenu.getByRole("link")).toHaveText([
+    "All features",
+    "Widgets",
+    "Plugins",
+    "Try the demo",
+  ]);
+  await page.keyboard.press("Tab");
+  await expect(
+    featuresMenu.getByRole("link", { name: "All features" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(featuresMenu).toBeHidden();
+  await expect(features).toHaveAttribute("aria-expanded", "false");
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.getByRole("button", { name: "Navigation menu" }).click();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link"),
+  ).toHaveText([
+    "Features",
+    "Widgets",
+    "Plugins",
+    "Try the demo",
+    "Docs",
+    "News",
+    "Download",
+  ]);
+  await page.keyboard.press("Escape");
+
   const footer = page.locator(".product-footer");
   await expect(footer.getByRole("link", { name: "Guides" })).toHaveAttribute(
     "href",
@@ -206,18 +234,19 @@ test("Features groups the public directories and Guides stays in the footer", as
     ).toBe(path);
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  for (const path of [
-    "/plugins/",
-    "/widgets/",
-    "/plugins/emergency_alerts/",
-    "/widgets/clock/",
-  ]) {
+  for (const [path, name, value] of [
+    ["/plugins/", "Plugins", "page"],
+    ["/widgets/", "Widgets", "page"],
+    ["/plugins/emergency_alerts/", "Plugins", "location"],
+    ["/widgets/clock/", "Widgets", "location"],
+  ] as const) {
     await page.goto(path);
-    await expect(
-      page
-        .getByRole("navigation", { name: "Main navigation" })
-        .getByRole("link", { name: "Features" }),
-    ).toHaveAttribute("aria-current", "location");
+    await expect(features).toHaveAttribute("aria-current", "true");
+    await features.click();
+    await expect(featuresMenu.getByRole("link", { name })).toHaveAttribute(
+      "aria-current",
+      value,
+    );
   }
 });
 
