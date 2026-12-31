@@ -206,6 +206,7 @@ pub mod pairing {
         async fn start(&self) -> Player {
             let (context, signals) =
                 crate::daemon::build(self.config(), self.paths(), (self.services)()).await.unwrap();
+            context.headless.store(true, Ordering::Release);
             let task = tokio::spawn(crate::daemon::run(Arc::clone(&context), signals));
             Player { context, task }
         }
@@ -255,6 +256,10 @@ pub mod pairing {
     pub async fn a_clean_machine_pairs_is_approved_and_connects(services: Services) {
         let harness = Harness::new(services).await;
         let player = harness.start().await;
+        let heartbeat = crate::link::build_heartbeat(&player.context).await;
+        assert_eq!(heartbeat["presentationSchemaVersions"], json!([]));
+        assert_eq!(heartbeat["nativePresentationCapabilities"], json!({}));
+        assert_eq!(heartbeat["webRuntimeVersion"], 0);
 
         // A public host over plain HTTP is refused before anything is sent.
         assert!(crate::pairing::begin(&player.context, "http://signs.example.org").await.is_err());

@@ -138,7 +138,7 @@ fn fixture_frames(fixture: &serde_json::Value) -> Result<Vec<FixtureFrame>, Stri
             Some(policy) => {
                 let policy = policy.as_str().ok_or_else(|| format!("frame {name} control policy"))?;
                 // The control path refuses a policy that could break its header.
-                tilecast_windows::schemes::control_frame_response_headers(0, policy)
+                tilecast_windows::schemes::control_frame_headers(0, policy)
                     .ok_or_else(|| format!("frame {name} control policy is not a header value"))?;
                 Some(policy.to_owned())
             }
@@ -547,6 +547,11 @@ async fn drive_fixture(
                     }
                     tilecast_windows::ui::UiEvent::ProcessFailed { kind } => {
                         let result = failure_result(fixture_name, &format!("renderer process gone: {kind}"));
+                        write_result(&options.out_dir, &result).map_err(|message| (EXIT_SOFTWARE, message))?;
+                        return Ok(EXIT_RENDERER_GONE);
+                    }
+                    tilecast_windows::ui::UiEvent::RuntimeProcessTerminated => {
+                        let result = failure_result(fixture_name, "renderer content process terminated");
                         write_result(&options.out_dir, &result).map_err(|message| (EXIT_SOFTWARE, message))?;
                         return Ok(EXIT_RENDERER_GONE);
                     }

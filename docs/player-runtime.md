@@ -1,7 +1,7 @@
 # Tilecast Player Runtime
 
 **Package:** `packages/player-runtime` (`@tilecast/player-runtime`)
-**Hosts:** the WPE renderer (`apps/edge/renderer-wpe`), the WebView2 renderer host (`apps/player-windows`), and the Android trusted local WebView as Android convergence lands (`apps/player-android`)
+**Hosts:** the WPE renderer (`apps/edge/renderer-wpe`), the WebView2 renderer host (`apps/player-windows`), the `WKWebView` renderer host (`apps/player-macos`, in development), and the Android trusted local WebView as Android convergence lands (`apps/player-android`)
 **Host contract:** `TilecastRuntimeHostV1` (contract version 1)
 
 The Player Runtime is the one trusted playback document and engine for Tilecast screens. WPE and WebView2 host the same built artifact from the same runtime sources, and Android's convergence loads that same runtime behind its trusted local WebView boundary, so presentation behavior does not acquire a host-specific Widget renderer. Tilecast Edge replaces the retired Electron Linux player. Existing Legacy screens remain supported for migration and recovery. Edge CI runs the WPE fixture suite; Android and Windows compare against standalone Chromium.

@@ -70,13 +70,18 @@ impl Candidate {
     }
 
     /// Validates a target and its compatibility with the packaged renderer
-    /// profile. Nothing is fetched here, so an incompatible document fails
-    /// with its stable reason before any content is stored. The content
-    /// check in [`PreparationHost`] parses without this step on purpose.
-    pub fn admit(document: serde_json::Value, expected_screen: ScreenId) -> Result<Self, PrepareError> {
+    /// profile of a renderer with `features`. Nothing is fetched here, so an
+    /// incompatible document fails with its stable reason before any content
+    /// is stored. The content check in [`PreparationHost`] parses without
+    /// this step on purpose.
+    pub fn admit(
+        document: serde_json::Value,
+        expected_screen: ScreenId,
+        features: crate::host::RendererFeatures,
+    ) -> Result<Self, PrepareError> {
         let candidate = Self::prepare_candidate(document, expected_screen)?;
         if let Some(reason) =
-            crate::projection::incompatibilities(&candidate.document, &candidate.assets).into_iter().next()
+            crate::projection::incompatibilities(&candidate.document, &candidate.assets, features).into_iter().next()
         {
             return Err(PrepareError::Manifest(reason.code()));
         }
@@ -100,7 +105,8 @@ pub async fn prepare_target(
 ) -> Result<ManifestPrepared, PrepareError> {
     let core = context.core.as_ref().map(player_core::PlayerCore::manifests).ok_or(PrepareError::State)?;
     let store = context.cas.as_ref().ok_or(ManifestPreparationError::StoreUnavailable)?;
-    let candidate = Candidate::admit(target.document.clone(), target.binding.screen_id)?;
+    let candidate =
+        Candidate::admit(target.document.clone(), target.binding.screen_id, context.host.renderer.features())?;
     let plan = ManifestOriginSources { server };
     let prepared = core.prepare_target(store, &plan, target, &candidate).await.map_err(|error| match error {
         ManifestPreparationError::State => PrepareError::State,
@@ -226,15 +232,20 @@ mod tests {
             } }]);
             document
         };
-        let bundled = Candidate::admit(widget("bundle"), screen).expect_err("bundle");
+        let full = crate::host::RendererFeatures { remote_web: true, external_frames: true };
+        let bundled = Candidate::admit(widget("bundle"), screen, full).expect_err("bundle");
         assert_eq!(bundled.reason_code(), "presentation_incompatible_requirement");
         assert_eq!(worker_failure(&bundled).kind, ManifestFailureKind::Invalid);
         let remote = widget("remote");
         assert!(
-            crate::projection::incompatibilities(&remote, &[]).is_empty(),
+            crate::projection::incompatibilities(&remote, &[], full).is_empty(),
             "the remote fixture must be supported for this test to mean anything"
         );
-        Candidate::admit(remote, screen).expect("a supported remote web Widget is admitted");
+        // A host without remote web refuses the same Widget at preparation.
+        let base = Candidate::admit(remote.clone(), screen, crate::host::RendererFeatures::BASE)
+            .expect_err("remote web needs the host-view feature");
+        assert_eq!(base.reason_code(), "presentation_incompatible_widget_capability");
+        Candidate::admit(remote, screen, full).expect("a supported remote web Widget is admitted");
     }
 
     #[test]
