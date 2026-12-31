@@ -23,6 +23,7 @@ import {
   GeometryController,
   localDayKey,
   mixColors,
+  MOTION_CURVES,
   MotionController,
   suggestFieldMapping,
   themeProperties,
@@ -347,6 +348,30 @@ describe("GeometryController and MotionController", () => {
     const motion = new MotionController(host as never);
     expect(motion.enter(document.createElement("span"))).toBeNull();
     expect(motion.active).toBe(0);
+  });
+
+  it("animates once with a named curve and a bounded delay", () => {
+    const host = Object.assign(document.createElement("div"), {
+      addController() {},
+      context: createTestContext({ reducedMotion: false }),
+    });
+    const motion = new MotionController(host as never);
+    const target = document.createElement("span");
+    const timings: unknown[] = [];
+    target.animate = ((_: unknown, timing: unknown) => {
+      timings.push(timing);
+      return new EventTarget();
+    }) as never;
+    motion.animate(target, [], "slow", { curve: "spring", delay: 90_000 });
+    expect(timings).toEqual([
+      {
+        duration: 640,
+        easing: MOTION_CURVES.spring,
+        delay: 1_000,
+        fill: "backwards",
+        iterations: 1,
+      },
+    ]);
   });
 });
 

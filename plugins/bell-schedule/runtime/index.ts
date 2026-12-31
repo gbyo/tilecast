@@ -12,9 +12,12 @@ import {
   type SurfaceGrant,
 } from "@tilecast/plugin-sdk/runtime";
 import { barView, clockText, type BarState, type BarView } from "./bar";
+import { arrive, beat, leave, RollingText } from "./motion";
 
 export const TICK_MS = 1_000;
 export const PRIORITY = -1;
+/** The time left beats once a second this long before a bell. */
+const LAST_SECONDS = 10_000;
 
 function timeText(at: number, timeZone: string): string {
   const options = { hour: "numeric", minute: "2-digit" } as const;
@@ -41,6 +44,9 @@ export default definePlayerPlugin({
     let states: BarState[] = [];
     let selected: { state: BarState; view: BarView } | null = null;
     let shown = false;
+    /** The period and words on the bar, to move only what a bell changed. */
+    let sign = "";
+    let warned = false;
 
     const bar = element("div", "tc-bell-schedule");
     bar.setAttribute("role", "status");
@@ -59,20 +65,39 @@ export default definePlayerPlugin({
     next.append(nextLabel, " ", nextName, " ", nextTime);
     bar.append(fill, now, " ", next);
 
+    const moves = () =>
+      !surface.reducedMotion() && typeof bar.animate === "function";
+    const time = new RollingText(value, { on: moves });
+
+    // Without the copies that are on their way out.
     const describe = () =>
-      shown ? (bar.textContent ?? "").replace(/\s+/g, " ").trim() : "";
+      shown
+        ? `${now.textContent} ${next.textContent}`.replace(/\s+/g, " ").trim()
+        : "";
 
     const draw = (grant: SurfaceGrant) => {
+      const before = shown;
       shown = grant.shown.has("strip.bottom") && selected !== null;
       bar.classList.toggle("tc-bell-schedule--visible", shown);
       // The last text stays while the bar slides away.
       if (!selected) return;
       const { state, view } = selected;
+      const key = `${view.name}\n${view.words}`;
+      const appears = shown && !before;
+      const rings = shown && before && key !== sign;
+      const text = clockText(view.remainingMs);
+      const ticks = text !== value.textContent;
+      sign = key;
+      if (rings && moves()) {
+        leave(now, 0);
+        leave(next, 40);
+      }
+      bar.classList.toggle("tc-bell-schedule--bell", rings);
       bar.classList.toggle("tc-bell-schedule--warning", view.warning);
       bar.classList.toggle("tc-bell-schedule--single", !state.showNext);
       name.textContent = view.name;
       words.textContent = view.words;
-      value.textContent = clockText(view.remainingMs);
+      time.set(text, appears || rings);
       nextLabel.textContent = view.next ? state.nextText : "";
       nextName.textContent = view.next?.name ?? "";
       nextTime.textContent = view.next
@@ -82,6 +107,16 @@ export default definePlayerPlugin({
       setStyles(bar, {
         "--tc-bell-schedule-size": `${Math.min(110, Math.max(20, state.heightPx * 0.42))}px`,
       });
+      if (moves() && (appears || rings)) {
+        const delay = rings ? 160 : 200;
+        arrive(now, delay);
+        time.cascade(delay + 60);
+        arrive(next, delay + 140);
+      } else if (moves() && shown) {
+        if (view.warning && !warned) beat(value, 1.22);
+        else if (ticks && view.remainingMs <= LAST_SECONDS) beat(value, 1.12);
+      }
+      warned = view.warning;
     };
 
     const strip = surface.open("bar", draw, describe);

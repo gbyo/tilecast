@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createTestPlayer,
   type TestPlayerOptions,
@@ -140,5 +140,68 @@ describe("Bell Schedule bar", () => {
     expect(test.container("bar", "strip.bottom").textContent).toContain(
       "Block A ends in 10:00",
     );
+  });
+
+  describe("motion", () => {
+    const original = Element.prototype.animate;
+    afterEach(() => {
+      Element.prototype.animate = original;
+    });
+
+    /** Starts at `clock`, and returns what moved and how to go on. */
+    function play(clock: string, reducedMotion = false) {
+      const moved: string[] = [];
+      const running: EventTarget[] = [];
+      Element.prototype.animate = vi.fn(function (this: Element) {
+        const leaving = this.classList.contains("tc-bell-schedule__leaving");
+        moved.push(
+          (leaving ? "old " : "") +
+            this.classList[0]!.replace("tc-bell-schedule__", ""),
+        );
+        const animation = new EventTarget();
+        running.push(animation);
+        return animation;
+      }) as never;
+      const test = createTestPlayer(bellSchedule, {
+        surfaces,
+        now: at(clock),
+        reducedMotion,
+      });
+      test.setState([entry(state())]);
+      const bar = test
+        .container("bar", "strip.bottom")
+        .querySelector(".tc-bell-schedule")!;
+      const step = (seconds: number) => {
+        moved.length = 0;
+        test.advance(TICK_MS * seconds);
+        test.grant("bar", test.claims("bar").length ? ["strip.bottom"] : []);
+        return [...moved];
+      };
+      return { bar, step, running, first: step(0) };
+    }
+
+    it("comes in, then rolls only the digits that changed", () => {
+      const { first, step } = play("08:30");
+      expect(first).toEqual(["now", ...Array(5).fill("digit"), "next"]);
+      expect(step(1)).toEqual(Array(4).fill(["was", "is"]).flat());
+      expect(step(1)).toEqual(["was", "is"]);
+    });
+    it("swaps the text at a bell and drops the old copy", () => {
+      const { bar, step, running } = play("08:59");
+      step(58);
+      expect(step(1)).toEqual(["was", "is", "value"]);
+      const moved = step(1);
+      expect(moved.slice(0, 2)).toEqual(["old now", "old next"]);
+      expect(bar.classList.contains("tc-bell-schedule--bell")).toBe(true);
+      for (const animation of running)
+        animation.dispatchEvent(new Event("finish"));
+      expect(bar.querySelector(".tc-bell-schedule__leaving")).toBeNull();
+      step(1);
+      expect(bar.classList.contains("tc-bell-schedule--bell")).toBe(false);
+    });
+    it("stays still with reduced motion", () => {
+      const { first, step } = play("08:59", true);
+      expect([...first, ...step(59), ...step(1)]).toEqual([]);
+    });
   });
 });

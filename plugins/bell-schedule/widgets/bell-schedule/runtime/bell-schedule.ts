@@ -27,6 +27,8 @@ import {
   formatDate,
   formatTime,
   localDayKey,
+  MOTION_CURVES,
+  MotionController,
   optionalBoolean,
   TilecastWidgetElement,
   type HourCycle,
@@ -36,6 +38,13 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 /** The longest wait shown as a countdown. A longer one shows the time. */
 const COUNTDOWN_LIMIT = 3 * HOUR;
+/**
+ * The least movement of the progress line that is animated. The step of an
+ * ordinary second is smaller than a pixel, so it is drawn without one.
+ */
+const VISIBLE_STEP = 0.005;
+/** The countdown stands out this long before a bell. */
+const LAST_SECONDS = 10_000;
 /** The most rows the day list shows. Ended periods leave first. */
 export const MAX_ROWS = 12;
 
@@ -287,6 +296,15 @@ export function countdownText(
     : `${minutes}:${pad(seconds % 60)}`;
 }
 
+/** The share of `span` that has passed at `nowMs`, from 0 to 1. */
+const progress = (span: NonNullable<BellState["span"]>, nowMs: number) =>
+  Math.min(
+    1,
+    Math.max(0, (nowMs - span.startMs) / (span.endMs - span.startMs)),
+  );
+
+const percent = (share: number) => `${(share * 100).toFixed(2)}%`;
+
 /** At most MAX_ROWS periods; ended ones leave first. */
 export function visibleRows(
   today: readonly BellPeriod[],
@@ -313,6 +331,19 @@ function minuteUnit(locale: string): string {
     return "min";
   }
 }
+
+/** The parts of one drawing that a bell can change. */
+interface Drawn {
+  readonly sign: string;
+  readonly day: string;
+  readonly now: readonly string[];
+  readonly done: number | null;
+  readonly value: string;
+  readonly last: boolean;
+}
+
+/** What a bell brings in, in order, each a little after the one before. */
+const SIGN = [".status", ".name", ".left", ".ends", ".next"] as const;
 
 export class TilecastBellScheduleWidget extends TilecastWidgetElement<
   BellScheduleConfig,
@@ -390,6 +421,27 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         line-height: 0.95;
         white-space: nowrap;
       }
+      .left[data-last] {
+        color: var(--tc-color-accent);
+      }
+      .digit {
+        position: relative;
+        display: inline-block;
+      }
+      /* The digit that rolls away. An attribute, not text, so the countdown
+         always reads as one number. */
+      .is {
+        display: inline-block;
+      }
+      .was {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        font-style: normal;
+      }
+      .was::before {
+        content: attr(data-was);
+      }
       .left .unit {
         font-size: 0.3em;
         letter-spacing: -0.01em;
@@ -439,6 +491,20 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         color: var(--tc-color-fg-muted);
         margin-block-start: var(--tc-space-1);
       }
+      /* A copy of what a bell replaced, on its way out. */
+      .leaving {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .leaving .now {
+        position: absolute;
+        box-sizing: border-box;
+      }
+      .leaving :is(.meta, .track, .stale) {
+        visibility: hidden;
+      }
 
       .day {
         display: none;
@@ -451,8 +517,10 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         background: var(--tc-color-surface);
         flex-direction: column;
         justify-content: center;
+        isolation: isolate;
       }
       .row {
+        position: relative;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -463,6 +531,21 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         font-size: clamp(11px, min(calc(var(--row) * 0.42), 4.6cqmin), 84px);
         line-height: var(--tc-leading-snug);
         color: var(--tc-color-fg);
+        transition: color var(--tc-duration-standard) var(--tc-ease);
+      }
+      /* The highlight lies below the text of every row, so it can slide from
+         one period to the next. */
+      .mark {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--tc-color-accent);
+        opacity: 0;
+        transform: scale(0.94, 0.6);
+        transition:
+          opacity var(--tc-duration-standard) var(--tc-ease),
+          transform var(--tc-duration-slow) cubic-bezier(0.34, 1.5, 0.5, 1);
       }
       .row.heading {
         font-weight: var(--tc-weight-strong);
@@ -483,8 +566,11 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
         color: inherit;
       }
       .row[data-state="now"] {
-        background: var(--tc-color-accent);
         color: var(--tc-color-on-accent);
+      }
+      .row[data-state="now"] .mark {
+        opacity: 1;
+        transform: none;
       }
       .row[data-state="now"] .at {
         color: inherit;
@@ -597,11 +683,278 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
     `,
   ];
 
+  private readonly motion = new MotionController(this);
+  /** What the last update drew, to move only what a bell changed. */
+  private drawn: Drawn | null = null;
+
   private readonly ticks = new ClockController(this, {
     granularity: () => (this.countsSeconds() ? "second" : "minute"),
     nextBoundary: (now) =>
       this.data ? nextBell(this.data.periods, now) : null,
   });
+
+  /** A copy of the sign from before a bell, until it has left. */
+  private leaving: HTMLElement | null = null;
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed as never);
+    this.leaving = null;
+    if (!this.drawn || this.motion.reduced || !this.context) return;
+    const next = this.drawing();
+    const sign = this.renderRoot.querySelector<HTMLElement>(".bell > .now");
+    if (!next || !sign || next.sign === this.drawn.sign) return;
+    const copy = sign.cloneNode(true) as HTMLElement;
+    for (const [name, value] of [
+      ["left", sign.offsetLeft],
+      ["top", sign.offsetTop],
+      ["width", sign.offsetWidth],
+      ["height", sign.offsetHeight],
+    ] as const)
+      copy.style.setProperty(name, `${value}px`);
+    this.leaving = copy;
+  }
+
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed as never);
+    const before = this.drawn;
+    this.drawn = this.drawing();
+    // The first drawing is not a change.
+    if (!before || !this.drawn || this.motion.reduced) return;
+    const bell = before.sign !== this.drawn.sign;
+    if (bell) this.ring();
+    else this.roll(before, this.drawn);
+    this.moveLine(before, this.drawn, bell);
+    if (before.day !== this.drawn.day) this.dealDay();
+    else this.moveHighlight(before.now, this.drawn.now);
+  }
+
+  private drawing(): Drawn | null {
+    if (!this.data || this.empty !== null) return null;
+    const nowMs = this.context.clock.now();
+    const state = this.state(nowMs)!;
+    const listed = state.upcoming.length > 0 ? state.upcoming : state.today;
+    const shown = state.current.length > 0 ? state.current : [state.next];
+    const remainingMs = state.span ? state.span.endMs - nowMs : null;
+    return {
+      sign: [state.phase, ...shown.map((period) => period?.id)].join(),
+      day: listed[0] ? localDayKey(listed[0].startMs, this.zone()) : "",
+      now: state.phase === "period" ? state.current.map(({ id }) => id) : [],
+      done: state.span ? progress(state.span, nowMs) : null,
+      value:
+        remainingMs === null
+          ? ""
+          : countdownText(remainingMs, this.config.countdown),
+      last: remainingMs !== null && remainingMs <= LAST_SECONDS,
+    };
+  }
+
+  private find(selector: string): HTMLElement | null {
+    return this.renderRoot.querySelector<HTMLElement>(selector);
+  }
+
+  /** A share of the Widget's height, so motion fits any zone. */
+  private far(share: number): string {
+    return `${(this.clientHeight * share).toFixed(1)}px`;
+  }
+
+  /** The old sign leaves upward and the new one comes in from below. */
+  private ring(): void {
+    const holder = this.find(".leaving")!;
+    holder.replaceChildren();
+    const old = this.leaving;
+    this.leaving = null;
+    if (old) {
+      holder.append(old);
+      let last: Animation | null = null;
+      SIGN.forEach((part, index) => {
+        const element = old.querySelector<HTMLElement>(part);
+        if (!element) return;
+        element.style.setProperty("opacity", "0");
+        last =
+          this.motion.animate(
+            element,
+            [
+              { opacity: 1, transform: "none" },
+              { opacity: 0, transform: `translateY(-${this.far(0.05)})` },
+            ],
+            "quick",
+            { curve: "leave", delay: index * 20 },
+          ) ?? last;
+      });
+      (last as Animation | null)?.addEventListener("finish", () =>
+        old.remove(),
+      );
+    }
+    const alone = this.find(".bell > .now .left") === null;
+    SIGN.forEach((part, index) => {
+      const element = this.find(`.bell > .now ${part}`);
+      if (!element) return;
+      const delay = 160 + index * 70;
+      if (part === ".left" && element.querySelector(".digit")) {
+        this.cascade(element, delay);
+        return;
+      }
+      const from =
+        part === ".name" && alone
+          ? `translateY(${this.far(0.08)}) scale(0.86)`
+          : `translateY(${this.far(0.05)})`;
+      this.motion.animate(
+        element,
+        [
+          { opacity: 0, transform: from, transformOrigin: "0 50%" },
+          { opacity: 1, transform: "none", transformOrigin: "0 50%" },
+        ],
+        "slow",
+        { curve: part === ".name" ? "spring" : "arrive", delay },
+      );
+    });
+  }
+
+  /** Every digit of a new countdown drops into place, left to right. */
+  private cascade(left: HTMLElement, delay: number): void {
+    left.querySelectorAll(".digit, .unit").forEach((digit, index) => {
+      this.motion.animate(
+        digit,
+        [
+          { opacity: 0, transform: "translateY(0.24em) scale(0.8)" },
+          { opacity: 1, transform: "none" },
+        ],
+        "slow",
+        { curve: "spring", delay: delay + index * 50 },
+      );
+    });
+  }
+
+  /** The digits that changed roll up. The last seconds also beat. */
+  private roll(before: Drawn, after: Drawn): void {
+    if (before.value === after.value) return;
+    const left = this.find(".bell > .now .left");
+    if (!left) return;
+    const digits = [...left.querySelectorAll<HTMLElement>(".digit")];
+    // From the right, where the seconds stay when the hour goes.
+    digits.reverse().forEach((digit, index) => {
+      const was = before.value.at(-1 - index) ?? "";
+      if (was === after.value.at(-1 - index)) return;
+      const old = digit.querySelector<HTMLElement>(".was")!;
+      old.dataset["was"] = was;
+      this.motion.animate(
+        old,
+        [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: "translateY(-0.44em)" },
+        ],
+        "standard",
+        { curve: "arrive" },
+      );
+      this.motion.animate(
+        digit.querySelector(".is")!,
+        [
+          { opacity: 0, transform: "translateY(0.22em)" },
+          { opacity: 1, transform: "none" },
+        ],
+        "standard",
+        { curve: "arrive" },
+      );
+    });
+    if (after.last)
+      this.motion.animate(
+        left,
+        [
+          { transform: "scale(1.07)", transformOrigin: "0 60%" },
+          { transform: "none", transformOrigin: "0 60%" },
+        ],
+        "slow",
+        { curve: "arrive" },
+      );
+  }
+
+  private moveLine(before: Drawn, after: Drawn, bell: boolean): void {
+    const fill = this.find(".bell > .now .fill");
+    if (!fill || before.done === null || after.done === null) return;
+    if (Math.abs(after.done - before.done) < VISIBLE_STEP) return;
+    this.motion.animate(
+      fill,
+      [{ width: percent(before.done) }, { width: percent(after.done) }],
+      "slow",
+      { curve: bell ? "sweep" : "arrive" },
+    );
+  }
+
+  /** The rows of another day come in one after the other. */
+  private dealDay(): void {
+    this.renderRoot.querySelectorAll(".day > .row").forEach((row, index) => {
+      this.motion.animate(
+        row,
+        [
+          { opacity: 0, transform: `translateX(${this.far(0.06)})` },
+          { opacity: 1, transform: "none" },
+        ],
+        "slow",
+        { curve: "arrive", delay: 180 + index * 55 },
+      );
+    });
+  }
+
+  /**
+   * One period follows another: its highlight stretches from the row it left
+   * and snaps to the new one. At the start or end of a break, the
+   * highlight's own transition shrinks or grows it.
+   */
+  private moveHighlight(
+    before: readonly string[],
+    after: readonly string[],
+  ): void {
+    const [from] = before;
+    const [to] = after;
+    if (before.length !== 1 || after.length !== 1 || from === to) return;
+    const rows = [
+      ...this.renderRoot.querySelectorAll<HTMLElement>(".row[data-period]"),
+    ];
+    const left = rows.find((row) => row.dataset["period"] === from);
+    const reached = rows.find((row) => row.dataset["period"] === to);
+    if (!left || !reached) return;
+    const away = left.offsetTop - reached.offsetTop;
+    // The edge in front gets there first, and the one behind overshoots.
+    const [behind, front] = away < 0 ? ["top", "bottom"] : ["bottom", "top"];
+    const distance = Math.abs(away);
+    const squash = reached.offsetHeight * 0.1;
+    this.motion.animate(
+      left.querySelector(".mark")!,
+      [{ opacity: 0 }, { opacity: 0 }],
+      "slow",
+    );
+    this.motion.animate(
+      reached.querySelector(".mark")!,
+      [
+        {
+          [behind!]: `${-distance}px`,
+          [front!]: `${distance}px`,
+          opacity: 1,
+          transform: "none",
+          easing: MOTION_CURVES.sweep,
+        },
+        {
+          offset: 0.45,
+          [behind!]: `${-distance * 0.6}px`,
+          [front!]: `${-squash * 0.5}px`,
+          opacity: 1,
+          transform: "none",
+          easing: MOTION_CURVES.standard,
+        },
+        {
+          offset: 0.75,
+          [behind!]: `${squash}px`,
+          [front!]: "0px",
+          opacity: 1,
+          transform: "none",
+          easing: MOTION_CURVES.standard,
+        },
+        { [behind!]: "0px", [front!]: "0px", opacity: 1, transform: "none" },
+      ],
+      "slow",
+      { curve: "even" },
+    );
+  }
 
   /** The school's day and clock, wherever the organization is. */
   private zone(): string {
@@ -670,12 +1023,18 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
     withTrack: boolean,
   ): TemplateResult {
     const value = countdownText(span.endMs - nowMs, this.config.countdown);
-    const done = Math.min(
-      1,
-      Math.max(0, (nowMs - span.startMs) / (span.endMs - span.startMs)),
+    const digits = [...value].map(
+      (digit) =>
+        html`<span class="digit"
+          ><i class="was"></i><span class="is">${digit}</span></span
+        >`,
     );
-    return html`<div class="left tc-numeric" role="timer">
-        <span>${value}</span>${
+    return html`<div
+        class="left tc-numeric"
+        role="timer"
+        ?data-last=${span.endMs - nowMs <= LAST_SECONDS}
+      >
+        <span>${digits}</span>${
           this.config.countdown === "minutes"
             ? html` <span class="unit"
                 >${minuteUnit(this.context.locale)}</span
@@ -688,7 +1047,7 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
           ? html`<div class="track">
                 <div
                   class="fill"
-                  style=${cssProps({ width: `${(done * 100).toFixed(2)}%` })}
+                  style=${cssProps({ width: percent(progress(span, nowMs)) })}
                 ></div>
               </div>
               <div class="ends tc-numeric">
@@ -807,7 +1166,12 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
                     : period.startMs <= nowMs
                       ? "now"
                       : "later";
-                return html`<li class="row" data-state=${rowState}>
+                return html`<li
+                  class="row"
+                  data-state=${rowState}
+                  data-period=${period.id}
+                >
+                  <span class="mark"></span>
                   <span class="label tc-truncate">${period.name}</span>
                   <span class="at tc-numeric"
                     >${this.time(period.startMs)}</span
@@ -817,6 +1181,7 @@ export class TilecastBellScheduleWidget extends TilecastWidgetElement<
             </ol>`
           : nothing
       }
+      <div class="leaving" aria-hidden="true"></div>
     </div>`;
   }
 }

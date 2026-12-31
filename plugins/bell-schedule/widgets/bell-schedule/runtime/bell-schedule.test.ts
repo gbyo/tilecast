@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createManualClock,
   createTestContext,
@@ -119,7 +119,11 @@ type Input = {
   context: { now: string };
 };
 
-async function mount(input: Input, now = input.context.now) {
+async function mount(
+  input: Input,
+  now = input.context.now,
+  reducedMotion = true,
+) {
   const clock = createManualClock();
   clock.setNow(Date.parse(now));
   const test = mountForTest(widget, {
@@ -130,6 +134,7 @@ async function mount(input: Input, now = input.context.now) {
       timeZone: "UTC",
       locale: "en-US",
       hourCycle: "h23",
+      reducedMotion,
     }),
   });
   const element = test.element as HTMLElement & {
@@ -225,5 +230,77 @@ describe("bell schedule", () => {
       reason: "no_current",
     });
     ended.dispose();
+  });
+});
+
+describe("motion", () => {
+  const original = Element.prototype.animate;
+  afterEach(() => {
+    Element.prototype.animate = original;
+  });
+
+  /** Mounts just before `bell` and returns what moves in the second after it. */
+  async function ring(bell: string, reducedMotion = false) {
+    const moved: { part: string; frames: Keyframe[] }[] = [];
+    Element.prototype.animate = vi.fn(function (
+      this: Element,
+      frames: Keyframe[],
+    ) {
+      const period = this.closest<HTMLElement>(".row")?.dataset["period"];
+      const part = this.classList[0]!;
+      moved.push({
+        part: [this.closest(".leaving") ? "old" : "", part, period?.slice(-2)]
+          .filter(Boolean)
+          .join(" "),
+        frames,
+      });
+      return Object.assign(new EventTarget(), { cancel: () => {} });
+    }) as never;
+    const start = new Date(at(bell) - 400).toISOString();
+    const test = await mount(fixture, start, reducedMotion);
+    expect(moved).toEqual([]);
+    test.clock.advance(1_000);
+    await test.element.updateComplete;
+    const text =
+      test.element.shadowRoot!.querySelector(".bell > .now")!.textContent!;
+    test.dispose();
+    return { moved, parts: moved.map(({ part }) => part), text };
+  }
+
+  it("swaps the sign and slides the highlight at a bell", async () => {
+    // 3rd Period ends as Lunch starts.
+    const { moved, parts, text } = await ring("11:01:00");
+    expect(parts).toEqual([
+      ...["old name", "old left", "old ends", "old next"],
+      "name",
+      ...Array<string>(5).fill("digit"),
+      ...["ends", "next", "fill", "mark 04", "mark 05"],
+    ]);
+    expect(moved.at(-1)!.frames.at(-1)).toMatchObject({
+      top: "0px",
+      bottom: "0px",
+    });
+    expect(text).toContain("Lunch");
+    expect(text).not.toContain("3rd Period");
+  });
+  it("leaves the highlight to its own transition when a break starts", async () => {
+    const { parts } = await ring("11:31:00");
+    expect(parts).toContain("status");
+    expect(parts.filter((part) => part.startsWith("mark"))).toEqual([]);
+  });
+  it("deals the rows of the next school day after the last bell", async () => {
+    const { parts } = await ring("15:00:00");
+    expect(parts).toContain("old left");
+    expect(parts.filter((part) => /^row/.test(part)).length).toBe(10);
+  });
+  it("rolls only the digits that changed between bells", async () => {
+    expect((await ring("10:36:42")).parts).toEqual(["was", "is"]);
+  });
+  it("beats in the last seconds", async () => {
+    expect((await ring("11:00:55")).parts).toEqual(["was", "is", "left"]);
+  });
+  it("stays still with reduced motion", async () => {
+    expect((await ring("11:01:00", true)).parts).toEqual([]);
+    expect((await ring("11:00:55", true)).parts).toEqual([]);
   });
 });

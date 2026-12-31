@@ -38,9 +38,11 @@ export {
   type LibraryFontData,
 } from "./library-font.ts";
 export {
+  MOTION_CURVES,
   MOTION_DURATIONS,
   MOTION_EASING,
   MotionController,
+  type MotionOptions,
 } from "./controllers/motion.ts";
 export {
   VisitorController,
