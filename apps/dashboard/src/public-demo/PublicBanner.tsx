@@ -43,14 +43,12 @@ export function PublicBanner() {
     >
       {dialog}
       <FlaskConical className="size-4 max-sm:hidden" aria-hidden />
-      <strong>{t("demo.interactive")}</strong>
-      <span className="min-w-0 flex-1 basis-64 text-muted-foreground">
-        {t(
-          document.documentElement.dataset.demoStorage === "memory"
-            ? "demo.temporary"
-            : "demo.local",
-        )}
-      </span>
+      <strong className="mr-auto">{t("demo.interactive")}</strong>
+      {document.documentElement.dataset.demoStorage === "memory" && (
+        <span className="min-w-0 flex-1 basis-64 text-muted-foreground">
+          {t("demo.temporary")}
+        </span>
+      )}
       {pathname === "/screens" && (
         <Button
           size="sm"
@@ -83,9 +81,6 @@ export function PublicBanner() {
         {t("demo.reset")}
       </Button>
       {change.isError && <span role="alert">{t("demo.retry")}</span>}
-      {pathname === "/assets" && (
-        <span className="basis-full text-xs">{t("demo.limits")}</span>
-      )}
     </aside>
   );
 }
